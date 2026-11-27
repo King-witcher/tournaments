@@ -1908,6 +1908,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenants/{slug}/tournaments/{tournament}/withdrawal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["withdraw_self"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenants/{slug}/transfer-ownership": {
         parameters: {
             query?: never;
@@ -3567,6 +3583,30 @@ export interface components {
              *     passa a esperar).
              */
             params: {
+                tournament: string;
+            };
+        } | {
+            /** @enum {string} */
+            code: "tournament.player_withdrew";
+            /**
+             * @description O jogador `player` desistiu do torneio em andamento, pelo site (duelo;
+             *     para organizers e owner).
+             */
+            params: {
+                player: string;
+                tournament: string;
+            };
+        } | {
+            /** @enum {string} */
+            code: "tournament.team_withdrew";
+            /**
+             * @description O capitão `captain` desistiu do torneio em andamento pelo time `team`
+             *     inteiro (TDM; para organizers e owner). O nome do time sem nome é o
+             *     apelido do capitão, como em `opponent`.
+             */
+            params: {
+                captain: string;
+                team: string;
                 tournament: string;
             };
         } | {
@@ -14418,6 +14458,74 @@ export interface operations {
             };
             /** @description tenant.not_found, tournament.not_found, tournament.translation_not_found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    withdraw_self: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O time de quem vê desistiu do torneio em andamento (no duelo, ele mesmo; no TDM, o time inteiro, pelo capitão): como a desistência marcada pelo organizador, cada partida pronta com ele vira W.O. e não se desfaz. A organização recebe o aviso `tournament.player_withdrew` ou `tournament.team_withdrew` */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description request.invalid_path */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description team.withdrawal_not_captain (no TDM, só o capitão desiste pelo time) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tournament.not_in_progress, participant.not_registered, participant.not_in_bracket (sem time ou fora da chave), team.withdrawn (já desistiu), participant.not_playing (não tem mais o que jogar: eliminado, campeão, num empate que espera a organização) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

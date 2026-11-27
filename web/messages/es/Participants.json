@@ -39,6 +39,15 @@
     "inviteOnly": "Inscripción solo por enlace o por la organización.",
     "withdrawConfirmInviteOnly": "¿Cancelar tu inscripción? El cupo queda libre, y para volver vas a necesitar el enlace de inscripción o a la organización."
   },
+  "withdrawal": {
+    "player": "Abandonar el torneo",
+    "playerTitle": "¿Abandonar el torneo?",
+    "playerConfirm": "Tus series pendientes pasan a W.O. para el rival. El abandono no se puede deshacer. La organización recibe un aviso.",
+    "team": "Abandonar con el equipo",
+    "teamTitle": "¿Abandonar con todo el equipo {team}?",
+    "teamConfirm": "Todo el equipo sale del torneo, no solo tú. Ninguno de sus jugadores sigue jugando, y las series pendientes pasan a W.O. para el rival. El abandono no se puede deshacer. La organización recibe un aviso.",
+    "teamAlternative": "Si solo tú no puedes jugar, no abandones. Pide a la organización que ponga a otro jugador en tu lugar."
+  },
   "situation": {
     "title": "Tu situación",
     "registered": "Inscripción hecha",

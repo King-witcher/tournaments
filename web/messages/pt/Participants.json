@@ -39,6 +39,15 @@
     "inviteOnly": "Inscrição só por link ou pela organização.",
     "withdrawConfirmInviteOnly": "Cancelar sua inscrição? A vaga fica livre, e para voltar você vai precisar do link de inscrição ou da organização."
   },
+  "withdrawal": {
+    "player": "Desistir do torneio",
+    "playerTitle": "Desistir do torneio?",
+    "playerConfirm": "Suas séries que faltam viram W.O. para o adversário. A desistência não se desfaz. A organização recebe um aviso.",
+    "team": "Desistir com o time",
+    "teamTitle": "Desistir com o time {team} inteiro?",
+    "teamConfirm": "O time inteiro sai do torneio, não só você. Todos os jogadores dele deixam de jogar, e as séries que faltam viram W.O. para o adversário. A desistência não se desfaz. A organização recebe um aviso.",
+    "teamAlternative": "Se só você não pode jogar, não desista. Peça à organização para pôr outro jogador no seu lugar."
+  },
   "situation": {
     "title": "Sua situação",
     "registered": "Inscrição feita",

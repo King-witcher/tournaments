@@ -1,8 +1,8 @@
 //! Ciclo de vida do torneio depois de publicar: abrir e fechar o check-in,
 //! iniciar e desfazer o início, todas por
 //! `transition::apply`, e quem deixa um torneio no meio do caminho
-//! (`withdrawal`: a desistência do time marcada pelo organizador e o membro
-//! que sai da comunidade). Fica acima de `tournaments`, `participants`,
+//! (`withdrawal`: a desistência do time marcada pelo organizador ou pelo
+//! capitão, e o membro que sai da comunidade). Fica acima de `tournaments`, `participants`,
 //! `teams` e `matches` porque iniciar fecha o seeding e gera a chave, e a
 //! desistência dá W.O. Também o sorteio dos times do TDM (`draw`) e o rating
 //! de cada time congelado no início para o desempate pelo menor rating
@@ -28,6 +28,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(handlers::open_check_in, handlers::close_check_in))
         .routes(routes!(handlers::start, handlers::undo_start))
         .routes(routes!(withdrawal::withdraw_team))
+        .routes(routes!(withdrawal::withdraw_self))
         .routes(routes!(draw::draw_teams))
         .routes(routes!(handlers::update_tournament))
 }

@@ -186,6 +186,19 @@ pub enum NoticeKind {
     /// passa a esperar).
     #[serde(rename = "tournament.tie_pending")]
     TiePending { tournament: String },
+    /// O jogador `player` desistiu do torneio em andamento, pelo site (duelo;
+    /// para organizers e owner).
+    #[serde(rename = "tournament.player_withdrew")]
+    PlayerWithdrew { tournament: String, player: String },
+    /// O capitão `captain` desistiu do torneio em andamento pelo time `team`
+    /// inteiro (TDM; para organizers e owner). O nome do time sem nome é o
+    /// apelido do capitão, como em `opponent`.
+    #[serde(rename = "tournament.team_withdrew")]
+    TeamWithdrew {
+        tournament: String,
+        team: String,
+        captain: String,
+    },
     /// O torneio terminou e quem recebe venceu (duelo).
     #[serde(rename = "tournament.won")]
     TournamentWon { tournament: String },

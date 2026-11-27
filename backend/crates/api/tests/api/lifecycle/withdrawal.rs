@@ -1,6 +1,7 @@
-//! Desistência do time num torneio em andamento (marcada pelo organizador ou
-//! porque o jogador saiu da comunidade; no duelo, o time é de um jogador) e o
-//! W.O. automático nas partidas prontas com quem desistiu, agora e depois.
+//! Desistência do time num torneio em andamento (marcada pelo organizador,
+//! pelo capitão ou porque o jogador saiu da comunidade; no duelo, o time é de
+//! um jogador) e o W.O. automático nas partidas prontas com quem desistiu,
+//! agora e depois.
 
 use axum::{Router, http::StatusCode};
 use serde_json::{Value, json};
@@ -9,6 +10,7 @@ use crate::common::*;
 use crate::matches::{
     COPA, age, bracket, copa, find, game, kinds, play, players, report, single, start,
 };
+use crate::realtime::{clear, ids, notices, outbox};
 
 /// O organizador `by` marca a desistência do time `team`.
 async fn withdraw_team(app: &Router, by: &User, team: i64) -> (StatusCode, Value) {
@@ -321,5 +323,102 @@ async fn undoing_the_start_drops_the_withdrawn() {
             .unwrap()
             .iter()
             .all(|p| p["withdrawn"] == false)
+    );
+}
+
+/// `who` desiste do torneio pelo site (no TDM, o capitão pelo time).
+async fn give_up(app: &Router, who: &User) -> (StatusCode, Value) {
+    post_empty(app, &format!("{COPA}/withdrawal"), who).await
+}
+
+/// Os avisos de desistência no outbox: código, quem recebe e parâmetros.
+async fn withdrawal_notices(db: &sqlx::PgPool) -> Vec<(String, Vec<i64>, Value)> {
+    notices(&outbox(db).await)
+        .into_iter()
+        .filter(|(code, ..)| code.ends_with("_withdrew"))
+        .collect()
+}
+
+#[tokio::test]
+async fn a_player_withdraws_and_the_organizers_are_told() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let olga = organizer(&app, &db, &ana, "Olga").await;
+    let outsider = member(&app, &db, &ana, "Fora").await;
+    let p = players(&app, &db, &ana, 4).await;
+    start(
+        &app,
+        &ana,
+        copa(single(3, 3)),
+        &[&p[0], &p[1], &p[2], &p[3]],
+    )
+    .await;
+
+    assert_eq!(
+        give_up(&app, &outsider).await,
+        (StatusCode::CONFLICT, err("participant.not_registered"))
+    );
+    // Eliminado, já não tem o que deixar.
+    play(&app, &p[0], &p[3], "wb-1-1", 2, 0).await;
+    assert_eq!(
+        give_up(&app, &p[3]).await,
+        (StatusCode::CONFLICT, err("participant.not_playing"))
+    );
+
+    clear(&db).await;
+    let (status, body) = give_up(&app, &p[1]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    let (_, winner) = auto_walkover(&app, &ana, "wb-1-2").await;
+    assert_eq!(winner, p[2].id);
+    assert_eq!(participant(&app, &ana, &p[1]).await["withdrawn"], true);
+    assert_eq!(
+        withdrawal_notices(&db).await,
+        [(
+            "tournament.player_withdrew".to_owned(),
+            ids(&[&ana, &olga]),
+            json!({ "tournament": "Copa de Outubro", "player": "P2" })
+        )]
+    );
+    let event = outbox(&db)
+        .await
+        .into_iter()
+        .find(|e| e["notice"]["code"] == "tournament.player_withdrew")
+        .unwrap();
+    assert_eq!(event["notice"]["path"], "/quake-br/copa/bracket");
+    assert_eq!(
+        give_up(&app, &p[1]).await,
+        (StatusCode::CONFLICT, err("team.withdrawn"))
+    );
+}
+
+#[tokio::test]
+async fn in_tdm_only_the_captain_withdraws_the_whole_team() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 4).await;
+    let who: Vec<&User> = p.iter().collect();
+    // P1 e P3 são os capitães.
+    crate::teams::started(&app, &ana, crate::teams::tdm(2, json!({})), 2, &who).await;
+    clear(&db).await;
+
+    assert_eq!(
+        give_up(&app, &p[1]).await,
+        (StatusCode::FORBIDDEN, err("team.withdrawal_not_captain"))
+    );
+    let (status, body) = give_up(&app, &p[0]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    assert_eq!(
+        withdrawal_notices(&db).await,
+        [(
+            "tournament.team_withdrew".to_owned(),
+            ids(&[&ana]),
+            json!({ "tournament": "Copa de Outubro", "team": "P1", "captain": "P1" })
+        )]
+    );
+    // A única série vira W.O. e o torneio acaba.
+    assert_eq!(bracket(&app, &ana).await["status"], "finished");
+    assert_eq!(
+        give_up(&app, &p[2]).await,
+        (StatusCode::CONFLICT, err("tournament.not_in_progress"))
     );
 }

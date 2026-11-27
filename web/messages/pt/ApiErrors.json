@@ -134,7 +134,8 @@
     "already_registered": "Esse membro já está inscrito.",
     "not_found": "Esse membro não está inscrito.",
     "not_registered": "Você não está inscrito neste torneio.",
-    "not_in_bracket": "Esse inscrito ficou fora da chave, sem check-in."
+    "not_in_bracket": "Esse inscrito ficou fora da chave, sem check-in.",
+    "not_playing": "Você não tem mais séries para jogar neste torneio."
   },
   "format": {
     "invalid_best_of": "Melhor de {best_of} não vale. Use um número ímpar (1, 3, 5...).",
@@ -287,7 +288,8 @@
     "captain_invalid": "O capitão precisa ser um jogador do time.",
     "member_invalid": "Quem sai precisa ser do time, e quem entra, outra pessoa.",
     "player_in_team": "Essa pessoa já joga num time deste torneio.",
-    "withdrawn": "Esse time desistiu do torneio."
+    "withdrawn": "Esse time desistiu do torneio.",
+    "withdrawal_not_captain": "Só o capitão desiste pelo time."
   },
   "tie": {
     "not_pending": "Esse empate não está mais esperando decisão. Recarregue a página.",

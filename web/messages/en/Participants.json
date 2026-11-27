@@ -39,6 +39,15 @@
     "inviteOnly": "Registration is by invite link or through the organizers only.",
     "withdrawConfirmInviteOnly": "Cancel your registration? The spot opens up, and to rejoin you'll need the registration link or the organizers."
   },
+  "withdrawal": {
+    "player": "Withdraw",
+    "playerTitle": "Withdraw from the tournament?",
+    "playerConfirm": "Your remaining matches become walkovers for the opponent. This can't be undone. The organizers get a notice.",
+    "team": "Withdraw the team",
+    "teamTitle": "Withdraw the whole team {team}?",
+    "teamConfirm": "The whole team leaves the tournament, not just you. None of its players keep playing, and the remaining matches become walkovers for the opponent. This can't be undone. The organizers get a notice.",
+    "teamAlternative": "If only you can't play, don't withdraw. Ask the organizers to put another player in your place."
+  },
   "situation": {
     "title": "Your status",
     "registered": "Registered",

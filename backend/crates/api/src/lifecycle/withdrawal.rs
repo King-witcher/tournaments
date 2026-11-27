@@ -1,21 +1,25 @@
 //! Quem deixa um torneio no meio do caminho. Num torneio em andamento, o time
-//! desiste (o organizador marca, ou o último jogador dele sai da comunidade;
-//! no duelo, o próprio jogador): continua na chave e cada partida pronta com
-//! ele, agora ou depois, vira W.O. para o adversário
-//! (`matches::settle_withdrawals`). O membro que sai da comunidade também
-//! sai das inscrições dos torneios que não começaram; nos encerrados, a
-//! inscrição fica como está.
+//! desiste (o organizador marca; o capitão desiste por ele, e no duelo o
+//! capitão é o próprio jogador; ou o último jogador dele sai da comunidade):
+//! continua na chave e cada partida pronta com ele, agora ou depois, vira
+//! W.O. para o adversário (`matches::settle_withdrawals`). A desistência pelo
+//! capitão avisa a organização. O membro que sai da comunidade também sai das
+//! inscrições dos torneios que não começaram; nos encerrados, a inscrição
+//! fica como está.
 
 use axum::{extract::State, http::StatusCode};
 use chrono::Utc;
 use sqlx::PgConnection;
 
 use crate::{
-    AppState, matches, participants,
+    AppState, matches,
+    matches::Place,
+    outbox::{self, Event, Notice, NoticeKind},
+    participants,
     shared::{ApiError, ErrorBody, PathParams},
-    teams::{self, TeamPath},
-    tenants::{Organizer, TenantId, TenantMember},
-    tournaments::{self, StoredTournament, TournamentStatus},
+    teams::{self, StoredTeam, TeamPath},
+    tenants::{self, Organizer, TenantId, TenantMember},
+    tournaments::{self, StoredTournament, TournamentPath, TournamentStatus},
 };
 
 #[utoipa::path(
@@ -58,6 +62,124 @@ pub async fn withdraw_team(
     tournaments::changed(&mut tx, t.id).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[utoipa::path(
+    post,
+    path = "/tenants/{slug}/tournaments/{tournament}/withdrawal",
+    tag = "lifecycle",
+    params(
+        ("slug" = String, Path, description = "Slug do tenant"),
+        ("tournament" = String, Path, description = "Slug do torneio"),
+    ),
+    responses(
+        (status = NO_CONTENT, description = "O time de quem vê desistiu do torneio em andamento (no duelo, ele mesmo; no TDM, o time inteiro, pelo capitão): como a desistência marcada pelo organizador, cada partida pronta com ele vira W.O. e não se desfaz. A organização recebe o aviso `tournament.player_withdrew` ou `tournament.team_withdrew`"),
+        (status = BAD_REQUEST, body = ErrorBody, description = "request.invalid_path"),
+        (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
+        (status = FORBIDDEN, body = ErrorBody, description = "team.withdrawal_not_captain (no TDM, só o capitão desiste pelo time)"),
+        (status = NOT_FOUND, body = ErrorBody, description = "tenant.not_found, tournament.not_found"),
+        (status = CONFLICT, body = ErrorBody, description = "tournament.not_in_progress, participant.not_registered, participant.not_in_bracket (sem time ou fora da chave), team.withdrawn (já desistiu), participant.not_playing (não tem mais o que jogar: eliminado, campeão, num empate que espera a organização)"),
+    )
+)]
+pub async fn withdraw_self(
+    State(state): State<AppState>,
+    member: TenantMember,
+    PathParams(path): PathParams<TournamentPath>,
+) -> Result<StatusCode, ApiError> {
+    let user = member.user.id;
+    let mut tx = state.db.begin().await?;
+    let locked = tournaments::find_for_update(&mut tx, member.tenant, &path.tournament, Some(user))
+        .await?
+        .ok_or(ApiError::not_found("tournament.not_found"))?;
+    if locked.status != TournamentStatus::InProgress {
+        return Err(ApiError::conflict("tournament.not_in_progress"));
+    }
+    if !locked.registered {
+        return Err(ApiError::conflict("participant.not_registered"));
+    }
+    // O lugar na chave depois das confirmações por tempo, que valem antes.
+    let place = matches::place_from(&mut tx, &member, locked).await?;
+    let t = place.tournament;
+    let team = own_team(&mut tx, &t, user).await?;
+    still_playing(t.status, place.place)?;
+    teams::withdraw(&mut tx, t.id, team.id, Some(user)).await?;
+    matches::settle_withdrawals(&mut tx, &t).await?;
+    notify_staff(&mut tx, &t, &team, user).await?;
+    tournaments::changed(&mut tx, t.id).await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// O time de `user` na chave de `t`, se ele pode desistir por ele: o
+/// capitão (no duelo, o único jogador), de um time que ainda não desistiu.
+async fn own_team(
+    conn: &mut PgConnection,
+    t: &StoredTournament,
+    user: i64,
+) -> Result<StoredTeam, ApiError> {
+    let team = teams::of_user_in(conn, &[t.id], user)
+        .await?
+        .pop()
+        .and_then(|u| u.team)
+        .filter(|team| team.seed.is_some())
+        .ok_or(ApiError::conflict("participant.not_in_bracket"))?;
+    if team.captain != user {
+        return Err(ApiError::forbidden("team.withdrawal_not_captain"));
+    }
+    if team.withdrawn {
+        return Err(ApiError::conflict("team.withdrawn"));
+    }
+    Ok(team)
+}
+
+/// Desistir só muda algo para quem ainda tem o que jogar: na chave, ou entre
+/// as fases esperando a seguinte. Eliminado, campeão ou num empate que espera
+/// a organização, a colocação já saiu (ou sai da decisão dela).
+fn still_playing(status: TournamentStatus, place: Place) -> Result<(), ApiError> {
+    let playing = matches!(
+        place,
+        Place::Playing | Place::AwaitingStage | Place::StageCheckIn | Place::Substitute
+    );
+    if status != TournamentStatus::InProgress {
+        return Err(ApiError::conflict("tournament.not_in_progress"));
+    }
+    if !playing {
+        return Err(ApiError::conflict("participant.not_playing"));
+    }
+    Ok(())
+}
+
+/// O aviso da desistência para organizers e owner (menos quem desistiu, se
+/// for da organização), com a chave.
+async fn notify_staff(
+    conn: &mut PgConnection,
+    t: &StoredTournament,
+    team: &StoredTeam,
+    user: i64,
+) -> Result<(), ApiError> {
+    let address = t.address();
+    let tournament = address.name.clone();
+    let kind = if t.setup.teams() {
+        let captain = team.members.iter().find(|m| m.user_id == user);
+        NoticeKind::TeamWithdrew {
+            tournament,
+            team: team.display_name(),
+            captain: captain.map(|m| m.nickname.clone()).unwrap_or_default(),
+        }
+    } else {
+        NoticeKind::PlayerWithdrew {
+            tournament,
+            player: team.display_name(),
+        }
+    };
+    let notice = Notice {
+        kind,
+        path: format!("{}/bracket", address.path()),
+    };
+    let staff = tenants::staff(conn, t.tenant).await?;
+    let to = staff.into_iter().filter(|u| *u != user);
+    outbox::emit(conn, Event::notice(to, notice)).await?;
+    Ok(())
 }
 
 /// `user_id` deixa o tenant (`by`: quem removeu; `None`, saiu sozinho): sai

@@ -26,7 +26,8 @@
     "tournament": {
       "started": "Tournament started, with the bracket link",
       "finished": "Tournament ended, with the podium",
-      "tie_pending": "Tie to decide, for the organizers"
+      "tie_pending": "Tie to decide, for the organizers",
+      "player_withdrew": "A player or team withdrew, for the organizers"
     },
     "match": {
       "ready": "Match ready",

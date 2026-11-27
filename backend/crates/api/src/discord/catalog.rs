@@ -154,6 +154,27 @@ pub const CATALOG: &[Spec] = &[
         "{to} **{tournament}** finished its matches with a tie in the standings. The organizers need to decide the order.\n{link}",
     ),
     spec(
+        "tournament.player_withdrew",
+        true,
+        To::Staff,
+        "{to} {player} desistiu de **{tournament}**. As séries que faltavam viram W.O.\n{link}",
+        "{to} {player} abandonó **{tournament}**. Las series que faltaban pasan a W.O.\n{link}",
+        "{to} {player} withdrew from **{tournament}**. The remaining matches become walkovers.\n{link}",
+    ),
+    // O capitão desistiu pelo time: sai pelo interruptor da desistência do
+    // jogador. O time sem nome vem com o apelido do capitão.
+    Spec {
+        variant_of: Some("tournament.player_withdrew"),
+        ..spec(
+            "tournament.team_withdrew",
+            true,
+            To::Staff,
+            "{to} {captain} desistiu de **{tournament}** pelo time inteiro ({team}). As séries que faltavam ao time viram W.O.\n{link}",
+            "{to} {captain} abandonó **{tournament}** por todo el equipo ({team}). Las series que le faltaban al equipo pasan a W.O.\n{link}",
+            "{to} {captain} withdrew the whole team ({team}) from **{tournament}**. The team's remaining matches become walkovers.\n{link}",
+        )
+    },
+    spec(
         "match.game_contested",
         true,
         To::Staff,

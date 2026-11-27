@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
 
 import { MY_PARTICIPATION_ID } from "@/features/participants/lib/focus";
+import { useTeamName } from "@/features/teams/hooks/use-team-name";
 import { useRouter } from "@/i18n/navigation";
 import { api } from "@/shared/api/client";
 import type { components } from "@/shared/api/schema";
@@ -19,6 +20,12 @@ import { hasStarted } from "../lib/status";
 import { NewTournamentModal } from "./new-tournament-modal";
 import styles from "./tournament-overflow-menu.module.scss";
 
+/**
+ * Quem vê pode desistir do torneio em andamento: `team` nulo no duelo; no
+ * TDM, o time de que ele é capitão, que desiste inteiro.
+ */
+export type Withdrawal = { team: components["schemas"]["Team"] | null };
+
 type Props = {
   tenant: string;
   slug: string;
@@ -30,6 +37,8 @@ type Props = {
   withdrawRegistration: boolean;
   /** Inscrição só por link: a confirmação de cancelar diz como voltar. */
   inviteOnly: boolean;
+  /** Em andamento: quem vê pode desistir (no TDM, o capitão pelo time). */
+  withdrawal?: Withdrawal;
   /** Check-in aberto, para a organização: fechar (os check-ins feitos ficam). */
   closeCheckIn: boolean;
   /**
@@ -49,8 +58,9 @@ type Props = {
 };
 
 /**
- * O menu ⋯ do cabeçalho do torneio. Cancelar a inscrição e excluir
- * pedem confirmação, e excluir o que já foi publicado pede o endereço digitado;
+ * O menu ⋯ do cabeçalho do torneio. Cancelar a inscrição, desistir e excluir
+ * pedem confirmação (no TDM, a de desistir diz que o time inteiro sai, não só
+ * o capitão), e excluir o que já foi publicado pede o endereço digitado;
  * desfazer o início também, quando há resultado a perder. Depois, o foco vai
  * para "Sua situação" (o que é de quem vê) ou para o título (o que é do ciclo).
  */
@@ -61,6 +71,7 @@ export function TournamentOverflowMenu({
   undoCheckIn,
   withdrawRegistration,
   inviteOnly,
+  withdrawal,
   closeCheckIn,
   unpublish,
   undoStart,
@@ -73,6 +84,7 @@ export function TournamentOverflowMenu({
   const tParticipants = useTranslations("Participants");
   const tLifecycle = useTranslations("Lifecycle");
   const tStages = useTranslations("Stages");
+  const teamName = useTeamName();
   const router = useRouter();
   const { run, pending, error } = useApiAction();
   const [copying, setCopying] = useState(false);
@@ -170,6 +182,32 @@ export function TournamentOverflowMenu({
               "/tenants/{slug}/tournaments/{tournament}/registration",
               { params },
             ),
+          viewerDone,
+        ),
+    });
+  }
+  if (withdrawal) {
+    const team = withdrawal.team;
+    items.push({
+      label: tParticipants(team ? "withdrawal.team" : "withdrawal.player"),
+      destructive: true,
+      confirm: team
+        ? {
+            title: tParticipants("withdrawal.teamTitle", {
+              team: teamName(team),
+            }),
+            question: `${tParticipants("withdrawal.teamConfirm")} ${tParticipants("withdrawal.teamAlternative")}`,
+          }
+        : {
+            title: tParticipants("withdrawal.playerTitle"),
+            question: tParticipants("withdrawal.playerConfirm"),
+          },
+      onSelect: () =>
+        run(
+          () =>
+            api.POST("/tenants/{slug}/tournaments/{tournament}/withdrawal", {
+              params,
+            }),
           viewerDone,
         ),
     });

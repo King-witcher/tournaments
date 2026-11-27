@@ -43,6 +43,14 @@
         "title": "Tie in the standings",
         "body": "Decide the order to finish."
       },
+      "player_withdrew": {
+        "title": "{player} withdrew from {tournament}",
+        "body": "The remaining matches become walkovers."
+      },
+      "team_withdrew": {
+        "title": "{captain} withdrew the team from {tournament}",
+        "body": "Team: {team}. The remaining matches become walkovers."
+      },
       "won": {
         "title": "You won {tournament}",
         "body": "Congratulations on the title."

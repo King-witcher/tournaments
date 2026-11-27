@@ -26,7 +26,8 @@
     "tournament": {
       "started": "Torneio iniciado, com o link da chave",
       "finished": "Torneio encerrado, com o pódio",
-      "tie_pending": "Empate a decidir, para a organização"
+      "tie_pending": "Empate a decidir, para a organização",
+      "player_withdrew": "Desistência de um jogador ou time, para a organização"
     },
     "match": {
       "ready": "Série pronta",

@@ -43,6 +43,14 @@
         "title": "Empate en la clasificación",
         "body": "Decide el orden para cerrar."
       },
+      "player_withdrew": {
+        "title": "{player} abandonó {tournament}",
+        "body": "Las series que faltaban pasan a W.O."
+      },
+      "team_withdrew": {
+        "title": "{captain} abandonó {tournament} con el equipo",
+        "body": "Equipo: {team}. Las series que faltaban pasan a W.O."
+      },
       "won": {
         "title": "Ganaste {tournament}",
         "body": "Felicidades por el título."
