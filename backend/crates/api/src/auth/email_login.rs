@@ -163,7 +163,7 @@ pub async fn email_login_by_code(
     enter(&state, &headers, jar, attempt).await
 }
 
-fn validate_new_password(password: Option<&str>) -> Result<(), ApiError> {
+pub(super) fn validate_new_password(password: Option<&str>) -> Result<(), ApiError> {
     password.map_or(Ok(()), validate_password)
 }
 
@@ -205,7 +205,7 @@ async fn enter(
 /// pedido: confirmada, poria o email dele na conta, e o próximo email de entrar
 /// iria para lá. Nessa ordem: se o Redis falhar antes do fim, a senha ainda é a
 /// de antes, e não uma nova com as sessões de quem sabia a antiga abertas.
-async fn set_new_password(
+pub(super) async fn set_new_password(
     state: &AppState,
     user_id: i64,
     email: &str,

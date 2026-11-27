@@ -29,8 +29,12 @@ import { NewPasswordFields } from "./new-password-fields";
  * de email abrem a página e às vezes rodam o script, e gastariam o link. Senha
  * fora do formato não gasta o link; recusado ou sem token, o motivo e o caminho
  * para pedir outro.
+ *
+ * `grant`: o link que a administração mandou para pôr o email na conta
+ * (`/email/grant`). Entrar grava o email; recusado, sem o caminho de pedir
+ * outro, que só a administração manda.
  */
-export function EmailLoginConfirm() {
+export function EmailLoginConfirm({ grant = false }: { grant?: boolean }) {
   const t = useTranslations("Login.email");
   const tAuth = useTranslations("Auth");
   const errorMessage = useApiErrorMessage();
@@ -48,10 +52,11 @@ export function EmailLoginConfirm() {
       if (newPassword.differs) {
         return { error: tAuth("passwordsDiffer"), field: "confirm" };
       }
+      const body = { token, password: newPassword.value };
       const outcome = await callApi(
-        api.POST("/auth/email/login/confirm", {
-          body: { token, password: newPassword.value },
-        }),
+        grant
+          ? api.POST("/auth/email/grant/confirm", { body })
+          : api.POST("/auth/email/login/confirm", { body }),
       );
       if (!outcome.ok) {
         return {
@@ -75,7 +80,9 @@ export function EmailLoginConfirm() {
   const problem = (message: string) => (
     <Notice
       kind="error"
-      action={<Link href="/login/email">{t("requestAgain")}</Link>}
+      action={
+        grant ? undefined : <Link href="/login/email">{t("requestAgain")}</Link>
+      }
     >
       {message}
     </Notice>

@@ -9,7 +9,9 @@
 //! conta quando o link é aberto ou o código do mesmo email é digitado
 //! (`signup.rs`); entrar por email e a troca de email (`email_change.rs`) também
 //! aceitam os dois, com os textos em `emails/`. Na conta que só entra pelo email,
-//! mudar os logins pede antes o código mandado a ele (`email_proof.rs`). O que
+//! mudar os logins pede antes o código mandado a ele (`email_proof.rs`). A
+//! administração põe um email na conta mandando a ele um link que, aberto,
+//! grava o email e entra (`email_grant.rs`). O que
 //! manda email por pedido da pessoa conta por IP e, com login, por conta
 //! (`Mail::limit_ip`, `Mail::limit_account`). Toda mudança de
 //! login ou de email manda um aviso ao email da conta (`notify.rs`). Sessões
@@ -29,6 +31,7 @@ mod db;
 mod deletion;
 mod discord;
 mod email_change;
+mod email_grant;
 mod email_login;
 mod email_proof;
 mod emails;
@@ -58,6 +61,7 @@ pub use db::{
 };
 pub use deletion::{end_all_sessions, remind_due_deletions as remind_due_account_deletions};
 pub use discord::{DiscordApi, DiscordLimit, DiscordUser, HttpDiscord, discord_gate};
+pub use email_grant::grant_email;
 pub use google::{GoogleApi, GoogleUser, HttpGoogle};
 pub use session::{AuthSettings, OAuthClient};
 pub use session_store::SessionStore;
@@ -91,6 +95,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         ))
         .routes(routes!(email_change::confirm_email))
         .routes(routes!(email_change::confirm_email_by_code))
+        .routes(routes!(email_grant::confirm_email_grant))
         .routes(routes!(
             email_proof::email_proof_status,
             email_proof::request_email_proof

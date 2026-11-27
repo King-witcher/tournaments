@@ -84,6 +84,10 @@
     "done": "It's now your account's email.",
     "goToAccount": "Go to account"
   },
+  "emailGrant": {
+    "title": "Confirm email",
+    "text": "When you sign in, this becomes your account's email."
+  },
   "sessions": {
     "title": "Open sessions",
     "description": "End any you don't recognize. To log out of this one, use Log out in the menu.",

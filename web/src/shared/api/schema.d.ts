@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/accounts/{user_id}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["grant_account_email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/feedback": {
         parameters: {
             query?: never;
@@ -270,6 +286,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["confirm_email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/grant/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm_email_grant"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2421,6 +2453,15 @@ export interface components {
              * @description Quando a conta é anonimizada, se ninguém entrar nela antes.
              */
             scheduled_for: string;
+        };
+        /** @description O email que a administração põe numa conta. */
+        AccountEmailBody: {
+            /** @example rapha@gmail.com */
+            email: string;
+        };
+        AccountEmailSent: {
+            /** @description O endereço na forma canônica, para onde o link foi. */
+            email: string;
         };
         AddParticipant: {
             /**
@@ -6623,6 +6664,87 @@ export interface operations {
             };
         };
     };
+    grant_account_email: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id da conta */
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountEmailBody"];
+            };
+        };
+        responses: {
+            /** @description Link mandado ao endereço (vale 24 horas; um novo derruba o anterior). Aberto, o endereço passa a ser o email da conta, no lugar do de antes, se havia, e quem abriu entra nela. A conta não muda até lá */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountEmailSent"];
+                };
+            };
+            /** @description admin.account_not_found; sem corpo, quem pede não é superadmin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description admin.account_deleted, auth.email_unchanged (já é o email da conta), auth.email_taken (é o email de outra conta) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description email.invalid, email.disposable, request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description email.too_soon {seconds} */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description email.send_failed (o link não fica valendo) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description email.unavailable (teto de envios do dia) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_feedback: {
         parameters: {
             query?: {
@@ -7544,6 +7666,57 @@ export interface operations {
                 };
             };
             /** @description request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    confirm_email_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailLoginLink"];
+            };
+        };
+        responses: {
+            /** @description O email mandado pela administração passa a ser o da conta, e a sessão é criada no cookie. O endereço de antes, se havia, recebe o aviso da troca, e o que estava pendente de entrar por email e de troca de email deixa de valer. Com `password`, a senha da conta passa a ser essa, as outras sessões são encerradas e o email recebe um aviso. Se a exclusão da conta estava agendada, entrar a cancelou */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedIn"];
+                };
+            };
+            /** @description auth.email_taken (outra conta confirmou este email antes; o link foi gasto) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.link_expired (expirou, já foi usado, foi trocado por um mais novo, a conta mudou de email desde o envio ou foi excluída) */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.password_invalid (não gasta o link), request.invalid_body */
             422: {
                 headers: {
                     [name: string]: unknown;

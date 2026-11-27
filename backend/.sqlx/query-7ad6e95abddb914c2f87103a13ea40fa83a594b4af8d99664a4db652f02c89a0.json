@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select email, deleted_at is not null as \"deleted!\" from users where id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "deleted!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      null
+    ]
+  },
+  "hash": "7ad6e95abddb914c2f87103a13ea40fa83a594b4af8d99664a4db652f02c89a0"
+}

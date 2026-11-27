@@ -46,6 +46,13 @@ pub enum Notice {
         has_password: bool,
         has_provider: bool,
     },
+    /// Vai para o endereço que saiu. A administração mandou o link ao novo, e
+    /// quem o abriu confirmou.
+    EmailChangedByAdmin {
+        old: String,
+        new: String,
+        has_provider: bool,
+    },
     /// Vai para o endereço que saiu.
     EmailRemoved {
         email: String,
@@ -57,7 +64,7 @@ impl Notice {
     /// (o aviso vai para o email da conta).
     pub fn recipient(&self) -> Option<&str> {
         match self {
-            Notice::EmailChanged { old, .. } => Some(old),
+            Notice::EmailChanged { old, .. } | Notice::EmailChangedByAdmin { old, .. } => Some(old),
             Notice::EmailRemoved { email } => Some(email),
             _ => None,
         }
@@ -352,6 +359,20 @@ fn pt(notice: &Notice) -> Text {
             },
             Remedy::Account,
         ),
+        Notice::EmailChangedByAdmin {
+            new, has_provider, ..
+        } => (
+            "A administração trocou o email da sua conta",
+            format!(
+                "A administração do site trocou o email da sua conta para {new}. Este endereço não serve mais para entrar nem recebe os avisos da conta."
+            ),
+            if *has_provider {
+                "Entre pelo Discord ou pelo Google que você vinculou e conte à administração pelo feedback, no ícone do cabeçalho."
+            } else {
+                "A conta não tem outro jeito de entrar. Peça a quem organiza a sua comunidade para falar com a administração do site."
+            },
+            Remedy::Account,
+        ),
         Notice::EmailRemoved { .. } => (
             "Este email foi removido da sua conta",
             "Sua conta, que entra pelo Discord ou pelo Google, não tem mais email. Este endereço não recebe mais os avisos dela.".into(),
@@ -443,6 +464,20 @@ fn es(notice: &Notice) -> Text {
                 "Entra con el Discord o el Google que vinculaste, cierra las sesiones que no reconozcas y vuelve a poner este email en la pestaña Accesos."
             } else {
                 "Quien lo hizo usó un código enviado a este email, así que tiene acceso a él. Cambia la contraseña del email. La cuenta no tiene otra forma de entrar."
+            },
+            Remedy::Account,
+        ),
+        Notice::EmailChangedByAdmin {
+            new, has_provider, ..
+        } => (
+            "La administración cambió el email de tu cuenta",
+            format!(
+                "La administración del sitio cambió el email de tu cuenta a {new}. Esta dirección ya no sirve para entrar ni recibe los avisos de la cuenta."
+            ),
+            if *has_provider {
+                "Entra con el Discord o el Google que vinculaste y avisa a la administración con el feedback, en el ícono del encabezado."
+            } else {
+                "La cuenta no tiene otra forma de entrar. Pide a quien organiza tu comunidad que hable con la administración del sitio."
             },
             Remedy::Account,
         ),
@@ -538,6 +573,20 @@ fn en(notice: &Notice) -> Text {
                 "Sign in with the Discord or Google account you linked, end the sessions you don't recognize and put this email back in the Logins tab."
             } else {
                 "Whoever did this used a code sent to this email, so they have access to it. Change your email password. The account has no other way to sign in."
+            },
+            Remedy::Account,
+        ),
+        Notice::EmailChangedByAdmin {
+            new, has_provider, ..
+        } => (
+            "The administrators changed your account's email",
+            format!(
+                "The site's administrators changed your account's email to {new}. This address can no longer be used to sign in and no longer receives the account's notices."
+            ),
+            if *has_provider {
+                "Sign in with the Discord or Google account you linked and tell the administrators through the feedback icon in the header."
+            } else {
+                "The account has no other way to sign in. Ask whoever organizes your community to contact the site's administrators."
             },
             Remedy::Account,
         ),

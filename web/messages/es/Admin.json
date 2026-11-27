@@ -113,7 +113,19 @@
     "none": "Ninguno",
     "superadmin": "Superadmin",
     "empty": "No hay cuentas.",
-    "emptySearch": "No hay cuentas con ese nombre, correo o id."
+    "emptySearch": "No hay cuentas con ese nombre, correo o id.",
+    "email": {
+      "add": "Poner email",
+      "change": "Cambiar email",
+      "addTitle": "Poner email en {name}",
+      "changeTitle": "Cambiar el email de {name}",
+      "address": "Email",
+      "help": "Pasa a ser el email de la cuenta cuando la persona abra el enlace que le enviamos. El enlace vale 24 horas y ya entra en la cuenta.",
+      "current": "El de ahora, {email}, sale cuando la persona abra el enlace que enviamos al nuevo. El enlace vale 24 horas y ya entra en la cuenta.",
+      "submit": "Enviar enlace",
+      "unchanged": "Ese ya es el email de la cuenta.",
+      "sent": "Enlace enviado a {email}."
+    }
   },
   "scanners": {
     "label": "IP bloqueadas como escáner",

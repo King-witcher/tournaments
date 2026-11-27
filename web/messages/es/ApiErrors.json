@@ -313,6 +313,10 @@
   "scanners": {
     "not_banned": "Esta IP ya no está bloqueada."
   },
+  "admin": {
+    "account_not_found": "Cuenta no encontrada.",
+    "account_deleted": "Esta cuenta fue eliminada."
+  },
   "ticket": {
     "not_found": "Solicitud no encontrada.",
     "closed": "La solicitud está cerrada. Reábrela para escribir.",

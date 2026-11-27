@@ -84,6 +84,10 @@
     "done": "Ahora es el email de tu cuenta.",
     "goToAccount": "Ir a la cuenta"
   },
+  "emailGrant": {
+    "title": "Confirmar email",
+    "text": "Al entrar, este pasa a ser el email de tu cuenta."
+  },
   "sessions": {
     "title": "Sesiones abiertas",
     "description": "Cierra las que no reconozcas. Para salir de esta, usa Salir en el menú.",

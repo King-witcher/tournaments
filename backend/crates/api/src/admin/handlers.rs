@@ -4,14 +4,14 @@ use chrono::DateTime;
 use super::{
     db,
     types::{
-        AdminAccountPage, AdminQuery, AdminTenantPage, ScannerBan, ScannerBanPage, ScannerQuery,
-        UnbanBody,
+        AccountEmailBody, AccountEmailSent, AccountPath, AdminAccountPage, AdminQuery,
+        AdminTenantPage, ScannerBan, ScannerBanPage, ScannerQuery, UnbanBody,
     },
 };
 use crate::{
     AppState,
-    auth::SuperAdmin,
-    shared::{ApiError, ErrorBody, JsonBody, QueryParams},
+    auth::{self, SuperAdmin},
+    shared::{ApiError, ErrorBody, JsonBody, PathParams, QueryParams},
 };
 
 /// Linhas por página das listas.
@@ -87,6 +87,32 @@ pub async fn list_admin_accounts(
         page_size: PAGE_SIZE,
         items,
     }))
+}
+
+#[utoipa::path(
+    post,
+    path = "/admin/accounts/{user_id}/email",
+    tag = "admin",
+    params(("user_id" = i64, Path, description = "Id da conta")),
+    request_body = AccountEmailBody,
+    responses(
+        (status = ACCEPTED, body = AccountEmailSent, description = "Link mandado ao endereço (vale 24 horas; um novo derruba o anterior). Aberto, o endereço passa a ser o email da conta, no lugar do de antes, se havia, e quem abriu entra nela. A conta não muda até lá"),
+        (status = NOT_FOUND, body = ErrorBody, description = "admin.account_not_found; sem corpo, quem pede não é superadmin"),
+        (status = CONFLICT, body = ErrorBody, description = "admin.account_deleted, auth.email_unchanged (já é o email da conta), auth.email_taken (é o email de outra conta)"),
+        (status = TOO_MANY_REQUESTS, body = ErrorBody, description = "email.too_soon {seconds}"),
+        (status = SERVICE_UNAVAILABLE, body = ErrorBody, description = "email.unavailable (teto de envios do dia)"),
+        (status = BAD_GATEWAY, body = ErrorBody, description = "email.send_failed (o link não fica valendo)"),
+        (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "email.invalid, email.disposable, request.invalid_body"),
+    )
+)]
+pub async fn grant_account_email(
+    State(state): State<AppState>,
+    SuperAdmin(admin): SuperAdmin,
+    PathParams(path): PathParams<AccountPath>,
+    JsonBody(body): JsonBody<AccountEmailBody>,
+) -> Result<(StatusCode, Json<AccountEmailSent>), ApiError> {
+    let email = auth::grant_email(&state, admin.id, path.user_id, &body.email).await?;
+    Ok((StatusCode::ACCEPTED, Json(AccountEmailSent { email })))
 }
 
 #[utoipa::path(

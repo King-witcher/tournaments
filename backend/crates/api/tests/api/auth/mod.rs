@@ -5,6 +5,7 @@
 mod deletion;
 mod discord;
 mod email;
+mod email_grant;
 mod email_login;
 mod email_proof;
 mod google;

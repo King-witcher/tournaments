@@ -113,7 +113,19 @@
     "none": "Nenhum",
     "superadmin": "Superadmin",
     "empty": "Nenhuma conta.",
-    "emptySearch": "Nenhuma conta com esse nome, email ou id."
+    "emptySearch": "Nenhuma conta com esse nome, email ou id.",
+    "email": {
+      "add": "Pôr email",
+      "change": "Trocar email",
+      "addTitle": "Pôr email em {name}",
+      "changeTitle": "Trocar o email de {name}",
+      "address": "Email",
+      "help": "Vira o email da conta quando a pessoa abrir o link que mandamos a ele. O link vale 24 horas e já entra na conta.",
+      "current": "O de agora, {email}, sai quando a pessoa abrir o link que mandamos ao novo. O link vale 24 horas e já entra na conta.",
+      "submit": "Mandar link",
+      "unchanged": "Esse já é o email da conta.",
+      "sent": "Link mandado para {email}."
+    }
   },
   "scanners": {
     "label": "IPs banidos como scanner",

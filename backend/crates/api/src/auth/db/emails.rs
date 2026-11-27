@@ -31,6 +31,57 @@ pub async fn set_email(db: &PgPool, user_id: i64, email: &str) -> Result<EmailSe
     let mut tx = db.begin().await?;
     lock_user(&mut tx, user_id).await?;
     let before = current_email(&mut tx, user_id).await?;
+    write_email(tx, user_id, email, before).await
+}
+
+/// Grava o email que a administração pôs na conta, se ela ainda tem o email de
+/// quando o link saiu (`expected`) e não foi excluída; senão, `None`, sem mudar
+/// nada. Em uso por outra conta → 409 `auth.email_taken`.
+pub async fn set_granted_email(
+    db: &PgPool,
+    user_id: i64,
+    email: &str,
+    expected: Option<&str>,
+) -> Result<Option<EmailSet>, ApiError> {
+    let mut tx = db.begin().await?;
+    let Some(account) = sqlx::query!(
+        r#"select email, deleted_at is not null as "deleted!"
+           from users where id = $1 for update"#,
+        user_id
+    )
+    .fetch_optional(&mut *tx)
+    .await?
+    else {
+        return Ok(None);
+    };
+    if account.deleted || account.email.as_deref() != expected {
+        return Ok(None);
+    }
+    Ok(Some(write_email(tx, user_id, email, account.email).await?))
+}
+
+/// O email de uma conta para a administração: `None` se ela não existe;
+/// `Some((email, excluída))`.
+pub async fn admin_email(
+    db: &PgPool,
+    user_id: i64,
+) -> Result<Option<(Option<String>, bool)>, sqlx::Error> {
+    let row = sqlx::query!(
+        r#"select email, deleted_at is not null as "deleted!" from users where id = $1"#,
+        user_id
+    )
+    .fetch_optional(db)
+    .await?;
+    Ok(row.map(|row| (row.email, row.deleted)))
+}
+
+/// Grava `email` na conta já travada, que tinha `before`.
+async fn write_email(
+    mut tx: sqlx::Transaction<'_, sqlx::Postgres>,
+    user_id: i64,
+    email: &str,
+    before: Option<String>,
+) -> Result<EmailSet, ApiError> {
     let has_password = password_login_exists(&mut tx, user_id).await?;
     let has_provider = has_identity_except(&mut tx, user_id, None).await?;
     let result = sqlx::query!("update users set email = $2 where id = $1", user_id, email)

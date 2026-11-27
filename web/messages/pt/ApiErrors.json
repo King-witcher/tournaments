@@ -313,6 +313,10 @@
   "scanners": {
     "not_banned": "Este IP não está mais banido."
   },
+  "admin": {
+    "account_not_found": "Conta não encontrada.",
+    "account_deleted": "Esta conta foi excluída."
+  },
   "ticket": {
     "not_found": "Chamado não encontrado.",
     "closed": "O chamado está fechado. Reabra para escrever.",

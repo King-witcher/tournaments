@@ -77,6 +77,24 @@ pub struct AdminAccountPage {
     pub items: Vec<AdminAccount>,
 }
 
+#[derive(Deserialize)]
+pub struct AccountPath {
+    pub user_id: i64,
+}
+
+/// O email que a administração põe numa conta.
+#[derive(Deserialize, ToSchema)]
+pub struct AccountEmailBody {
+    #[schema(example = "rapha@gmail.com")]
+    pub email: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct AccountEmailSent {
+    /// O endereço na forma canônica, para onde o link foi.
+    pub email: String,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct ScannerBan {
     /// O IP, ou o bloco /64 do IPv6 (`2001:db8:0:1::/64`).

@@ -113,7 +113,19 @@
     "none": "None",
     "superadmin": "Superadmin",
     "empty": "No accounts.",
-    "emptySearch": "No accounts with that name, email or id."
+    "emptySearch": "No accounts with that name, email or id.",
+    "email": {
+      "add": "Add email",
+      "change": "Change email",
+      "addTitle": "Add email to {name}",
+      "changeTitle": "Change {name}'s email",
+      "address": "Email",
+      "help": "It becomes the account's email when the person opens the link we send to it. The link is valid for 24 hours and also signs them in.",
+      "current": "The current one, {email}, is replaced when the person opens the link we send to the new one. The link is valid for 24 hours and also signs them in.",
+      "submit": "Send link",
+      "unchanged": "That's already the account's email.",
+      "sent": "Link sent to {email}."
+    }
   },
   "scanners": {
     "label": "IPs banned as scanners",

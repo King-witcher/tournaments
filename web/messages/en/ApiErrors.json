@@ -313,6 +313,10 @@
   "scanners": {
     "not_banned": "This IP is no longer banned."
   },
+  "admin": {
+    "account_not_found": "Account not found.",
+    "account_deleted": "This account was deleted."
+  },
   "ticket": {
     "not_found": "Ticket not found.",
     "closed": "The ticket is closed. Reopen it to write.",
