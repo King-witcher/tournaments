@@ -1,6 +1,17 @@
 # Consistência do banco
 
-O banco recusa estado inválido e entidade órfã mesmo que a API erre; a API continua conferindo antes, para devolver o código certo. Checklist para migration nova em `backend/CLAUDE.md`; testes por SQL direto em `tests/api/schema/`. As regras de cada domínio estão nas migrations (cada uma comenta o que cria).
+O banco recusa estado inválido e entidade órfã mesmo que a API erre; a API continua conferindo antes, para devolver o código certo. Checklist para migration nova em `backend/CLAUDE.md`; testes por SQL direto em `tests/api/schema/`. As regras de cada domínio estão nas migrations (cada uma comenta o que cria e por quê).
+
+**O schema que vale hoje** fica em `backend/schema/`: um arquivo por tabela (colunas, constraints, índices, triggers e as funções de trigger só dela) e `_functions.sql` (as usadas por mais de uma tabela ou chamadas por outras). É gerado do catálogo de um banco novo só com as migrations (`bun scripts/schema.ts`), nunca escrito à mão, e a CI regenera e compara, como o `.sqlx/` (27/11). Motivo: com 168 definições de função espalhadas em 77 migrations, a versão que vale de um trigger era a da última migration que o redefiniu, e o diff de uma migration não mostrava o efeito. O catálogo só guarda o que entrou por `comment on`; o porquê continua na migration.
+
+## Travas
+
+Em read committed, uma regra que conta ou confere outras linhas não vê o que outra transação ainda não commitou: duas inscrições na última vaga passavam as duas. A API já trava o torneio antes de mexer nele (`find_for_update`); desde 27/11 o banco também trava, para valer num caminho que esqueça.
+
+- Toda escrita em inscritos, times, fases, pool de mapas e times da fase trava a linha do torneio (`lock_tournament`, `for no key update`: não espera quem só aponta para ele) no primeiro trigger `before` da tabela, antes de qualquer leitura. Para a API é uma query a mais por linha, sem espera nova.
+- Quem sai do tenant trava os torneios não encerrados dele, na ordem dos ids, como `lifecycle::leave_tournaments`: a saída espera a inscrição simultânea e a vê.
+- Regra nova que conta linhas de um torneio vai depois de uma escrita que já trava (ou trava ela mesma). Testes em `tests/api/schema/locks.rs`: a segunda transação espera a primeira e é recusada.
+- Fora: a série (mapas e placar) e o veto, que a API sempre grava com o torneio travado (`find_for_update` também no agendador e no relógio do veto); travar no commit, num trigger adiado, criaria espera em ordem diferente da da API.
 
 ## Exclusões
 

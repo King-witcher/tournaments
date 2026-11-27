@@ -8,7 +8,8 @@
 //! veto (`veto`: histórico, pool de mapas), os screenshots (`screenshots`), o
 //! logo, a capa e as imagens das regras no bucket público (`images`) e os times (`teams`: o time de um jogador do duelo, capitão, escalação de
 //! cada mapa), os pareamentos do suíço (`pairings`), os empates do fim da fase (`ties`), os chamados (`tickets`) e o TDM (`tdm`: modo e
-//! tamanho, formação, substituto, escolha simultânea). As de resultados e
+//! tamanho, formação, substituto, escolha simultânea), as travas que fazem
+//! as contagens valerem com transações simultâneas (`locks`). As de resultados e
 //! histórico ficam em `matches::schema`.
 
 mod checks;
@@ -17,6 +18,7 @@ mod discord;
 mod feedback;
 mod images;
 mod inactive;
+mod locks;
 mod owner;
 mod pairings;
 mod ratings;

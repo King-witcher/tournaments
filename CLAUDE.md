@@ -4,7 +4,7 @@ Site multi-tenant para organizar torneios de Quake Champions (duelo, FFA, FFA po
 
 ## Estrutura
 
-- `backend/`: cargo workspace (`engine` puro, `api` Axum com um módulo por domínio, `migrate`, `migrations/`). Organização em `backend/CLAUDE.md`.
+- `backend/`: cargo workspace (`engine` puro, `api` Axum com um módulo por domínio, `migrate`, `migrations/`, e `schema/`, gerado delas). Organização em `backend/CLAUDE.md`.
 - `web/`: Next.js, só apresentação, uma pasta por domínio em `src/features/`, os mesmos da API. Organização em `web/CLAUDE.md`.
 - `docs/`: `decisions.md` e `decisions/` (o que foi decidido e por quê), `roadmap.md` (próximo e pendências), `design.md` (alvo das páginas).
 
@@ -18,6 +18,7 @@ Backend (em `backend/`):
 - `cargo clippy --all-targets -- -D warnings` e `cargo fmt`.
 - Nova migration: criar `migrations/AAAAMMDDHHMMSS_nome.sql` à mão e rodar `cargo run -p migrate` **antes** de compilar código com `query!` que use a tabela nova (as macros conferem o SQL contra o banco local). Não há sqlx-cli; não instale globalmente. **Migration aplicada não muda, nem em comentário**: o sqlx confere o checksum do arquivo inteiro e staging/produção falham ao subir.
 - `bun scripts/sqlx-prepare.ts`: regenera `.sqlx/` contra um banco novo, só com as migrations (a CI compara o resultado; o Render compila sem banco, `SQLX_OFFLINE=true`). Rode e faça commit sempre que criar ou mudar um `query!`, senão o deploy falha.
+- `bun scripts/schema.ts`: regenera `schema/` (o schema que as migrations deixam, um arquivo por tabela, para ler) contra um banco novo. Rode e faça commit a cada migration nova; a CI compara (`--check`). Para saber como uma tabela ou trigger está hoje, leia `schema/`, não as migrations.
 - `.cargo/config.toml` define o `DATABASE_URL` local para as macros e, no Windows, o linker `rust-lld`.
 
 Frontend (em `web/`), sempre Bun (nada de npm/pnpm): `bun run dev`, `bun run build`, `bun run lint` e `bun run format` (Biome; ainda não há testes de frontend), `bun run gen:api` (regenera `src/shared/api/schema.d.ts` do OpenAPI, com a API rodando), `bun run storybook` (os componentes da `shared/ui` em http://localhost:6006).
