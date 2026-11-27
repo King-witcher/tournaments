@@ -1,0 +1,23 @@
+{
+  "action": "Send feedback",
+  "title": "Send feedback",
+  "message": "Message",
+  "messageHelper": "The page, the browser and the window size are sent along.",
+  "submit": "Send",
+  "images": "Images ({count} of {max})",
+  "capture": "Capture this screen",
+  "attach": "Attach image",
+  "pasteHint": "You can also paste an image (Ctrl+V).",
+  "image": "Image {index}",
+  "remove": "Remove image {index}",
+  "sent": "Feedback sent.",
+  "errors": {
+    "notImage": "Choose or paste an image (PNG, JPEG or WebP).",
+    "unreadable": "Couldn't read that image. Try another file.",
+    "tooLarge": "Even converted, the image is over the size limit.",
+    "uploadFailed": "An image failed to upload. Check your connection and try again.",
+    "captureFailed": "Couldn't capture the screen.",
+    "full": "There are already {max} images. Remove one to attach another.",
+    "tooMany": "There are already {max} images. The others were left out."
+  }
+}

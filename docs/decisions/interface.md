@@ -49,6 +49,7 @@ O alvo página a página está em `docs/design.md`; o guia de código, em `web/C
 - **Menos texto** (do usuário): o texto diz só o que a pessoa não sabe e não vai descobrir logo em seguida, sem ficar vago. Regras em "Como escrever" no `web/messages/CLAUDE.md`. Aplicado ao site inteiro em duas partes (30/10); campo opcional não leva "(opcional)" no rótulo, como não leva estrela.
 - **Inicial do avatar**: a primeira letra ou número do nome ("[AR] Lobo" dá "A"); `charAt(0)` partia o emoji ao meio e quebrava a hidratação. O contador do `TextArea` fala pt, es e en (o do Carbon dizia "Character limit").
 - **Terminologia**: partida (jogo), série, torneio, mapa (arena); glossário em `web/messages/CLAUDE.md`.
+- **Feedback no cabeçalho** (27/11, `admin.md`): uma ação só com ícone (`Chat`) na barra, entre o sininho e a pessoa, que abre um `FormModal`; abaixo do `md` ela sai da barra e vira o item "Enviar feedback" do painel da pessoa (medido: a 320px, quatro ações deixavam o nome em uma letra); enviado, o `Toast` confirma, porque o envio não muda a página (assumido). Em es, "comentarios"; em pt e en, "feedback". A área `/admin` tem o menu lateral próprio, como a conta, e o link "Administração" no painel da pessoa só para o superadmin.
 
 ## Home e páginas de uso
 

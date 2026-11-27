@@ -60,7 +60,7 @@ Para os avisos fora do site (Web Push), gere as chaves VAPID com `bun scripts/va
 
 Os avisos da comunidade no Discord não precisam de variável de ambiente nem de bot: o owner cria um webhook no canal e cola o endereço nas configurações da comunidade. No Discord: **Configurações do servidor → Integrações → Webhooks → Novo webhook**, escolha o canal, copie a URL do webhook (`https://discord.com/api/webhooks/…`). No site: aba **Configurações** da comunidade (só o owner a vê), seção "Avisos no Discord"; cole a URL, escolha os avisos e o idioma e use "Enviar teste". A URL é uma credencial (a API nunca a devolve nem a escreve no log): quem a perde apaga o webhook no Discord e cola outro.
 
-Os screenshots do placar vão para um bucket S3 (ver "Bucket dos screenshots" abaixo). Localmente, deixe as variáveis `S3_*` de fora: tudo funciona, os screenshots somem da interface (o "screenshot obrigatório" do torneio não liga) e nada vai para o bucket de produção.
+Os screenshots do placar vão para um bucket S3 (ver "Bucket privado" abaixo; as imagens do feedback vão para o mesmo). Localmente, deixe as variáveis `S3_*` de fora: tudo funciona, os screenshots e as imagens do feedback somem da interface (o "screenshot obrigatório" do torneio não liga) e nada vai para o bucket de produção.
 
 Depois, em um terminal, a API com recarga automática: a cada `.rs`, `.sql`, `Cargo.toml` ou `.env` salvo, ela para, aplica as migrations, recompila e sobe de novo. Se a compilação falhar, espera a próxima mudança.
 
@@ -83,11 +83,11 @@ bun run dev
 
 - Site: http://localhost:4001 (redireciona para `/pt`, `/es` ou `/en` conforme o navegador)
 
-## Bucket dos screenshots
+## Bucket privado (screenshots e imagens do feedback)
 
 Os screenshots vão do navegador direto para o bucket, por URLs assinadas que a API gera (o navegador nunca vê as chaves); a API só confere o arquivo (HEAD) e apaga (os removidos, os de torneios encerrados há mais de 30 dias e os uploads abandonados, numa rotina diária). Qualquer S3 compatível serve; em produção, AWS S3:
 
-No console, cada screenshot fica em `screenshots/<comunidade>/<torneio>/<partida>/mapa-<n>-<aleatório>.webp` (ex.: `screenshots/quake-br/copa/wb-1-3/mapa-2-….webp`), as mesmas pastas do site. Um bucket por ambiente: não há prefixo de ambiente (motivo em `docs/decisions/screenshots.md`).
+No console, cada screenshot fica em `screenshots/<comunidade>/<torneio>/<partida>/mapa-<n>-<aleatório>.webp` (ex.: `screenshots/quake-br/copa/wb-1-3/mapa-2-….webp`), as mesmas pastas do site, e as imagens do feedback do site em `feedback/<aleatório>.webp` (mesmo envio por URL assinada e mesma conferência, com a rotina de hora em hora; `docs/decisions/admin.md`). Um bucket por ambiente: não há prefixo de ambiente (motivo em `docs/decisions/screenshots.md`).
 
 1. **Bucket**: no console do S3, crie o bucket privado do ambiente na região da API (ex.: `us-east-1`), no namespace regional da conta (o nome termina em `-<conta>-<região>-an`, ex.: `telefrag-prod-private-<conta>-us-east-1-an`), classe Standard, com **Block all public access ligado** (os screenshots só saem por URL assinada) e o versionamento desligado (apagar precisa apagar de vez).
 2. **CORS** do bucket (aba Permissions → CORS), liberando o PUT do navegador pela origem do front (o endereço do site em produção, o mesmo `WEB_ORIGIN` da API, sem barra no fim). É o que falta configurar no bucket além das variáveis:
@@ -113,13 +113,16 @@ No console, cada screenshot fica em `screenshots/<comunidade>/<torneio>/<partida
        {
          "Effect": "Allow",
          "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
-         "Resource": "arn:aws:s3:::NOME-DO-BUCKET/screenshots/*"
+         "Resource": [
+           "arn:aws:s3:::NOME-DO-BUCKET/screenshots/*",
+           "arn:aws:s3:::NOME-DO-BUCKET/feedback/*"
+         ]
        }
      ]
    }
    ```
 
-   `PutObject` assina o envio do navegador, `GetObject` a leitura (e o HEAD da conferência) e `DeleteObject` a exclusão (inclusive em lote).
+   `PutObject` assina o envio do navegador, `GetObject` a leitura (e o HEAD da conferência) e `DeleteObject` a exclusão (inclusive em lote). Sem o `feedback/*`, o feedback com imagem falha (403 no PUT) enquanto `GET /feedback/settings` diz que há imagens.
 4. **Variáveis** que a API lê (no Render, e no `backend/.env` só se quiser um bucket de dev à parte): `S3_PRIVATE_BUCKET` (o nome do bucket privado), `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY` (a access key do usuário IAM) e `S3_REGION` (a região do bucket; sem ela, `us-east-1`). Com só parte das três primeiras, a API não sobe (é engano de configuração); com nenhuma, sobe sem screenshots. `S3_ENDPOINT` só para outro provedor compatível (Cloudflare R2, MinIO), com o bucket no caminho da URL.
 5. **Conferir**: com as variáveis no Render, o log da API não mostra o aviso "screenshots desligados" e `GET /screenshots/settings` responde `"enabled": true`. Sem o CORS do passo 2, o PUT do navegador falha e a tela mostra "O envio da imagem falhou".
 

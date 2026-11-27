@@ -1,0 +1,118 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select u.id, u.display_name, u.deleted_at, u.email, u.is_superadmin, u.created_at,\n                  exists (select 1 from user_identities i\n                          where i.user_id = u.id and i.provider = 'discord') as \"discord!\",\n                  exists (select 1 from user_identities i\n                          where i.user_id = u.id and i.provider = 'google') as \"google!\",\n                  exists (select 1 from password_credentials p where p.user_id = u.id)\n                      as \"password!\",\n                  (select json_agg(json_build_object('slug', t.slug, 'name', t.name)\n                                   order by m.joined_at, t.id)\n                   from tenant_members m join tenants t on t.id = m.tenant_id\n                   where m.user_id = u.id and m.left_at is null)\n                      as \"tenants: Json<Vec<AdminTenantRef>>\"\n           from users u\n           where $1::text is null or u.id::text = $1\n              or strpos(lower(u.display_name), lower($1)) > 0\n              or strpos(coalesce(u.email, ''), lower($1)) > 0\n           order by u.created_at desc, u.id desc\n           limit $2 offset $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "deleted_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "deleted_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "is_superadmin",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "is_superadmin"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "discord!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "google!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "password!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "tenants: Json<Vec<AdminTenantRef>>",
+        "type_info": "Json",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "dc106ccdf48c0104394380610450cf143bff900c1ce9860e46e55b681451173b"
+}

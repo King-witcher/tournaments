@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from feedback_upload_counts where hour < $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "11a4de69e34f98a05c6988c7c85e2ba1038e5cdec32e1c083028768e0e9e14b9"
+}

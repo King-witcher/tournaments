@@ -1,0 +1,251 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select f.id, f.message, f.status, f.note, f.created_at, f.page_path, f.locale,\n                  f.user_agent, f.viewport_width, f.viewport_height, f.theme,\n                  f.author_id, a.display_name as \"author_name?\",\n                  exists (select 1 from tenant_members m\n                          where m.tenant_id = f.tenant_id and m.user_id = f.author_id\n                            and m.left_at is null) as \"author_member!\",\n                  f.assignee_id, s.display_name as \"assignee_name?\",\n                  t.slug as \"tenant_slug?\", t.name as \"tenant_name?\",\n                  tr.slug as \"tournament_slug?\", tr.name as \"tournament_name?\"\n           from feedback f\n           left join users a on a.id = f.author_id\n           left join users s on s.id = f.assignee_id\n           left join tenants t on t.id = f.tenant_id\n           left join tournaments tr on tr.id = f.tournament_id\n           where f.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "page_path",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "page_path"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "locale",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "locale"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "user_agent",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "user_agent"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "viewport_width",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "viewport_width"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "viewport_height",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "viewport_height"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "theme",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "theme"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "author_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "author_id"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "author_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "author_member!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "assignee_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "assignee_id"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "assignee_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "tenant_slug?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "tenant_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "tournament_slug?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "tournament_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      null,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "33f06bf285836145ecdc553292d5ce61c466010929f803017d76582a99826c2c"
+}

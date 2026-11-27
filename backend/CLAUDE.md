@@ -22,6 +22,8 @@ crates/api/src/
   matches/        chave, resultados mapa a mapa e o veto (veto/)
   veto_rooms/     sala de veto: o veto de matches/veto sem torneio nem login, por token
   my_tournaments/ organizing/ notifications/ ratings/ screenshots/ images/ push/ discord/
+  feedback/       feedback do site (texto, imagens no bucket privado, contexto) e o tratamento em /admin/feedback
+  admin/          a área de administração (SuperAdmin): comunidades, contas e scanners banidos
   realtime/       WebSocket, despachante do outbox, agendador (acima de todos)
   scanners/       banimento de scanners de vulnerabilidade: middleware na frente de tudo e a rota que não existe
   health.rs  maps.rs   domínios pequenos, um arquivo cada

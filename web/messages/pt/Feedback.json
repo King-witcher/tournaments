@@ -1,0 +1,23 @@
+{
+  "action": "Enviar feedback",
+  "title": "Enviar feedback",
+  "message": "Mensagem",
+  "messageHelper": "Vão junto a página, o navegador e o tamanho da janela.",
+  "submit": "Enviar",
+  "images": "Imagens ({count} de {max})",
+  "capture": "Capturar esta tela",
+  "attach": "Anexar imagem",
+  "pasteHint": "Também dá para colar uma imagem (Ctrl+V).",
+  "image": "Imagem {index}",
+  "remove": "Remover a imagem {index}",
+  "sent": "Feedback enviado.",
+  "errors": {
+    "notImage": "Escolha ou cole uma imagem (PNG, JPEG ou WebP).",
+    "unreadable": "Não deu para ler essa imagem. Tente outro arquivo.",
+    "tooLarge": "Mesmo convertida, a imagem passa do tamanho máximo.",
+    "uploadFailed": "O envio de uma imagem falhou. Confira a conexão e tente de novo.",
+    "captureFailed": "Não deu para capturar a tela.",
+    "full": "Já são {max} imagens. Remova uma para anexar outra.",
+    "tooMany": "Já são {max} imagens. As outras ficaram de fora."
+  }
+}

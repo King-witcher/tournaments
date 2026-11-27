@@ -15,6 +15,7 @@ import type { IntlConfig, NamespaceKeys, NestedKeyOf } from "next-intl";
 
 const pt = {
   Account: () => import("../../messages/pt/Account.json"),
+  Admin: () => import("../../messages/pt/Admin.json"),
   Admission: () => import("../../messages/pt/Admission.json"),
   ApiErrors: () => import("../../messages/pt/ApiErrors.json"),
   Auth: () => import("../../messages/pt/Auth.json"),
@@ -22,6 +23,7 @@ const pt = {
   Common: () => import("../../messages/pt/Common.json"),
   Discord: () => import("../../messages/pt/Discord.json"),
   Errors: () => import("../../messages/pt/Errors.json"),
+  Feedback: () => import("../../messages/pt/Feedback.json"),
   Home: () => import("../../messages/pt/Home.json"),
   Images: () => import("../../messages/pt/Images.json"),
   Invite: () => import("../../messages/pt/Invite.json"),
@@ -68,6 +70,7 @@ type Loaders = {
 
 const es: Loaders = {
   Account: () => import("../../messages/es/Account.json"),
+  Admin: () => import("../../messages/es/Admin.json"),
   Admission: () => import("../../messages/es/Admission.json"),
   ApiErrors: () => import("../../messages/es/ApiErrors.json"),
   Auth: () => import("../../messages/es/Auth.json"),
@@ -75,6 +78,7 @@ const es: Loaders = {
   Common: () => import("../../messages/es/Common.json"),
   Discord: () => import("../../messages/es/Discord.json"),
   Errors: () => import("../../messages/es/Errors.json"),
+  Feedback: () => import("../../messages/es/Feedback.json"),
   Home: () => import("../../messages/es/Home.json"),
   Images: () => import("../../messages/es/Images.json"),
   Invite: () => import("../../messages/es/Invite.json"),
@@ -112,6 +116,7 @@ const es: Loaders = {
 
 const en: Loaders = {
   Account: () => import("../../messages/en/Account.json"),
+  Admin: () => import("../../messages/en/Admin.json"),
   Admission: () => import("../../messages/en/Admission.json"),
   ApiErrors: () => import("../../messages/en/ApiErrors.json"),
   Auth: () => import("../../messages/en/Auth.json"),
@@ -119,6 +124,7 @@ const en: Loaders = {
   Common: () => import("../../messages/en/Common.json"),
   Discord: () => import("../../messages/en/Discord.json"),
   Errors: () => import("../../messages/en/Errors.json"),
+  Feedback: () => import("../../messages/en/Feedback.json"),
   Home: () => import("../../messages/en/Home.json"),
   Images: () => import("../../messages/en/Images.json"),
   Invite: () => import("../../messages/en/Invite.json"),

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from feedback_images where feedback_id is null and created_at < $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b7b71ffc3a13825e6d4528e18bf7596f76b13a3319719dd3054850abd91f5031"
+}

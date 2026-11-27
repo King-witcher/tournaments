@@ -14,6 +14,7 @@
 mod checks;
 mod deletion;
 mod discord;
+mod feedback;
 mod images;
 mod inactive;
 mod owner;

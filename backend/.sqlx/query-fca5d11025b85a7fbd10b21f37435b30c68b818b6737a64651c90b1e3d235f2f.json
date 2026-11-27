@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update feedback set note = $2 where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fca5d11025b85a7fbd10b21f37435b30c68b818b6737a64651c90b1e3d235f2f"
+}

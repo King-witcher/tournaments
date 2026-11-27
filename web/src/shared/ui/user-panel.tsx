@@ -12,9 +12,16 @@ import { HeaderSwitcher } from "./header-switcher";
 import { ThemeSwitcher } from "./theme-switcher";
 import styles from "./user-panel.module.scss";
 
-export type UserPanelItem =
+export type UserPanelItem = (
   | { label: string; href: Href }
-  | { label: string; onSelect: () => void; pending?: boolean };
+  | { label: string; onSelect: () => void; pending?: boolean }
+) & {
+  /**
+   * Classe do item (o `<li>`): o que só existe numa largura, como "Enviar
+   * feedback", que no celular sai da barra e vem para o painel.
+   */
+  className?: string;
+};
 
 type Props = {
   /** Nome da ação: "Conta de Fulano", ou "Entrar ou criar conta" sem sessão. */
@@ -63,6 +70,7 @@ export function UserPanel({ label, name, avatarSrc, items }: Props) {
           "href" in item ? (
             <SwitcherItem
               key={item.label}
+              className={item.className}
               {...asIntlLink(item.href)}
               aria-label={item.label}
             >
@@ -71,6 +79,7 @@ export function UserPanel({ label, name, avatarSrc, items }: Props) {
           ) : (
             <SwitcherItem
               key={item.label}
+              className={item.className}
               {...({ as: "button", type: "button" } as object)}
               aria-label={item.label}
               aria-disabled={item.pending || undefined}

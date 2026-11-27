@@ -1,0 +1,9 @@
+@use "@carbon/react/scss/breakpoint";
+
+// Abaixo do md, quatro ações empurrariam o nome da pessoa para uma letra
+// (medido a 320px): o feedback vai para o painel dela.
+.wideOnly {
+  @include breakpoint.breakpoint-down(md) {
+    display: none;
+  }
+}

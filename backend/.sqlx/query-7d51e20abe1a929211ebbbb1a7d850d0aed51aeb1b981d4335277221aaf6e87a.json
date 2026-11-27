@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into user_identities (provider, provider_user_id, user_id) values ('discord', '42', $1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7d51e20abe1a929211ebbbb1a7d850d0aed51aeb1b981d4335277221aaf6e87a"
+}

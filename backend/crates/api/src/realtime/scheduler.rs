@@ -19,8 +19,8 @@ use chrono::{DateTime, Utc};
 
 use super::db;
 use crate::{
-    AppState, auth, images, matches, members, notifications, outbox, ratings, screenshots,
-    shared::ApiError, tenants, veto_rooms,
+    AppState, auth, feedback, images, matches, members, notifications, outbox, ratings,
+    screenshots, shared::ApiError, tenants, veto_rooms,
 };
 
 pub const EVERY: Duration = Duration::from_secs(10);
@@ -44,6 +44,8 @@ pub struct Tick {
     pub swept: bool,
     /// A rotina diária das imagens públicas rodou nesta passada.
     pub swept_images: bool,
+    /// A rotina das imagens de feedback (de hora em hora) rodou nesta passada.
+    pub swept_feedback: bool,
     /// Comunidades com o rating recalculado e diferente.
     pub rated: usize,
     /// Notificações que passaram do prazo e saíram.
@@ -72,6 +74,7 @@ pub async fn tick(state: &AppState, now: DateTime<Utc>) -> Result<Option<Tick>, 
             deleted_accounts: members::delete_due_accounts(state, now).await?,
             swept: sweep_screenshots(state, now).await,
             swept_images: sweep_images(state, now).await,
+            swept_feedback: sweep_feedback(state, now).await,
             rated: ratings::refresh_stale(&state.db).await?,
             expired_notifications: notifications::delete_expired(&state.db, now).await?,
             veto_room_steps: veto_rooms::clock(state, now).await?.0,
@@ -103,6 +106,18 @@ async fn sweep_screenshots(state: &AppState, now: DateTime<Utc>) -> bool {
         Ok(done) => done.is_some(),
         Err(e) => {
             tracing::error!(code = e.code, "rotina dos screenshots falhou");
+            false
+        }
+    }
+}
+
+/// A rotina das imagens de feedback, se é a hora; o erro fica no log e
+/// não para o resto da passada.
+async fn sweep_feedback(state: &AppState, now: DateTime<Utc>) -> bool {
+    match feedback::sweep_due(state, now).await {
+        Ok(done) => done.is_some(),
+        Err(e) => {
+            tracing::error!(code = e.code, "rotina do feedback falhou");
             false
         }
     }

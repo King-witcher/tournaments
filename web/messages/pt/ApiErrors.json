@@ -294,5 +294,23 @@
   "tie": {
     "not_pending": "Esse empate não está mais esperando decisão. Recarregue a página.",
     "reason_invalid": "Escreva um motivo de até {max} caracteres, numa linha."
+  },
+  "feedback": {
+    "not_configured": "O envio de imagens está desligado no site.",
+    "size_invalid": "A imagem passa do tamanho máximo.",
+    "too_many_uploads": "Você chegou ao limite de {max} imagens por hora. Tente de novo na próxima hora.",
+    "too_many": "Você já mandou {max} feedbacks na última hora. Tente de novo em {minutes, plural, one {# minuto} other {# minutos}}.",
+    "message_invalid": "Escreva a mensagem, com até {max} caracteres.",
+    "too_many_images": "Anexe até {max} imagens.",
+    "path_invalid": "Endereço inválido.",
+    "upload_not_found": "Uma das imagens expirou antes do envio. Envie de novo.",
+    "upload_missing": "Uma das imagens não chegou ao armazenamento. Tente enviar de novo.",
+    "upload_invalid": "Uma das imagens chegou diferente do que foi enviado. Envie de novo.",
+    "not_found": "Este feedback não existe mais.",
+    "note_invalid": "A nota pode ter até {max} caracteres.",
+    "already_assigned": "{name} já assumiu este feedback."
+  },
+  "scanners": {
+    "not_banned": "Este IP não está mais banido."
   }
 }

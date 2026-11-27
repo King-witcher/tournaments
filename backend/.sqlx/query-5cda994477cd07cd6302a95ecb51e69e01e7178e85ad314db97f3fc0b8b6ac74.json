@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from feedback_image_deletions where object_key = any($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5cda994477cd07cd6302a95ecb51e69e01e7178e85ad314db97f3fc0b8b6ac74"
+}

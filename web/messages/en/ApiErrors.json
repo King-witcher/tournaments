@@ -294,5 +294,23 @@
   "tie": {
     "not_pending": "This tie is no longer waiting for a decision. Reload the page.",
     "reason_invalid": "Write a reason of up to {max} characters, on one line."
+  },
+  "feedback": {
+    "not_configured": "Image uploads are turned off on this site.",
+    "size_invalid": "The image is over the size limit.",
+    "too_many_uploads": "You reached the limit of {max} images per hour. Try again next hour.",
+    "too_many": "You already sent {max} feedback messages in the last hour. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "message_invalid": "Write the message, up to {max} characters.",
+    "too_many_images": "Attach up to {max} images.",
+    "path_invalid": "Invalid address.",
+    "upload_not_found": "One of the images expired before sending. Send again.",
+    "upload_missing": "One of the images didn't reach storage. Try sending again.",
+    "upload_invalid": "One of the images arrived different from what was sent. Send again.",
+    "not_found": "This feedback no longer exists.",
+    "note_invalid": "The note can have up to {max} characters.",
+    "already_assigned": "{name} already took this feedback."
+  },
+  "scanners": {
+    "not_banned": "This IP is no longer banned."
   }
 }

@@ -2,11 +2,13 @@
 //! num binário só: cada arquivo solto em `tests/` vira um binário que linka a
 //! crate inteira de novo. O banco de cada teste vem de `db::test_db`.
 
+mod admin;
 mod auth;
 mod common;
 mod db;
 mod discord;
 mod docs;
+mod feedback;
 mod health;
 mod images;
 mod invites;

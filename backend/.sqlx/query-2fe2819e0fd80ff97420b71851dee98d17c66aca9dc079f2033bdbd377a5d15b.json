@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select u.id, u.display_name, u.avatar_key, u.avatar_url, u.locale,\n                  t.id as \"tenant_id?\", t.slug as \"slug?\", t.name as \"name?\", t.description,\n                  m.role as \"role?\", m.nickname as \"nickname?\", t.deletion_due_at, t.logo_key, t.cover_key\n           from users u\n           left join tenant_members m\n                  on m.user_id = u.id and m.left_at is null\n                 and m.tenant_id = (select id from tenants where slug = $2)\n           left join tenants t on t.id = m.tenant_id\n           where u.id = $1 and u.deleted_at is null",
+  "query": "select u.id, u.display_name, u.avatar_key, u.avatar_url, u.locale, u.is_superadmin,\n                  t.id as \"tenant_id?\", t.slug as \"slug?\", t.name as \"name?\", t.description,\n                  m.role as \"role?\", m.nickname as \"nickname?\", t.deletion_due_at, t.logo_key, t.cover_key\n           from users u\n           left join tenant_members m\n                  on m.user_id = u.id and m.left_at is null\n                 and m.tenant_id = (select id from tenants where slug = $2)\n           left join tenants t on t.id = m.tenant_id\n           where u.id = $1 and u.deleted_at is null",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,17 @@
       },
       {
         "ordinal": 5,
+        "name": "is_superadmin",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "is_superadmin"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "tenant_id?",
         "type_info": "Int8",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "slug?",
         "type_info": "Text",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "name?",
         "type_info": "Text",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "description",
         "type_info": "Text",
         "origin": {
@@ -103,7 +114,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "role?",
         "type_info": "Text",
         "origin": {
@@ -114,7 +125,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "nickname?",
         "type_info": "Text",
         "origin": {
@@ -125,7 +136,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "deletion_due_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -136,7 +147,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "logo_key",
         "type_info": "Text",
         "origin": {
@@ -147,7 +158,7 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 14,
         "name": "cover_key",
         "type_info": "Text",
         "origin": {
@@ -170,6 +181,7 @@
       true,
       true,
       false,
+      false,
       true,
       true,
       true,
@@ -181,5 +193,5 @@
       true
     ]
   },
-  "hash": "f51bd6b0535580c193d42f39534625f7c14ca541000367578277c492e5af8c46"
+  "hash": "2fe2819e0fd80ff97420b71851dee98d17c66aca9dc079f2033bdbd377a5d15b"
 }

@@ -31,6 +31,18 @@ impl WindowLimit {
         self.hit_at(key, limit, window, Instant::now())
     }
 
+    /// Confere, sem contar, se mais um pedido de `key` passaria: o passo antes
+    /// de uma ação que vai contar depois (o upload de um feedback que o
+    /// limite recusaria).
+    pub fn check(&self, key: &str, limit: u32) -> Result<(), Duration> {
+        let now = Instant::now();
+        let windows = self.windows.lock().expect("trava dos limites");
+        match windows.get(key) {
+            Some(w) if w.ends > now && w.count >= limit => Err(w.ends - now),
+            _ => Ok(()),
+        }
+    }
+
     /// Zera a contagem de `key`.
     pub fn forget(&self, key: &str) {
         self.windows.lock().expect("trava dos limites").remove(key);
@@ -83,6 +95,15 @@ mod tests {
         assert_eq!(hit("a", later), Err(Duration::from_secs(50)));
         assert!(hit("b", now).is_ok());
         assert!(hit("a", now + MINUTE).is_ok());
+    }
+
+    #[test]
+    fn checking_does_not_count() {
+        let limit = WindowLimit::default();
+        assert!(limit.check("a", 1).is_ok());
+        assert!(limit.check("a", 1).is_ok());
+        assert!(limit.hit("a".into(), 1, MINUTE).is_ok());
+        assert!(limit.check("a", 1).is_err());
     }
 
     #[test]

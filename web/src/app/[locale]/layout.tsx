@@ -10,6 +10,7 @@ import { getMessages, getTimeZone, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { UserMenu } from "@/features/auth/components/user-menu";
+import { FeedbackAction } from "@/features/feedback/components/feedback-action";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { PushSession } from "@/features/push/components/push-session";
 import { RealtimeProvider } from "@/features/realtime/components/realtime-provider";
@@ -109,13 +110,16 @@ export default async function LocaleLayout({
                 menuLabels={{ open: t("openMenu"), close: t("closeMenu") }}
               >
                 {/* O lugar de cada ação enquanto ela chega: a barra não pula.
-                  As que só existem com sessão (comunidades, sininho) ficam à
+                  As que só existem com sessão (comunidades, sininho, feedback) ficam à
                   esquerda: sem sessão, somem sem mexer nas outras. */}
                 <Suspense fallback={<HeaderPlaceholder />}>
                   <TenantSwitcher />
                 </Suspense>
                 <Suspense fallback={<HeaderPlaceholder />}>
                   <NotificationBell />
+                </Suspense>
+                <Suspense fallback={<HeaderPlaceholder />}>
+                  <FeedbackAction />
                 </Suspense>
                 <Suspense fallback={<HeaderPlaceholder />}>
                   <UserMenu />

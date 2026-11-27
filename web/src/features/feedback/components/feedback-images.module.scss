@@ -1,0 +1,44 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+// Os dois botões lado a lado, quebrando no Modal estreito.
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: spacing.$spacing-03;
+}
+
+.hint {
+  @include type.type-style("helper-text-01");
+
+  margin-block-start: spacing.$spacing-03;
+  color: theme.$text-secondary;
+}
+
+// As miniaturas numa faixa que quebra, com o remover embaixo de cada uma.
+.thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: spacing.$spacing-05;
+  margin-block-start: spacing.$spacing-05;
+}
+
+.thumbnail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: spacing.$spacing-02;
+  inline-size: spacing.$spacing-13;
+}
+
+// A proporção da tela, cortando o que sobra; a borda separa a captura clara
+// do fundo claro.
+.image {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid theme.$border-subtle-01;
+  background-color: theme.$layer-01;
+}

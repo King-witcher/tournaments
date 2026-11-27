@@ -9,7 +9,10 @@ export type EncodedScreenshot = {
   type: "image/webp" | "image/jpeg";
 };
 
-/** Por que a imagem não saiu (o texto fica em `Screenshots.errors`). */
+/**
+ * Por que a imagem não saiu (o texto fica em `Screenshots.errors` e em
+ * `Feedback.errors`).
+ */
 export type EncodeError = "unreadable" | "tooLarge";
 
 function toBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
@@ -19,7 +22,8 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
 }
 
 /**
- * Converte a imagem escolhida ou colada para WebP no navegador, com no
+ * Converte a imagem escolhida, colada ou capturada (o screenshot do placar,
+ * as imagens do feedback) para WebP no navegador, com no
  * máximo `MAX_WIDTH` de largura e qualidade ~0,8, baixando a qualidade até
  * caber em `maxBytes`. O Safari não gera WebP no canvas (devolve PNG): nele,
  * sai JPEG.

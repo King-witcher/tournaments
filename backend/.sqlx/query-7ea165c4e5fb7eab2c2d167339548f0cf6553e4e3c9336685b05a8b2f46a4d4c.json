@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select u.id, u.display_name, u.avatar_key, u.avatar_url, u.locale,\n                  (select json_agg(x order by x.joined_at, x.id) from (\n                       select t.id, t.slug, t.name, t.description, m.role, m.nickname,\n                              t.deletion_due_at, t.logo_key, t.cover_key, m.joined_at\n                       from tenant_members m\n                       join tenants t on t.id = m.tenant_id\n                       where m.user_id = u.id and m.left_at is null) x)\n                      as \"memberships: Json<Vec<MembershipRow>>\"\n           from users u\n           where u.id = $1 and u.deleted_at is null",
+  "query": "select u.id, u.display_name, u.avatar_key, u.avatar_url, u.locale, u.is_superadmin,\n                  (select json_agg(x order by x.joined_at, x.id) from (\n                       select t.id, t.slug, t.name, t.description, m.role, m.nickname,\n                              t.deletion_due_at, t.logo_key, t.cover_key, m.joined_at\n                       from tenant_members m\n                       join tenants t on t.id = m.tenant_id\n                       where m.user_id = u.id and m.left_at is null) x)\n                      as \"memberships: Json<Vec<MembershipRow>>\"\n           from users u\n           where u.id = $1 and u.deleted_at is null",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,17 @@
       },
       {
         "ordinal": 5,
+        "name": "is_superadmin",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "is_superadmin"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "memberships: Json<Vec<MembershipRow>>",
         "type_info": "Json",
         "origin": "Expression"
@@ -76,8 +87,9 @@
       true,
       true,
       false,
+      false,
       null
     ]
   },
-  "hash": "f30d148922d9cebbfc82ef7b5ffe187a796c7fc6483aac09bd0a5388b5be3636"
+  "hash": "7ea165c4e5fb7eab2c2d167339548f0cf6553e4e3c9336685b05a8b2f46a4d4c"
 }

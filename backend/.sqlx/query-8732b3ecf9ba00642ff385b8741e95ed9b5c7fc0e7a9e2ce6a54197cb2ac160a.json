@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from feedback_images where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8732b3ecf9ba00642ff385b8741e95ed9b5c7fc0e7a9e2ce6a54197cb2ac160a"
+}

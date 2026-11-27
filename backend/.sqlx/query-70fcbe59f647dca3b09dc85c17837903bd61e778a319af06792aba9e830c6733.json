@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update feedback set status = case status when 'new' then 'seen' else status end\n           where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "70fcbe59f647dca3b09dc85c17837903bd61e778a319af06792aba9e830c6733"
+}

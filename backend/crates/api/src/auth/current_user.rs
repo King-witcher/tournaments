@@ -25,25 +25,34 @@ pub struct CurrentUser {
     /// Discord.
     pub photo_url: Option<String>,
     pub locale: String,
+    /// Vê a área de administração do site (`/admin`): o link no painel da
+    /// pessoa só aparece para ela. Só muda por SQL.
+    pub is_superadmin: bool,
+}
+
+/// Uma linha de `users` com o que o `CurrentUser` mostra.
+pub struct UserRow {
+    pub id: i64,
+    pub display_name: String,
+    pub avatar_key: Option<String>,
+    /// O avatar do Discord.
+    pub avatar_url: Option<String>,
+    pub locale: String,
+    pub is_superadmin: bool,
 }
 
 impl CurrentUser {
     /// A conta como o banco a guarda: a foto (`avatar_key`) e o avatar do
-    /// Discord (`discord_avatar`) viram as duas URLs.
-    pub fn from_row(
-        id: i64,
-        display_name: String,
-        avatar_key: Option<String>,
-        discord_avatar: Option<String>,
-        locale: String,
-    ) -> Self {
-        let photo_url = resolve_avatar(avatar_key);
+    /// Discord (`avatar_url`) viram as duas URLs.
+    pub fn from_row(row: UserRow) -> Self {
+        let photo_url = resolve_avatar(row.avatar_key);
         Self {
-            id,
-            display_name,
-            avatar_url: photo_url.clone().or(discord_avatar),
+            id: row.id,
+            display_name: row.display_name,
+            avatar_url: photo_url.clone().or(row.avatar_url),
             photo_url,
-            locale,
+            locale: row.locale,
+            is_superadmin: row.is_superadmin,
         }
     }
 

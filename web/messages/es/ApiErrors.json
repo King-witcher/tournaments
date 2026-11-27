@@ -294,5 +294,23 @@
   "tie": {
     "not_pending": "Ese empate ya no espera decisión. Recarga la página.",
     "reason_invalid": "Escribe un motivo de hasta {max} caracteres, en una línea."
+  },
+  "feedback": {
+    "not_configured": "El envío de imágenes está desactivado en el sitio.",
+    "size_invalid": "La imagen supera el tamaño máximo.",
+    "too_many_uploads": "Llegaste al límite de {max} imágenes por hora. Vuelve a intentarlo en la próxima hora.",
+    "too_many": "Ya enviaste {max} comentarios en la última hora. Vuelve a intentarlo en {minutes, plural, one {# minuto} other {# minutos}}.",
+    "message_invalid": "Escribe el mensaje, con hasta {max} caracteres.",
+    "too_many_images": "Adjunta hasta {max} imágenes.",
+    "path_invalid": "Dirección no válida.",
+    "upload_not_found": "Una de las imágenes caducó antes del envío. Vuelve a enviar.",
+    "upload_missing": "Una de las imágenes no llegó al almacenamiento. Vuelve a enviar.",
+    "upload_invalid": "Una de las imágenes llegó distinta de lo enviado. Vuelve a enviar.",
+    "not_found": "Este comentario ya no existe.",
+    "note_invalid": "La nota puede tener hasta {max} caracteres.",
+    "already_assigned": "{name} ya tomó este comentario."
+  },
+  "scanners": {
+    "not_banned": "Esta IP ya no está bloqueada."
   }
 }

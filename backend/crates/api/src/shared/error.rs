@@ -22,11 +22,11 @@ pub struct ErrorBody {
 }
 
 /// Valor de um parâmetro do erro: número ou texto curto.
-#[derive(Serialize, ToSchema, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Serialize, ToSchema, Debug, Clone, PartialEq, Eq)]
 #[serde(untagged)]
 pub enum ParamValue {
     Number(i64),
-    Text(&'static str),
+    Text(String),
 }
 
 #[derive(Debug)]
@@ -35,7 +35,7 @@ pub struct ApiError {
     pub code: &'static str,
     pub params: Vec<(&'static str, i64)>,
     /// Parâmetros de texto (ver `ParamValue::Text`).
-    pub text_params: Vec<(&'static str, &'static str)>,
+    pub text_params: Vec<(&'static str, String)>,
 }
 
 impl ApiError {
@@ -54,9 +54,10 @@ impl ApiError {
         self
     }
 
-    /// Acrescenta um parâmetro de texto à resposta.
-    pub fn with_text_param(mut self, key: &'static str, value: &'static str) -> Self {
-        self.text_params.push((key, value));
+    /// Acrescenta um parâmetro de texto à resposta (o idioma de uma tradução,
+    /// o nome de quem já assumiu um feedback).
+    pub fn with_text_param(mut self, key: &'static str, value: impl Into<String>) -> Self {
+        self.text_params.push((key, value.into()));
         self
     }
 

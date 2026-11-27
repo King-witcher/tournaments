@@ -10,6 +10,8 @@
 //! - `bans.rs`: os bans em memória e o segredo do servidor do Next.
 //! - `kv.rs`: a cópia no Redis, para sobreviverem a um boot.
 //! - `handlers.rs`: o middleware, a rota que não existe e a rota interna.
+//!
+//! A área de administração (`admin`) lista os bans e tira um (`Bans::unban_bucket`).
 
 mod bans;
 mod handlers;

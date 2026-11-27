@@ -30,6 +30,7 @@ export async function UserMenu() {
       label={t("menu", { name: user.display_name })}
       name={user.display_name}
       avatarSrc={user.avatar_url}
+      admin={user.is_superadmin}
     />
   );
 }

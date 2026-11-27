@@ -1,0 +1,128 @@
+{
+  "kind": "Administration",
+  "nav": "Administration menu",
+  "link": "Administration",
+  "loading": "Loading…",
+  "deletedAccount": "Deleted account",
+  "sections": {
+    "feedback": "Feedback",
+    "tenants": "Communities",
+    "accounts": "Accounts",
+    "scanners": "Scanners"
+  },
+  "feedback": {
+    "label": "Feedback received",
+    "filter": "Show",
+    "filters": {
+      "open": "Open",
+      "new": "New",
+      "seen": "Seen",
+      "archived": "Archived",
+      "all": "All"
+    },
+    "columns": {
+      "message": "Message",
+      "author": "Sent by",
+      "status": "Status",
+      "assignee": "Handled by",
+      "community": "Community",
+      "when": "Received"
+    },
+    "status": {
+      "new": "New",
+      "seen": "Seen",
+      "archived": "Archived"
+    },
+    "images": "{count, plural, one {# image} other {# images}}",
+    "excerpt": "{text} ({images})",
+    "nobody": "Nobody",
+    "you": "You",
+    "empty": "No feedback here.",
+    "detail": {
+      "title": "Feedback {id}",
+      "message": "Message",
+      "images": "Images",
+      "openImage": "Open image {index} at full size",
+      "imagesUnavailable": "{count, plural, one {The image doesn't show} other {The # images don't show}} without storage configured.",
+      "context": "Context",
+      "fields": {
+        "author": "Sent by",
+        "page": "Page",
+        "community": "Community",
+        "tournament": "Tournament",
+        "locale": "Language",
+        "browser": "Browser",
+        "window": "Window",
+        "theme": "Theme",
+        "sent": "Received"
+      },
+      "window": "{width} × {height}",
+      "unknown": "Not given",
+      "themes": {
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "handling": "Handling",
+      "assignee": "Handled by",
+      "assign": "Take",
+      "release": "Release",
+      "assignedTo": "With {name}",
+      "takenBy": "{name} took it first.",
+      "note": "Internal note",
+      "saveNote": "Save note",
+      "noteSaved": "Note saved.",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "markNew": "Mark as new",
+      "delete": "Delete feedback",
+      "deleteQuestion": "The feedback and its images are gone for good.",
+      "releaseQuestion": "{name} has this feedback. Release it anyway?"
+    }
+  },
+  "tenants": {
+    "label": "Communities on the site",
+    "search": "Search by name or address",
+    "columns": {
+      "name": "Name",
+      "slug": "Address",
+      "owner": "Owner",
+      "members": "Members",
+      "tournaments": "Tournaments",
+      "created": "Created",
+      "deletion": "Deletion scheduled"
+    },
+    "empty": "No communities.",
+    "emptySearch": "No communities with that name or address."
+  },
+  "accounts": {
+    "label": "Accounts on the site",
+    "search": "Search by name, email or id",
+    "columns": {
+      "name": "Name",
+      "id": "Id",
+      "logins": "Logins",
+      "email": "Email",
+      "tenants": "Communities",
+      "created": "Created"
+    },
+    "logins": {
+      "discord": "Discord",
+      "google": "Google",
+      "password": "Password"
+    },
+    "none": "None",
+    "superadmin": "Superadmin",
+    "empty": "No accounts.",
+    "emptySearch": "No accounts with that name, email or id."
+  },
+  "scanners": {
+    "label": "IPs banned as scanners",
+    "columns": {
+      "ip": "IP",
+      "until": "Banned until"
+    },
+    "unban": "Lift ban",
+    "unbanQuestion": "{ip} can reach the site again. Pages may take up to 5 minutes to let it through.",
+    "empty": "No banned IPs."
+  }
+}

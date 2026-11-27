@@ -4,6 +4,166 @@
  */
 
 export interface paths {
+    "/admin/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_admin_accounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_feedback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/feedback/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_feedback"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_feedback"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/feedback/{id}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assign_feedback"];
+        delete: operations["release_feedback"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/feedback/{id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set_feedback_note"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/feedback/{id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["mark_feedback_seen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/feedback/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set_feedback_status"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/scanners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_scanner_bans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/scanners/unban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unban_scanner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_admin_tenants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/discord": {
         parameters: {
             query?: never;
@@ -414,6 +574,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["confirm_signup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send_feedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/feedback/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_feedback_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/feedback/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_feedback_upload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2098,6 +2306,72 @@ export interface components {
             /** Format: int64 */
             user_id: number;
         };
+        AdminAccount: {
+            /** Format: date-time */
+            created_at: string;
+            deleted: boolean;
+            discord: boolean;
+            /** @description Vazio: o marcador de conta excluída. */
+            display_name: string;
+            email?: string | null;
+            google: boolean;
+            is_superadmin: boolean;
+            password: boolean;
+            /** @description As comunidades em que é membro ativo, na ordem em que entrou. */
+            tenants: components["schemas"]["AdminTenantRef"][];
+            /** Format: int64 */
+            user_id: number;
+        };
+        AdminAccountPage: {
+            /** @description Da mais nova à mais antiga. */
+            items: components["schemas"]["AdminAccount"][];
+            /** Format: int64 */
+            page: number;
+            /** Format: int64 */
+            page_size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        AdminPerson: {
+            /** @description Vazio: o marcador de conta excluída. */
+            display_name: string;
+            /** Format: int64 */
+            user_id: number;
+        };
+        AdminTenant: {
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description A exclusão agendada.
+             */
+            deletion_due_at?: string | null;
+            /**
+             * Format: int64
+             * @description Membros ativos.
+             */
+            members: number;
+            name: string;
+            owner?: components["schemas"]["AdminPerson"] | null;
+            slug: string;
+            /** Format: int64 */
+            tournaments: number;
+        };
+        AdminTenantPage: {
+            /** @description Da mais nova à mais antiga. */
+            items: components["schemas"]["AdminTenant"][];
+            /** Format: int64 */
+            page: number;
+            /** Format: int64 */
+            page_size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description Uma comunidade de uma conta. */
+        AdminTenantRef: {
+            name: string;
+            slug: string;
+        };
         /** @enum {string} */
         Admission: "open" | "invite_only";
         /**
@@ -2475,6 +2749,11 @@ export interface components {
             display_name: string;
             /** Format: int64 */
             id: number;
+            /**
+             * @description Vê a área de administração do site (`/admin`): o link no painel da
+             *     pessoa só aparece para ela. Só muda por SQL.
+             */
+            is_superadmin: boolean;
             locale: string;
             /**
              * @description Só a foto enviada (`/me/avatar`); nula sem ela, mesmo com o avatar do
@@ -2623,6 +2902,148 @@ export interface components {
              *     `null` no W.O. e nos eventos de um mapa.
              */
             winner_maps?: number | null;
+        };
+        FeedbackAssignment: {
+            assignee: components["schemas"]["FeedbackPerson"];
+        };
+        FeedbackAuthor: {
+            /** @description Vazio: o marcador de conta excluída. */
+            display_name: string;
+            /**
+             * @description É membro ativo da comunidade do contexto: o nome leva à página dele
+             *     lá.
+             */
+            member_of_tenant: boolean;
+            /** Format: int64 */
+            user_id: number;
+        };
+        FeedbackContext: {
+            locale: components["schemas"]["Locale"];
+            /** @description A página, sem o idioma. */
+            path: string;
+            tenant?: components["schemas"]["FeedbackPlace"] | null;
+            theme: components["schemas"]["Theme"];
+            tournament?: components["schemas"]["FeedbackPlace"] | null;
+            user_agent: string;
+            /** Format: int32 */
+            viewport_height?: number | null;
+            /** Format: int32 */
+            viewport_width?: number | null;
+        };
+        FeedbackDetail: {
+            assignee?: components["schemas"]["FeedbackPerson"] | null;
+            author?: components["schemas"]["FeedbackAuthor"] | null;
+            context: components["schemas"]["FeedbackContext"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            image_count: number;
+            /**
+             * @description Na ordem do envio. Vazia sem o bucket configurado (veja
+             *     `image_count`).
+             */
+            images: components["schemas"]["FeedbackImage"][];
+            message: string;
+            /** @description A nota interna de quem trata. */
+            note?: string | null;
+            status: components["schemas"]["FeedbackStatus"];
+        };
+        FeedbackImage: {
+            content_type: components["schemas"]["ImageType"];
+            /** Format: int64 */
+            id: number;
+            /** @description Endereço assinado da imagem, que expira (em pelo menos uma hora). */
+            url: string;
+        };
+        FeedbackNoteBody: {
+            /** @description `null` ou vazio tira a nota. */
+            note?: string | null;
+        };
+        FeedbackPage: {
+            /** @description Do mais novo ao mais antigo. */
+            items: components["schemas"]["FeedbackSummary"][];
+            /** Format: int64 */
+            page: number;
+            /** Format: int64 */
+            page_size: number;
+            /**
+             * Format: int64
+             * @description Quantos o filtro acha, em todas as páginas.
+             */
+            total: number;
+        };
+        /** @description Uma pessoa no feedback (quem mandou, quem assumiu). */
+        FeedbackPerson: {
+            /** @description O nome exibido; vazio é o marcador de conta excluída. */
+            display_name: string;
+            /** Format: int64 */
+            user_id: number;
+        };
+        /** @description A comunidade ou o torneio da página. */
+        FeedbackPlace: {
+            name: string;
+            slug: string;
+        };
+        /** @description O que o formulário de feedback precisa saber antes de abrir. */
+        FeedbackSettings: {
+            content_types: components["schemas"]["ImageType"][];
+            /** @description O bucket está configurado: dá para anexar imagens. Sem ele, só o texto. */
+            images_enabled: boolean;
+            /**
+             * Format: int32
+             * @description Tamanho máximo de uma imagem, em bytes.
+             * @example 2097152
+             */
+            max_bytes: number;
+            /**
+             * Format: int32
+             * @description Imagens por feedback.
+             * @example 3
+             */
+            max_images: number;
+            /**
+             * Format: int32
+             * @description Caracteres do texto.
+             * @example 5000
+             */
+            max_message: number;
+        };
+        /**
+         * @description O estado do tratamento: novo, visto (alguém abriu) e arquivado.
+         * @enum {string}
+         */
+        FeedbackStatus: "new" | "seen" | "archived";
+        FeedbackStatusBody: {
+            status: components["schemas"]["FeedbackStatus"];
+        };
+        FeedbackSummary: {
+            assignee?: components["schemas"]["FeedbackPerson"] | null;
+            author?: components["schemas"]["FeedbackPerson"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description O começo do texto (até 200 caracteres). */
+            excerpt: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            images: number;
+            status: components["schemas"]["FeedbackStatus"];
+            tenant?: components["schemas"]["FeedbackPlace"] | null;
+        };
+        FeedbackUpload: {
+            /** @description O `Content-Type` do PUT, que a URL assinou. */
+            content_type: components["schemas"]["ImageType"];
+            /** Format: date-time */
+            expires_at: string;
+            /**
+             * Format: int64
+             * @description O que vai em `images` no envio do feedback.
+             */
+            id: number;
+            /** @description URL assinada do PUT ao bucket. */
+            url: string;
         };
         /**
          * @description Quem decide, nas fases de tabela, o empate que sobra depois de todos os
@@ -3348,6 +3769,36 @@ export interface components {
              */
             reason: string;
         };
+        NewFeedback: {
+            /**
+             * @description Os `id` dos uploads (`POST /feedback/uploads`) já mandados ao bucket,
+             *     na ordem; até `max_images`.
+             */
+            images?: number[];
+            locale: components["schemas"]["Locale"];
+            /** @description O texto, de 1 a `max_message` caracteres. */
+            message: string;
+            /**
+             * @description A página de onde foi mandado (`location.pathname`, com o idioma ou
+             *     sem). A comunidade e o torneio dela saem daqui; o token da sala de
+             *     veto não é guardado.
+             * @example /pt/quake-br/copa/bracket
+             */
+            path: string;
+            theme: components["schemas"]["Theme"];
+            /** Format: int32 */
+            viewport_height?: number | null;
+            /** Format: int32 */
+            viewport_width?: number | null;
+        };
+        NewFeedbackUpload: {
+            content_type: components["schemas"]["ImageType"];
+            /**
+             * Format: int32
+             * @description Tamanho do arquivo em bytes, de 1 a `max_bytes`.
+             */
+            size: number;
+        };
         /**
          * @description Pedido da URL de upload de um logo, de uma capa, de uma foto ou de uma
          *     imagem das regras.
@@ -4042,6 +4493,22 @@ export interface components {
             /** @enum {string} */
             type: "changed";
         };
+        ScannerBan: {
+            /** @description O IP, ou o bloco /64 do IPv6 (`2001:db8:0:1::/64`). */
+            ip: string;
+            /** Format: date-time */
+            until: string;
+        };
+        ScannerBanPage: {
+            /** @description Do ban mais recente ao mais antigo (todo ban dura o mesmo). */
+            items: components["schemas"]["ScannerBan"][];
+            /** Format: int64 */
+            page: number;
+            /** Format: int64 */
+            page_size: number;
+            /** Format: int64 */
+            total: number;
+        };
         /** @description Pedido de exclusão da conta logada. */
         ScheduleAccountDeletion: {
             /** @description Senha atual: obrigatória se a conta tem senha. */
@@ -4106,6 +4573,10 @@ export interface components {
         SeedingOrder: {
             /** @description Todos os times elegíveis, cada um uma vez, do seed 1 em diante. */
             team_ids: number[];
+        };
+        SentFeedback: {
+            /** Format: int64 */
+            id: number;
         };
         /** @enum {string} */
         SeriesOutcome: "won" | "lost" | "draw";
@@ -4784,6 +5255,11 @@ export interface components {
              */
             url?: string | null;
         };
+        /**
+         * @description O tema da tela de quem mandou.
+         * @enum {string}
+         */
+        Theme: "light" | "dark";
         /** @description A ordem que a organização decide para um empate do fim da fase. */
         TieDecision: {
             /** @description Motivo opcional, até 280 caracteres, que a classificação mostra. */
@@ -5024,6 +5500,10 @@ export interface components {
              * @description Membro ativo que vira owner.
              */
             user_id: number;
+        };
+        UnbanBody: {
+            /** @description Como a lista mostra. */
+            ip: string;
         };
         /** @description A resposta ao pedido de desfazer do adversário. */
         UndoAnswer: {
@@ -5697,6 +6177,465 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_admin_accounts: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Parte do nome ou do endereço (comunidades), do nome ou do email
+                 *     (contas), sem diferença de maiúsculas; o id inteiro também acha a
+                 *     conta.
+                 */
+                q?: string;
+                /** @description Página, de 1 em diante. Sem ela, 1. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Uma página (25) das contas do site, da mais nova (as excluídas também), com os logins, o email e as comunidades */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountPage"];
+                };
+            };
+            /** @description request.invalid_query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Sem corpo: quem pede não é superadmin (ou não entrou) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_feedback: {
+        parameters: {
+            query?: {
+                /** @description Sem ele, `open` (novos e vistos). */
+                status?: "open" | "new" | "seen" | "archived" | "all";
+                /** @description Página, de 1 em diante. Sem ela, 1. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Uma página (25) dos feedbacks com o estado do filtro, do mais novo. Página além do fim: vazia, com o total */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackPage"];
+                };
+            };
+            /** @description request.invalid_query (página abaixo de 1, estado desconhecido) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Sem corpo: quem pede não é superadmin (ou não entrou), como numa rota que não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id do feedback */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O feedback inteiro, com a URL de leitura assinada de cada imagem. Ler não muda o estado (abrir a página chama `POST ./seen`) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackDetail"];
+                };
+            };
+            /** @description feedback.not_found; sem corpo, quem pede não é superadmin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    delete_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id do feedback */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Feedback excluído; as imagens saem do bucket na rotina diária */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description feedback.not_found; sem corpo, quem pede não é superadmin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    assign_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id do feedback */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O feedback é de quem pediu (também se já era). Dois pedidos no mesmo instante: um ganha, o outro espera e recebe o 409 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackAssignment"];
+                };
+            };
+            /** @description feedback.not_found; sem corpo, quem pede não é superadmin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description feedback.already_assigned {name} (outra pessoa assumiu; `name` é o nome exibido dela) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    release_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id do feedback */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ninguém assume mais o feedback (também se ninguém assumia). Qualquer superadmin libera: quem assumiu pode ter perdido o acesso */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description feedback.not_found; sem corpo, quem pede não é superadmin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_feedback_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id do feedback */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackNoteBody"];
+            };
+        };
+        responses: {
+            /** @description Nota interna gravada (vazia tira) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description feedback.not_found; sem corpo, quem pede não é superadmin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description feedback.note_invalid {max}, request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    mark_feedback_seen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id do feedback */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O novo passa a visto (o visto e o arquivado ficam como estão): a página do detalhe chama ao abrir */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description feedback.not_found; sem corpo, quem pede não é superadmin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_feedback_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id do feedback */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackStatusBody"];
+            };
+        };
+        responses: {
+            /** @description Estado trocado (qualquer um para qualquer um) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description feedback.not_found; sem corpo, quem pede não é superadmin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_scanner_bans: {
+        parameters: {
+            query?: {
+                /** @description Página, de 1 em diante. Sem ela, 1. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Uma página (25) dos IPs banidos como scanner agora, do ban mais recente (todo ban dura o mesmo, então é o que acaba por último). Página além do fim: vazia, com o total */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScannerBanPage"];
+                };
+            };
+            /** @description request.invalid_query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Sem corpo: quem pede não é superadmin (ou não entrou) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unban_scanner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnbanBody"];
+            };
+        };
+        responses: {
+            /** @description Ban tirado na API; as páginas do front podem barrar o IP por até 5 minutos, até relerem a lista */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description scanners.not_banned; sem corpo, quem pede não é superadmin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_admin_tenants: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Parte do nome ou do endereço (comunidades), do nome ou do email
+                 *     (contas), sem diferença de maiúsculas; o id inteiro também acha a
+                 *     conta.
+                 */
+                q?: string;
+                /** @description Página, de 1 em diante. Sem ela, 1. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Uma página (25) das comunidades do site, da mais nova, com dono, membros ativos, torneios e a exclusão agendada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTenantPage"];
+                };
+            };
+            /** @description request.invalid_query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Sem corpo: quem pede não é superadmin (ou não entrou), como numa rota que não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     unlink_discord: {
         parameters: {
             query?: never;
@@ -7281,6 +8220,164 @@ export interface operations {
             };
             /** @description request.invalid_body */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    send_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFeedback"];
+            };
+        };
+        responses: {
+            /** @description Feedback gravado, com as imagens (conferidas no bucket) e o contexto: a página, o idioma, o navegador (do cabeçalho), a janela, o tema e, se a página é de uma, a comunidade e o torneio. O limite de envios conta antes de conferir as imagens */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentFeedback"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description feedback.upload_not_found (upload de outra pessoa, já usado ou apagado pela rotina) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description feedback.upload_missing (a imagem não chegou ao bucket) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description feedback.message_invalid {max}, feedback.too_many_images {max}, feedback.path_invalid, feedback.upload_invalid (chegou outro tipo ou tamanho: o upload é descartado), request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description feedback.too_many {minutes, max} (feedbacks mandados na última hora) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description feedback.not_configured (com imagens, a API está sem o bucket) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_feedback_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Se dá para anexar imagens (o bucket está configurado) e os limites. Pública, sem sessão */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackSettings"];
+                };
+            };
+        };
+    };
+    create_feedback_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFeedbackUpload"];
+            };
+        };
+        responses: {
+            /** @description URL para o navegador mandar a imagem direto ao bucket (PUT com o Content-Type dado, `If-None-Match: *` e exatamente `size` bytes, uma vez, em 10 minutos); depois, o `id` vai em `images` no `POST /feedback` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackUpload"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description feedback.size_invalid {max} (bytes), request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description feedback.too_many_uploads {max} (uploads pedidos nesta hora, usados ou não), feedback.too_many {minutes, max} (o envio do feedback já seria recusado) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description feedback.not_configured (a API está sem o bucket) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,0 +1,128 @@
+{
+  "kind": "Administração",
+  "nav": "Menu da administração",
+  "link": "Administração",
+  "loading": "Carregando…",
+  "deletedAccount": "Conta excluída",
+  "sections": {
+    "feedback": "Feedback",
+    "tenants": "Comunidades",
+    "accounts": "Contas",
+    "scanners": "Scanners"
+  },
+  "feedback": {
+    "label": "Feedback recebido",
+    "filter": "Mostrar",
+    "filters": {
+      "open": "Abertos",
+      "new": "Novos",
+      "seen": "Vistos",
+      "archived": "Arquivados",
+      "all": "Todos"
+    },
+    "columns": {
+      "message": "Mensagem",
+      "author": "Quem mandou",
+      "status": "Estado",
+      "assignee": "Com quem está",
+      "community": "Comunidade",
+      "when": "Recebido"
+    },
+    "status": {
+      "new": "Novo",
+      "seen": "Visto",
+      "archived": "Arquivado"
+    },
+    "images": "{count, plural, one {# imagem} other {# imagens}}",
+    "excerpt": "{text} ({images})",
+    "nobody": "Ninguém",
+    "you": "Você",
+    "empty": "Nenhum feedback aqui.",
+    "detail": {
+      "title": "Feedback {id}",
+      "message": "Mensagem",
+      "images": "Imagens",
+      "openImage": "Abrir a imagem {index} em tamanho real",
+      "imagesUnavailable": "{count, plural, one {A imagem não aparece} other {As # imagens não aparecem}} sem o armazenamento configurado.",
+      "context": "Contexto",
+      "fields": {
+        "author": "Quem mandou",
+        "page": "Página",
+        "community": "Comunidade",
+        "tournament": "Torneio",
+        "locale": "Idioma",
+        "browser": "Navegador",
+        "window": "Janela",
+        "theme": "Tema",
+        "sent": "Recebido"
+      },
+      "window": "{width} × {height}",
+      "unknown": "Não informado",
+      "themes": {
+        "light": "Claro",
+        "dark": "Escuro"
+      },
+      "handling": "Tratamento",
+      "assignee": "Com quem está",
+      "assign": "Assumir",
+      "release": "Liberar",
+      "assignedTo": "Com {name}",
+      "takenBy": "{name} assumiu antes.",
+      "note": "Nota interna",
+      "saveNote": "Salvar nota",
+      "noteSaved": "Nota salva.",
+      "archive": "Arquivar",
+      "unarchive": "Desarquivar",
+      "markNew": "Marcar como novo",
+      "delete": "Excluir feedback",
+      "deleteQuestion": "O feedback e as imagens dele saem para sempre.",
+      "releaseQuestion": "O feedback está com {name}. Liberar mesmo assim?"
+    }
+  },
+  "tenants": {
+    "label": "Comunidades do site",
+    "search": "Buscar por nome ou endereço",
+    "columns": {
+      "name": "Nome",
+      "slug": "Endereço",
+      "owner": "Dono",
+      "members": "Membros",
+      "tournaments": "Torneios",
+      "created": "Criada",
+      "deletion": "Exclusão agendada"
+    },
+    "empty": "Nenhuma comunidade.",
+    "emptySearch": "Nenhuma comunidade com esse nome ou endereço."
+  },
+  "accounts": {
+    "label": "Contas do site",
+    "search": "Buscar por nome, email ou id",
+    "columns": {
+      "name": "Nome",
+      "id": "Id",
+      "logins": "Logins",
+      "email": "Email",
+      "tenants": "Comunidades",
+      "created": "Criada"
+    },
+    "logins": {
+      "discord": "Discord",
+      "google": "Google",
+      "password": "Senha"
+    },
+    "none": "Nenhum",
+    "superadmin": "Superadmin",
+    "empty": "Nenhuma conta.",
+    "emptySearch": "Nenhuma conta com esse nome, email ou id."
+  },
+  "scanners": {
+    "label": "IPs banidos como scanner",
+    "columns": {
+      "ip": "IP",
+      "until": "Banido até"
+    },
+    "unban": "Tirar banimento",
+    "unbanQuestion": "{ip} volta a acessar o site. As páginas podem levar até 5 minutos para liberar.",
+    "empty": "Nenhum IP banido."
+  }
+}

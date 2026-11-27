@@ -1,0 +1,8 @@
+@use "@carbon/react/scss/breakpoint";
+
+// "Enviar feedback" só no celular: do md para cima ele está na barra.
+.phoneOnly {
+  @include breakpoint.breakpoint(md) {
+    display: none;
+  }
+}

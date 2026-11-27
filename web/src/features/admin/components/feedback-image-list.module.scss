@@ -1,0 +1,29 @@
+@use "@carbon/react/scss/breakpoint";
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+
+// Uma imagem por linha no celular; do md para cima, até três lado a lado.
+.list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: spacing.$spacing-05;
+
+  @include breakpoint.breakpoint(md) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.link {
+  display: block;
+}
+
+// A proporção da tela, cortando o que sobra; a borda separa a captura clara
+// do fundo claro.
+.image {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid theme.$border-subtle-01;
+  background-color: theme.$layer-01;
+}

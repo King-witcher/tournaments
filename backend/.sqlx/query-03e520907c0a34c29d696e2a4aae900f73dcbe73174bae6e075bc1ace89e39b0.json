@@ -1,0 +1,104 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select t.slug, t.name, t.created_at, t.deletion_due_at,\n                  o.user_id as \"owner_id?\", o.display_name as \"owner_name?\",\n                  (select count(*) from tenant_members m\n                   where m.tenant_id = t.id and m.left_at is null) as \"members!\",\n                  (select count(*) from tournaments r where r.tenant_id = t.id) as \"tournaments!\"\n           from tenants t\n           left join lateral (\n               select m.user_id, u.display_name from tenant_members m\n               join users u on u.id = m.user_id\n               where m.tenant_id = t.id and m.role = 'owner' and m.left_at is null\n               order by m.joined_at limit 1) o on true\n           where $1::text is null\n              or strpos(lower(t.name), lower($1)) > 0 or strpos(t.slug, lower($1)) > 0\n           order by t.created_at desc, t.id desc\n           limit $2 offset $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "deletion_due_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "deletion_due_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "owner_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "owner_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "members!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "tournaments!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "03e520907c0a34c29d696e2a4aae900f73dcbe73174bae6e075bc1ace89e39b0"
+}

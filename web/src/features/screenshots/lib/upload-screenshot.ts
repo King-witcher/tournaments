@@ -1,6 +1,9 @@
 import { type ApiErrorParams, callApi } from "@/shared/api/call";
 import { api } from "@/shared/api/client";
-import { type EncodeError, encodeScreenshot } from "./encode-screenshot";
+import {
+  type EncodeError,
+  encodeScreenshot,
+} from "@/shared/lib/encode-screenshot";
 import { type ScreenshotTarget, screenshotParams } from "./screenshot-target";
 
 /** Erro do navegador, fora da API (o texto fica em `Screenshots.errors`). */

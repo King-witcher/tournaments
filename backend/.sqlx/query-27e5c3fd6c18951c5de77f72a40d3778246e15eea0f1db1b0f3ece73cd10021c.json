@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into feedback_sweeps (swept_at) values ($1)\n           on conflict (singleton) do update set swept_at = excluded.swept_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "27e5c3fd6c18951c5de77f72a40d3778246e15eea0f1db1b0f3ece73cd10021c"
+}

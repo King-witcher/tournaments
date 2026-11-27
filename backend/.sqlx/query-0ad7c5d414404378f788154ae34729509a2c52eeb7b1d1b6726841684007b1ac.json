@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select object_key from feedback_images where id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "object_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback_images",
+            "name": "object_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0ad7c5d414404378f788154ae34729509a2c52eeb7b1d1b6726841684007b1ac"
+}

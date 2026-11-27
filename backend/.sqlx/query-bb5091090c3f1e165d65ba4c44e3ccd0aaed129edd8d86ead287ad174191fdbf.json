@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select id, display_name, avatar_key, avatar_url, locale from users where id = $1",
+  "query": "select id, display_name, avatar_key, avatar_url, locale, is_superadmin\n           from users where id = $1",
   "describe": {
     "columns": [
       {
@@ -57,6 +57,17 @@
             "name": "locale"
           }
         }
+      },
+      {
+        "ordinal": 5,
+        "name": "is_superadmin",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "is_superadmin"
+          }
+        }
       }
     ],
     "parameters": {
@@ -69,8 +80,9 @@
       false,
       true,
       true,
+      false,
       false
     ]
   },
-  "hash": "e96ba176317805720849062fa3200b4dc8857d6b26e9a1c223a784ae2e5e341f"
+  "hash": "bb5091090c3f1e165d65ba4c44e3ccd0aaed129edd8d86ead287ad174191fdbf"
 }

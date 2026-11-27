@@ -43,6 +43,7 @@ mod provider;
 mod session;
 mod session_store;
 mod signup;
+mod super_admin;
 mod types;
 
 use utoipa_axum::{router::OpenApiRouter, routes};
@@ -50,7 +51,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::AppState;
 
 pub use avatar::{resolve_avatar, resolve_avatars};
-pub use current_user::CurrentUser;
+pub use current_user::{CurrentUser, UserRow};
 pub use db::{
     anonymize as anonymize_account, due_deletions as due_account_deletions,
     lock_due_deletion as lock_due_account_deletion,
@@ -60,6 +61,7 @@ pub use discord::{DiscordApi, DiscordLimit, DiscordUser, HttpDiscord, discord_ga
 pub use google::{GoogleApi, GoogleUser, HttpGoogle};
 pub use session::{AuthSettings, OAuthClient};
 pub use session_store::SessionStore;
+pub use super_admin::SuperAdmin;
 
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()

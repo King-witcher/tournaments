@@ -1,9 +1,11 @@
 //! API HTTP. Cada domínio é um módulo com o próprio `router()`; `shared` tem
 //! o que todos usam. Regras de organização em `backend/CLAUDE.md`.
 
+mod admin;
 pub mod auth;
 pub mod config;
 pub mod discord;
+pub mod feedback;
 mod health;
 pub mod images;
 mod invites;
@@ -74,8 +76,8 @@ pub struct AppState {
     pub realtime: realtime::Realtime,
     /// `None`: sem chaves VAPID, o Web Push fica desligado.
     pub push: Option<Arc<dyn push::WebPush>>,
-    /// Bucket dos screenshots do placar; `None` sem as variáveis `S3_*` (os
-    /// screenshots ficam desligados).
+    /// Bucket privado (screenshots do placar e imagens do feedback); `None`
+    /// sem as variáveis `S3_*` (os dois ficam desligados).
     pub storage: Option<shared::Storage>,
     /// Bucket dos logos e das capas, servido pelo CDN; `None` sem
     /// `S3_PUBLIC_BUCKET` (logos e capas ficam desligados).
@@ -119,6 +121,8 @@ pub fn app(state: AppState, web_origin: HeaderValue) -> Router {
         .merge(organizing::router())
         .merge(screenshots::router())
         .merge(images::router())
+        .merge(feedback::router())
+        .merge(admin::router())
         .merge(push::router())
         .merge(ratings::router())
         .merge(veto_rooms::router())

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select count(*) as \"n!\" from users\n           where $1::text is null or id::text = $1\n              or strpos(lower(display_name), lower($1)) > 0\n              or strpos(coalesce(email, ''), lower($1)) > 0",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "254c96dd17be127b29a29e7eaccffa039340c82887cac39c4f874d6a1ec3d2f1"
+}

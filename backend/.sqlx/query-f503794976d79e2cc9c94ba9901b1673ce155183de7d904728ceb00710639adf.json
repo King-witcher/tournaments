@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into feedback\n               (author_id, message, page_path, locale, user_agent, viewport_width,\n                viewport_height, theme, tenant_id, tournament_id)\n           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)\n           returning id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Int4",
+        "Text",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f503794976d79e2cc9c94ba9901b1673ce155183de7d904728ceb00710639adf"
+}

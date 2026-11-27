@@ -127,21 +127,36 @@ impl Bans {
         let Some(bucket) = ip.bucket() else {
             return Ok(());
         };
-        kv::delete(&self.redis, &bucket).await?;
+        self.unban_bucket(&bucket).await.map(|_| ())
+    }
+
+    /// Tira o ban de um IP (ou bloco) como `list` o mostra: a área de
+    /// administração. Falso se ele não estava banido. O front relê a lista a
+    /// cada 5 minutos, e até lá ainda pode barrar o IP nas páginas.
+    pub async fn unban_bucket(&self, bucket: &str) -> RedisResult<bool> {
+        kv::delete(&self.redis, bucket).await?;
         let mut live = self.write();
-        live.until.remove(&bucket);
-        live.unsaved.retain(|(_, saved)| *saved != bucket);
-        Ok(())
+        let banned = live.until.remove(bucket).is_some_and(|until| until > now());
+        live.unsaved.retain(|(_, saved)| saved != bucket);
+        Ok(banned)
     }
 
     /// Os IPs banidos agora (os de IPv6, por bloco, como em `ClientIp::bucket`).
     pub fn list(&self) -> Vec<String> {
+        self.list_until()
+            .into_iter()
+            .map(|(bucket, _)| bucket)
+            .collect()
+    }
+
+    /// Os IPs banidos agora, com o fim do ban em segundos Unix.
+    pub fn list_until(&self) -> Vec<(String, i64)> {
         let now = now();
         let live = self.live.read().expect("trava dos bans");
         live.until
             .iter()
             .filter(|(_, until)| **until > now)
-            .map(|(bucket, _)| bucket.clone())
+            .map(|(bucket, until)| (bucket.clone(), *until))
             .collect()
     }
 

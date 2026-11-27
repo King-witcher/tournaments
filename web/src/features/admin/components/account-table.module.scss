@@ -1,0 +1,9 @@
+@use "@carbon/react/scss/spacing";
+
+// O nome e a etiqueta do superadmin na mesma linha, quebrando no estreito.
+.name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: spacing.$spacing-03;
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update feedback set assignee_id = $2 where id = $1 and assignee_id is null",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "72691284e1c3950903f9218ba583afcab3a166a9a3cf7feddea0fe4e5b0fd4b8"
+}

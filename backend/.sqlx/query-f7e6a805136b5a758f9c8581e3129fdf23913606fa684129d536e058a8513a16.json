@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select assignee_id from feedback where id = $1 for update",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "assignee_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "assignee_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "f7e6a805136b5a758f9c8581e3129fdf23913606fa684129d536e058a8513a16"
+}
