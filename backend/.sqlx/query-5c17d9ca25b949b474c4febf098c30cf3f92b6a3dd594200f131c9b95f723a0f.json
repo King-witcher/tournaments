@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update tenant_members set nickname = 'Aninha' where user_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5c17d9ca25b949b474c4febf098c30cf3f92b6a3dd594200f131c9b95f723a0f"
+}

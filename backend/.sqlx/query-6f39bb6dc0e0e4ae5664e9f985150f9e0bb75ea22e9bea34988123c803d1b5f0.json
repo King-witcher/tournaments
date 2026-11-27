@@ -1,0 +1,244 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select e.id, e.action, e.origin, e.created_at,\n                  e.actor_id, coalesce(am.nickname, au.display_name) as \"actor_name?\",\n                  e.tenant_id, e.tenant_label, t.slug as \"tenant_slug?\",\n                  e.tournament_id, e.tournament_label, r.slug as \"tournament_slug?\",\n                  e.target_type, e.target_id, e.target_label,\n                  coalesce(tm.nickname, tu.display_name) as \"target_name?\",\n                  e.details, e.changes, null::text as \"ip?\", null::text as \"user_agent?\"\n           from audit_events e\n           left join users au on au.id = e.actor_id\n           left join tenant_members am on am.tenant_id = e.tenant_id and am.user_id = e.actor_id\n           left join users tu on e.target_type = 'user' and tu.id = e.target_id\n           left join tenant_members tm\n                  on e.target_type = 'user' and tm.tenant_id = e.tenant_id\n                 and tm.user_id = e.target_id\n           left join tenants t on t.id = e.tenant_id\n           left join tournaments r on r.id = e.tournament_id\n           where e.tenant_id = $1\n             and ($2::bigint is null or e.actor_id = $2\n                  or (e.target_type = 'user' and e.target_id = $2))\n             and ($3::text is null or e.action = $3 or split_part(e.action, '.', 1) = $3)\n             and ($4::text is null or e.tournament_id =\n                  (select x.id from tournaments x where x.tenant_id = $1 and x.slug = $4))\n             and ($5::timestamptz is null or e.created_at >= $5)\n             and ($6::timestamptz is null or e.created_at < $6)\n             and ($7::timestamptz is null or (e.created_at, e.id) < ($7, $8))\n           order by e.created_at desc, e.id desc\n           limit $9",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "action",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "action"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "origin",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "origin"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "actor_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "actor_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "actor_name?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "tenant_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "tenant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "tenant_label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "tenant_label"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "tenant_slug?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "tournament_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "tournament_id"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "tournament_label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "tournament_label"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "tournament_slug?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "target_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "target_type"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "target_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "target_id"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "target_label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "target_label"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "target_name?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 16,
+        "name": "details",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "details"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "changes",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "audit_events",
+            "name": "changes"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "ip?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 19,
+        "name": "user_agent?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Timestamptz",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      null,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "6f39bb6dc0e0e4ae5664e9f985150f9e0bb75ea22e9bea34988123c803d1b5f0"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into audit_events\n               (action, origin, actor_id, tenant_id, tenant_label, tournament_id,\n                tournament_label, target_type, target_id, target_label, details, changes,\n                ip, user_agent)\n           select e.action, e.origin, e.actor_id, e.tenant_id, e.tenant_label, e.tournament_id,\n                  e.tournament_label, e.target_type, e.target_id, e.target_label,\n                  e.details, e.changes, e.ip::inet, e.user_agent\n           from jsonb_array_elements($1::jsonb) with ordinality as x(event, n)\n           cross join lateral jsonb_to_record(x.event)\n                as e(action text, origin text, actor_id bigint, tenant_id bigint,\n                     tenant_label text, tournament_id bigint, tournament_label text,\n                     target_type text, target_id bigint, target_label text, details jsonb,\n                     changes jsonb, ip text, user_agent text)\n           order by x.n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "13055064613bb74bf2c27bac0af623e706021fde054c73e1c6541387fbe632df"
+}

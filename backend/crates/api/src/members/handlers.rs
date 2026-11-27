@@ -6,6 +6,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Changes, Target},
     outbox::{self, Event},
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{
@@ -188,8 +189,16 @@ pub async fn set_member_role(
         return Err(ApiError::conflict("member.is_owner"));
     }
 
+    let role: Role = body.role.into();
     let mut tx = state.db.begin().await?;
-    db::set_role(&mut tx, owner.tenant, user_id, body.role.into()).await?;
+    db::set_role(&mut tx, owner.tenant, user_id, role).await?;
+    if role != current {
+        let entry = owner
+            .audit(Action::MemberRoleChanged)
+            .target(Target::user(user_id))
+            .changes(Changes::new().set("role", current, role));
+        audit::record(&mut tx, entry).await?;
+    }
     tenants::changed(&mut tx, owner.tenant).await?;
     // Organizer vê rascunhos: "Seus torneios" dele pode mudar.
     outbox::emit(&mut tx, Event::me([user_id])).await?;

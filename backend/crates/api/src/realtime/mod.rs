@@ -4,13 +4,14 @@
 //! outbox, publica, guarda os avisos no sininho e manda os Web Push
 //! (`dispatcher`) e o agendador que faz o que vence com o tempo
 //! (`scheduler`: confirmação por tempo, exclusões de comunidade e de conta, a rotina diária dos screenshots,
-//! rating das comunidades marcadas, notificações vencidas) e o relógio dos
+//! rating das comunidades marcadas, notificações vencidas, a retenção do
+//! registro de auditoria) e o relógio dos
 //! passos do veto (`clock`), que dorme até o próximo prazo e, ao acordar, relê
 //! só os torneios que os eventos alcançaram ou cujo prazo venceu. Fica acima
 //! de todos os domínios: confere o acesso
 //! como na leitura (`tenants`, `tournaments`), o socket e o despachante
 //! chamam `notifications`, e o agendador chama `tournaments`, `matches`,
-//! `tenants`, `members`, `screenshots`, `ratings` e `notifications`.
+//! `tenants`, `members`, `screenshots`, `ratings`, `notifications` e `audit`.
 //! Quem muda o estado emite pelo `outbox`, que fica embaixo de todos. A sala de
 //! veto, sem login e sem avisos, tem o próprio socket por token (`room_socket`),
 //! o próprio canal (`veto_rooms::Live`) e o próprio relógio (`clock::run_rooms`).

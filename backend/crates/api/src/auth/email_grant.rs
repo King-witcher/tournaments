@@ -121,5 +121,5 @@ pub async fn confirm_email_grant(
     if let Some(password) = body.password {
         set_new_password(&state, user_id, &grant.email, password).await?;
     }
-    start_session(&state, &headers, jar, user_id).await
+    start_session(&state, &headers, jar, user_id, None).await
 }

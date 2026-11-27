@@ -34,13 +34,13 @@ pub async fn schedule_deletion(
 }
 
 /// Entrar de novo cancela a exclusão agendada. `true` se havia uma.
-pub async fn cancel_deletion(db: &PgPool, user_id: i64) -> Result<bool, sqlx::Error> {
+pub async fn cancel_deletion(conn: &mut PgConnection, user_id: i64) -> Result<bool, sqlx::Error> {
     let done = sqlx::query!(
         r#"update users set deletion_due_at = null, deletion_reminded_at = null
            where id = $1 and deletion_due_at is not null"#,
         user_id
     )
-    .execute(db)
+    .execute(conn)
     .await?;
     Ok(done.rows_affected() > 0)
 }

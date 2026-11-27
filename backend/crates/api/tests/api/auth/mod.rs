@@ -260,7 +260,7 @@ fn email_of(name: &str) -> String {
 
 /// Cria a conta pelo cadastro com senha (nome exibido `name`, email
 /// `email_of(name)`, confirmado pelo link) e devolve o usuário com a sessão.
-async fn signup(app: &Router, db: &PgPool, name: &str, password: &str) -> User {
+pub(crate) async fn signup(app: &Router, db: &PgPool, name: &str, password: &str) -> User {
     let email = email_of(name);
     let body = json!({ "display_name": name, "password": password, "email": email });
     let (status, body, _) = send_json(app, Method::POST, "/auth/signup", None, body).await;

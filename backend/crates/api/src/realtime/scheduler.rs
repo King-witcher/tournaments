@@ -7,7 +7,8 @@
 //! screenshots, das imagens públicas e das dos chamados (depois das exclusões, para já levar dos
 //! buckets os arquivos das comunidades excluídas), recalcula o rating das comunidades marcadas
 //! (depois das confirmações e das desistências desta passada) e apaga as
-//! notificações com mais de 30 dias. Se a passada emitiu, acorda o despachante
+//! notificações com mais de 30 dias e os eventos do registro de auditoria
+//! com mais de um ano. Se a passada emitiu, acorda o despachante
 //! e, para os torneios alcançados, o relógio do veto (`clock`, que sorteia os
 //! passos vencidos e tem a própria rede de segurança). Aplicar ao ler e agir continua, para quem chega
 //! antes do agendador ver o estado certo. Também sorteia os passos vencidos das
@@ -19,7 +20,7 @@ use chrono::{DateTime, Utc};
 
 use super::db;
 use crate::{
-    AppState, auth, feedback, images, matches, members, notifications, outbox, ratings,
+    AppState, audit, auth, feedback, images, matches, members, notifications, outbox, ratings,
     screenshots, shared::ApiError, tenants, tickets, veto_rooms,
 };
 
@@ -56,6 +57,9 @@ pub struct Tick {
     pub veto_room_steps: u64,
     /// Salas de veto vencidas que saíram.
     pub expired_veto_rooms: u64,
+    /// Eventos do registro de auditoria com mais de um ano que saíram (a
+    /// retenção roda uma vez por dia; nas outras passadas, 0).
+    pub expired_audit_events: i64,
 }
 
 /// Uma passada em `now`. `None` se outra instância está numa passada.
@@ -82,12 +86,25 @@ pub async fn tick(state: &AppState, now: DateTime<Utc>) -> Result<Option<Tick>, 
             expired_notifications: notifications::delete_expired(&state.db, now).await?,
             veto_room_steps: veto_rooms::clock(state, now).await?.0,
             expired_veto_rooms: veto_rooms::delete_expired(state, now).await?,
+            expired_audit_events: sweep_audit(state, now).await,
         })
     };
     let (pass, touched) = outbox::track(None, pass).await;
     state.realtime.emitted(touched);
     lock.rollback().await?;
     pass.map(Some)
+}
+
+/// A retenção diária do registro de auditoria, se é a hora; o erro fica no
+/// log e não para o resto da passada.
+async fn sweep_audit(state: &AppState, now: DateTime<Utc>) -> i64 {
+    match audit::sweep_due(&state.db, now).await {
+        Ok(done) => done.map_or(0, |s| s.deleted),
+        Err(e) => {
+            tracing::error!(error = %e, "retenção do registro de auditoria falhou");
+            0
+        }
+    }
 }
 
 /// A rotina diária das imagens públicas, se é a hora; o erro fica no log e não

@@ -10,7 +10,7 @@ use sqlx::PgPool;
 use utoipa::ToSchema;
 
 use super::db;
-use crate::{AppState, auth::CurrentUser, shared::ApiError};
+use crate::{AppState, audit, auth::CurrentUser, shared::ApiError};
 
 /// Id interno de um tenant. Fora da criação, só sai do banco pelo extractor
 /// `TenantMember`, então quem recebe um `TenantId` já passou pela checagem de
@@ -181,6 +181,14 @@ impl<R: MinRole> FromRequestParts<AppState> for DuringDeletion<R> {
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
         TenantMember::from_path(parts, state).await.map(Self)
+    }
+}
+
+impl<R> TenantMember<R> {
+    /// Um evento do registro de auditoria feito por quem pede, no escopo da
+    /// comunidade (o nome dela agora); grave com `audit::record`.
+    pub fn audit(&self, action: audit::Action) -> audit::Entry {
+        audit::Entry::by(action, self.user.id).tenant(self.tenant.get(), &self.name)
     }
 }
 

@@ -2,6 +2,8 @@
 //! o que todos usam. Regras de organização em `backend/CLAUDE.md`.
 
 mod admin;
+pub mod audit;
+mod audit_log;
 pub mod auth;
 pub mod config;
 pub mod discord;
@@ -125,6 +127,7 @@ pub fn app(state: AppState, web_origin: HeaderValue) -> Router {
         .merge(images::router())
         .merge(feedback::router())
         .merge(admin::router())
+        .merge(audit_log::router())
         .merge(push::router())
         .merge(ratings::router())
         .merge(veto_rooms::router())

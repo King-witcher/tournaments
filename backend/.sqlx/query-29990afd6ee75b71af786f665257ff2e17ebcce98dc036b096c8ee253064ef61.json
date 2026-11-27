@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into audit_events\n             (action, origin, actor_id, tenant_id, tenant_label, tournament_id, tournament_label)\n         values ('tournament.deleted', 'user', $1, $2, 'Quake BR', $3, 'Copa antiga')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "29990afd6ee75b71af786f665257ff2e17ebcce98dc036b096c8ee253064ef61"
+}

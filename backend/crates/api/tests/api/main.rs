@@ -3,6 +3,7 @@
 //! crate inteira de novo. O banco de cada teste vem de `db::test_db`.
 
 mod admin;
+mod audit;
 mod auth;
 mod common;
 mod db;

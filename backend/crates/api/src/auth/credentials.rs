@@ -1,6 +1,8 @@
 //! Rotas de email e senha: entrar, e criar, trocar ou remover a senha da conta
 //! logada. O cadastro fica em `signup.rs`.
 
+use std::net::IpAddr;
+
 use axum::{
     Json,
     extract::State,
@@ -23,7 +25,8 @@ use super::{
 };
 use crate::{
     AppState,
-    shared::{ApiError, ErrorBody, JsonBody, token},
+    audit::{self, Action, Entry, Target},
+    shared::{ApiError, ClientIp, ErrorBody, JsonBody, token},
 };
 
 #[utoipa::path(
@@ -40,6 +43,7 @@ use crate::{
 )]
 pub async fn login(
     State(state): State<AppState>,
+    ClientIp(ip): ClientIp,
     headers: HeaderMap,
     jar: CookieJar,
     JsonBody(body): JsonBody<Credentials>,
@@ -56,22 +60,47 @@ pub async fn login(
     let hash = found.as_ref().map(|f| f.password_hash.clone());
     let ok = check_password(&state.password_attempts, &email, hash, body.password).await?;
     match found {
-        Some(login) if ok => start_session(&state, &headers, jar, login.user_id).await,
+        Some(login) if ok => {
+            let sign_in = SignInAudit {
+                method: "password",
+                ip,
+            };
+            start_session(&state, &headers, jar, login.user_id, Some(sign_in)).await
+        }
         _ => Err(invalid),
     }
 }
 
+/// O registro de auditoria de uma entrada (`account.signed_in`): o método
+/// (`details.method`) e o IP do pedido.
+pub(super) struct SignInAudit {
+    pub method: &'static str,
+    pub ip: Option<IpAddr>,
+}
+
 /// Sessão nova para `user_id`, no cookie, e o usuário para a resposta.
-/// Entrar cancela a exclusão da conta, se estava agendada.
+/// Entrar cancela a exclusão da conta, se estava agendada. Com `sign_in`,
+/// grava a entrada no registro, na transação do cancelamento; `None`: o
+/// caminho ainda não grava.
 pub(super) async fn start_session(
     state: &AppState,
     headers: &HeaderMap,
     jar: CookieJar,
     user_id: i64,
+    sign_in: Option<SignInAudit>,
 ) -> Result<(CookieJar, Json<SignedIn>), ApiError> {
     let agent = user_agent(headers);
     let token = state.sessions.create(user_id, agent.as_deref()).await?;
-    let deletion_cancelled = db::cancel_deletion(&state.db, user_id).await?;
+    let mut tx = state.db.begin().await?;
+    let deletion_cancelled = db::cancel_deletion(&mut tx, user_id).await?;
+    if let Some(SignInAudit { method, ip }) = sign_in {
+        let entry = Entry::by(Action::AccountSignedIn, user_id)
+            .target(Target::user(user_id))
+            .detail("method", method)
+            .request(ip, agent);
+        audit::record(&mut tx, entry).await?;
+    }
+    tx.commit().await?;
     let user = db::user_by_id(&state.db, user_id).await?;
     let signed_in = SignedIn {
         user,

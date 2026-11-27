@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update tenants set deletion_due_at = now() + interval '7 days', deletion_requested_by = $1\n         where slug = 'quake-br'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "57c75adbf46e298062509992d7fba28fe4a6e8e20f23a8375a7acadc3253ff70"
+}

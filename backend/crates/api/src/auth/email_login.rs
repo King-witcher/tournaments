@@ -196,7 +196,7 @@ async fn enter(
     if let Some(password) = attempt.password {
         set_new_password(state, user_id, &attempt.sent_to, password).await?;
     }
-    start_session(state, headers, jar, user_id).await
+    start_session(state, headers, jar, user_id, None).await
 }
 
 /// A senha nova, criada ou no lugar da de antes. Quem a sabia pode estar logado:

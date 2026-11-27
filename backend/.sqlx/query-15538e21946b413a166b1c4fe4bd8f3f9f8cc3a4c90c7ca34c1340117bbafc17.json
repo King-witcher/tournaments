@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into audit_events (action, origin, actor_id, tenant_id, tenant_label, created_at)\n                 values ('invite.rotated', 'user', $1, $2, 'Quake BR', now() - make_interval(days => $3))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "15538e21946b413a166b1c4fe4bd8f3f9f8cc3a4c90c7ca34c1340117bbafc17"
+}

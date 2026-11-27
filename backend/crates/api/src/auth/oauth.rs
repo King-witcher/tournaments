@@ -321,7 +321,7 @@ async fn login(
 ) -> Result<(CookieJar, Json<OAuthSignedIn>), ApiError> {
     let login = fetch_login(state, provider, ip, &body).await?;
     let user = db::upsert_external_user(&state.db, &login).await?;
-    let (jar, Json(signed_in)) = start_session(state, headers, jar, user.id).await?;
+    let (jar, Json(signed_in)) = start_session(state, headers, jar, user.id, None).await?;
     let signed_in = OAuthSignedIn {
         signed_in,
         account_created: user.created,

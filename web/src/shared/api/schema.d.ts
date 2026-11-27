@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/feedback": {
         parameters: {
             query?: never;
@@ -756,6 +772,22 @@ export interface paths {
         patch: operations["update_me"];
         trace?: never;
     };
+    "/me/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["my_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/avatar": {
         parameters: {
             query?: never;
@@ -962,6 +994,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["update_tenant"];
+        trace?: never;
+    };
+    "/tenants/{slug}/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenant_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/tenants/{slug}/cover": {
@@ -2463,6 +2511,11 @@ export interface components {
             /** @description O endereço na forma canônica, para onde o link foi. */
             email: string;
         };
+        /**
+         * @description O que aconteceu, como `domínio.ação` (o domínio é o módulo da API).
+         * @enum {string}
+         */
+        Action: "account.created" | "account.signed_in" | "account.sign_in_failed" | "account.session_revoked" | "account.password_set" | "account.password_changed" | "account.password_removed" | "account.email_changed" | "account.identity_linked" | "account.identity_unlinked" | "account.profile_changed" | "account.deletion_scheduled" | "account.deletion_cancelled" | "account.deleted" | "tenant.created" | "tenant.settings_changed" | "tenant.ownership_transferred" | "tenant.deletion_scheduled" | "tenant.deletion_cancelled" | "tenant.deleted" | "member.joined" | "member.left" | "member.removed" | "member.role_changed" | "member.nickname_changed" | "invite.rotated" | "discord.webhook_changed" | "rating.settings_changed" | "rating.adjusted" | "tournament.created" | "tournament.settings_changed" | "tournament.translation_changed" | "tournament.published" | "tournament.unpublished" | "tournament.check_in_opened" | "tournament.check_in_closed" | "tournament.started" | "tournament.start_undone" | "tournament.deleted" | "stage.check_in_opened" | "stage.started" | "stage.start_undone" | "stage.tie_decided" | "team.drawn" | "team.formation_changed" | "team.roster_changed" | "team.substituted" | "team.seeding_changed" | "team.withdrew" | "participant.registered" | "participant.unregistered" | "participant.added" | "participant.removed" | "participant.checked_in" | "participant.check_in_undone" | "participant.withdrew" | "match.game_entered" | "match.game_corrected" | "match.game_replayed" | "match.result_set" | "match.veto_undone" | "match.screenshot_removed" | "feedback.deleted" | "scanner.unbanned";
         AddParticipant: {
             /**
              * Format: int64
@@ -2548,6 +2601,77 @@ export interface components {
          * @enum {string}
          */
         AssignableRole: "organizer" | "player";
+        AuditEvent: {
+            action: components["schemas"]["Action"];
+            actor?: components["schemas"]["AuditPerson"] | null;
+            /**
+             * @description `{ "<campo>": { "from": .., "to": .. } }` só com o que mudou; `{}` no
+             *     lugar dos valores: mudou, sem mostrar (texto longo, imagem).
+             */
+            changes: Record<string, never>;
+            /** Format: date-time */
+            created_at: string;
+            /** @description O que a ação precisa além do alvo (método de login, provedor, idioma...). */
+            details: Record<string, never>;
+            /** Format: int64 */
+            id: number;
+            /**
+             * @description Só nos eventos de conta, em `/me/activity` e `/admin/audit`; nulos
+             *     depois de a conta ser excluída.
+             */
+            ip?: string | null;
+            origin: components["schemas"]["Origin"];
+            target?: components["schemas"]["AuditTarget"] | null;
+            tenant?: components["schemas"]["AuditScope"] | null;
+            tournament?: components["schemas"]["AuditScope"] | null;
+            user_agent?: string | null;
+        };
+        AuditPage: {
+            /** @description Do mais novo ao mais antigo, 25 por página. */
+            items: components["schemas"]["AuditEvent"][];
+            /** @description O `cursor` da página seguinte; nulo na última. */
+            next_cursor?: string | null;
+        };
+        /**
+         * @description Uma pessoa, com o nome de agora: na comunidade, o apelido dela; na
+         *     conta e na administração, o nome exibido.
+         */
+        AuditPerson: {
+            /** @description Vazio: o marcador de conta excluída. */
+            name: string;
+            /** Format: int64 */
+            user_id: number;
+        };
+        /** @description A comunidade ou o torneio do evento. */
+        AuditScope: {
+            /**
+             * Format: int64
+             * @description O id interno: só em `/admin/audit` (o filtro `tenant_id` ou
+             *     `tournament_id`), nulo nas outras.
+             */
+            id?: number | null;
+            /** @description O nome no momento do evento. */
+            label: string;
+            /** @description O endereço de agora; nulo se já saiu. */
+            slug?: string | null;
+        };
+        /** @description Sobre o que foi a ação. */
+        AuditTarget: {
+            /**
+             * Format: int64
+             * @description Nulo quando o alvo não é linha de tabela (a série: a chave vai em
+             *     `details.match_key`).
+             */
+            id?: number | null;
+            /** @description O nome no momento (nunca o de uma pessoa). */
+            label?: string | null;
+            /**
+             * @description Pessoa (`type` `user`): o nome de agora, como em `AuditPerson`
+             *     (vazio: conta excluída).
+             */
+            name?: string | null;
+            type: components["schemas"]["TargetType"];
+        };
         /** @description Um aviso que a comunidade pode ligar. */
         AvailableEvent: {
             /**
@@ -4494,6 +4618,11 @@ export interface components {
              */
             tickets: components["schemas"]["PendingTicket"][];
         };
+        /**
+         * @description `user`: uma pessoa agiu; `system`: o agendador.
+         * @enum {string}
+         */
+        Origin: "user" | "system";
         /** @description Valor de um parâmetro do erro: número ou texto curto. */
         ParamValue: number | string;
         /** @description Inscrito num torneio. */
@@ -5404,6 +5533,11 @@ export interface components {
             /** Format: int32 */
             wins: number;
         };
+        /**
+         * @description O tipo do alvo (o check `audit_events_target_type`).
+         * @enum {string}
+         */
+        TargetType: "user" | "tenant" | "tournament" | "stage" | "match" | "game" | "team" | "feedback" | "scanner";
         /**
          * @description O que o aviso de uma tarefa (`ViewerTask`) diz além dela: a partida de que
          *     ela fala, o prazo e quem agiu. Só nas tarefas que pedem ação (`report`,
@@ -6742,6 +6876,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
+            };
+        };
+    };
+    admin_audit: {
+        parameters: {
+            query?: {
+                /** @description Slug de uma comunidade que existe. */
+                tenant?: string;
+                /**
+                 * @description Id de uma comunidade, também de uma que já saiu (o `tenant.id` de um
+                 *     evento).
+                 */
+                tenant_id?: number;
+                /**
+                 * @description Id de um torneio, também de um que já saiu (o `tournament.id` de um
+                 *     evento).
+                 */
+                tournament_id?: number;
+                /** @description Id de uma pessoa: quem agiu ou o alvo. */
+                person?: number;
+                /** @description Um código ou um domínio inteiro. */
+                action?: string;
+                /** @description Desde (UTC, inclusive). */
+                from?: string;
+                /** @description Antes de (UTC, exclusive). */
+                to?: string;
+                /** @description O `next_cursor` da página anterior. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Todo o registro do site, do mais novo, 25 por página, com os nomes exibidos, os ids da comunidade e do torneio (também dos que já saíram) e o IP e o navegador dos eventos de conta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description request.invalid_query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Sem corpo: quem pede não é superadmin (ou não entrou) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -9210,6 +9403,53 @@ export interface operations {
             };
         };
     };
+    my_activity: {
+        parameters: {
+            query?: {
+                /** @description Um código (`account.signed_in`) ou um domínio inteiro (`account`). */
+                action?: string;
+                /** @description Desde (UTC, inclusive). */
+                from?: string;
+                /** @description Antes de (UTC, exclusive). */
+                to?: string;
+                /** @description O `next_cursor` da página anterior. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A atividade da conta de quem vê (os `account.*` dela: entradas, senha, email, logins, exclusão), do mais novo, 25 por página, com o IP e o navegador */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description request.invalid_query (ação fora do catálogo, cursor que não saiu de uma página, data fora do formato) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     remove_avatar: {
         parameters: {
             query?: never;
@@ -9901,6 +10141,84 @@ export interface operations {
             };
             /** @description tenant.name_invalid, tenant.description_invalid {max}, tenant.slug_invalid, tenant.slug_reserved, request.invalid_body */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tenant_audit: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Id de uma pessoa: o que ela fez e o que fizeram com ela (quem agiu ou
+                 *     o alvo).
+                 */
+                person?: number;
+                /**
+                 * @description Um código (`tournament.settings_changed`) ou um domínio inteiro
+                 *     (`tournament`).
+                 */
+                action?: string;
+                /** @description Slug de um torneio da comunidade (um que já saiu não acha nada). */
+                tournament?: string;
+                /** @description Desde (UTC, inclusive). */
+                from?: string;
+                /** @description Antes de (UTC, exclusive). */
+                to?: string;
+                /** @description O `next_cursor` da página anterior. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O registro da comunidade e dos torneios dela (nunca os eventos de conta), do mais novo, 25 por página, com o apelido de cada pessoa. Vale também com a exclusão agendada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description request.invalid_query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.forbidden (abaixo de organizer) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

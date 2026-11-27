@@ -155,6 +155,6 @@ async fn create_account(
         password_hash: &pending.password_hash,
     };
     let user_id = db::create_password_user(&state.db, user).await?;
-    let (jar, user) = start_session(state, headers, jar, user_id).await?;
+    let (jar, user) = start_session(state, headers, jar, user_id, None).await?;
     Ok((StatusCode::CREATED, jar, user))
 }

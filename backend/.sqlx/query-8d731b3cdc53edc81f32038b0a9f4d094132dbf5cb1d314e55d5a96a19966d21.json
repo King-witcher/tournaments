@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into audit_events\n               (action, origin, actor_id, tenant_id, tenant_label, tournament_id,\n                tournament_label, target_type, target_id, created_at)\n           select case i % 3 when 0 then 'tournament.settings_changed'\n                             when 1 then 'member.joined' else 'invite.rotated' end,\n                  'user', $1, $2, 'Quake BR',\n                  case when i % 3 = 0 then $3::bigint end,\n                  case when i % 3 = 0 then 'Copa' end,\n                  case when i % 3 = 1 then 'user' end,\n                  case when i % 3 = 1 then $4::bigint end,\n                  '2026-01-01T00:00:00Z'::timestamptz + (i / 2) * interval '1 hour'\n           from generate_series(0, 29) as i",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8d731b3cdc53edc81f32038b0a9f4d094132dbf5cb1d314e55d5a96a19966d21"
+}

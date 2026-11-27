@@ -13,7 +13,8 @@
 //! apelido, que os outros domínios usam nas rotas `/tenants/{slug}/...`, e o
 //! que a comunidade emite no outbox (`changed`, `access_lost`,
 //! `organizing_changed`; `staff` são os destinatários dos avisos da
-//! organização).
+//! organização). `TenantMember::audit` começa o evento do registro de
+//! auditoria de quem pede, no escopo da comunidade.
 
 mod access;
 mod changes;

@@ -15,6 +15,7 @@ crates/api/src/
   lib.rs, main.rs, config.rs   AppState/MIGRATOR/app() (junta o router() de cada domínio), subida, variáveis de ambiente
   shared/         erro, extractors, tokens, texto, slug, idioma, Redis, Storage (S3), client_ip, origin, outbound_gate, window_limit; não conhece domínio nenhum
   outbox/         eventos de mudança e avisos, gravados na transação de quem muda (emit)
+  audit/          registro de auditoria, a gravação: catálogo `Action`, `Entry`, `Changes` (antes/depois), `record` na transação de quem age, retenção
   mail/           email sem domínio: endereço canônico, layout, envio (Mailer), limites
   auth/           login, sessão, CurrentUser, cadastro, entrar por email, troca de email, avisos de segurança
   tenants/        comunidades e a base de todo dado de tenant: TenantId, Role, TenantMember
@@ -24,6 +25,7 @@ crates/api/src/
   my_tournaments/ organizing/ notifications/ ratings/ screenshots/ tickets/ images/ push/ discord/
   feedback/       feedback do site (texto, imagens no bucket privado, contexto) e o tratamento em /admin/feedback
   admin/          a área de administração (SuperAdmin): comunidades, contas e scanners banidos
+  audit_log/      registro de auditoria, a leitura: /me/activity, /tenants/{slug}/audit, /admin/audit
   realtime/       WebSocket, despachante do outbox, agendador (acima de todos)
   scanners/       banimento de scanners de vulnerabilidade: middleware na frente de tudo e a rota que não existe
   health.rs  maps.rs   domínios pequenos, um arquivo cada
@@ -61,7 +63,7 @@ Crie o arquivo só quando houver o que pôr nele, mas com esses nomes. Submódul
 
 ### Dependências
 
-- `shared` ← `outbox` e `mail` ← `auth` ← `tenants` ← demais domínios ← `discord` ← `realtime`. Nunca ao contrário, nunca em ciclo.
+- `shared` ← `outbox`, `audit` e `mail` ← `auth` ← `tenants` ← demais domínios ← `discord` ← `realtime`. Nunca ao contrário, nunca em ciclo.
 - Um domínio usa outro só pelo que o `mod.rs` dele exporta. Query que mais de um domínio precisa fica no domínio dono do conceito e sai pelo `mod.rs` (`tenants::my_tenant`); só vai para `shared` o que não tem conceito de domínio.
 
 ### db.rs e kv.rs
