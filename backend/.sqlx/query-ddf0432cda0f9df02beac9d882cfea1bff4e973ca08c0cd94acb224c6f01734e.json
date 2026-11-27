@@ -1,0 +1,230 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select k.id, k.number, k.title, k.status, k.author_id, au.nickname as \"author_nickname?\",\n                  a.user_id as \"assignee_id?\", a.nickname as \"assignee_nickname?\", k.assigned_at,\n                  k.closed_by, cb.nickname as \"closed_by_nickname?\", k.closed_at, k.created_at,\n                  k.match_stage, k.match_key, coalesce(s.bracket = 'single', false) as \"single!\",\n                  lm.created_at as \"last_message_at!\", lm.by_author as \"last_message_by_author!\"\n           from tickets k\n           left join tenant_members au on au.tenant_id = k.tenant_id and au.user_id = k.author_id\n           left join tenant_members a on a.tenant_id = k.tenant_id and a.user_id = k.assignee_id\n                and a.left_at is null and a.role in ('organizer', 'owner')\n           left join tenant_members cb on cb.tenant_id = k.tenant_id and cb.user_id = k.closed_by\n           left join tournament_stages s\n                on s.tournament_id = k.tournament_id and s.position = k.match_stage\n           cross join lateral (select m.created_at, m.by_author from ticket_messages m\n                               where m.ticket_id = k.id order by m.id desc limit 1) lm\n           where k.tenant_id = $1 and k.tournament_id = $2\n             and ($3::int is null or k.number = $3)\n             and ($4::bigint is null or k.author_id = $4)\n           order by k.status = 'closed', lm.created_at desc, k.id desc",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "author_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "author_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "author_nickname?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "nickname"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "assignee_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "assignee_nickname?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "nickname"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "assigned_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "assigned_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "closed_by",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "closed_by"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "closed_by_nickname?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "nickname"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "closed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "closed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "match_stage",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "match_stage"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "match_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tickets",
+            "name": "match_key"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "single!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 16,
+        "name": "last_message_at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "ticket_messages",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "last_message_by_author!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "ticket_messages",
+            "name": "by_author"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int4",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "ddf0432cda0f9df02beac9d882cfea1bff4e973ca08c0cd94acb224c6f01734e"
+}

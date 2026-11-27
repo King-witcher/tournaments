@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update tickets set status = 'closed', closed_by = $2, closed_at = now() where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cc1c2bbc3400f111a987381eb90acc5a7b37b09d8bfb88060d727e204953ed69"
+}

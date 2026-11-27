@@ -7,7 +7,7 @@
 //! de comunidade (`scheduled_deletion`), os avisos no Discord (`discord`), o
 //! veto (`veto`: histórico, pool de mapas), os screenshots (`screenshots`), o
 //! logo, a capa e as imagens das regras no bucket público (`images`) e os times (`teams`: o time de um jogador do duelo, capitão, escalação de
-//! cada mapa), os pareamentos do suíço (`pairings`), os empates do fim da fase (`ties`) e o TDM (`tdm`: modo e
+//! cada mapa), os pareamentos do suíço (`pairings`), os empates do fim da fase (`ties`), os chamados (`tickets`) e o TDM (`tdm`: modo e
 //! tamanho, formação, substituto, escolha simultânea). As de resultados e
 //! histórico ficam em `matches::schema`.
 
@@ -26,6 +26,7 @@ mod screenshots;
 mod stages;
 mod tdm;
 mod teams;
+mod tickets;
 mod ties;
 mod veto;
 mod withdrawal;

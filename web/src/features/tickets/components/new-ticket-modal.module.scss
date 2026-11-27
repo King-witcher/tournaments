@@ -1,0 +1,9 @@
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+// A série que vai com o chamado: o contexto do Modal, em segundo plano.
+.series {
+  @include type.type-style("body-01");
+
+  color: theme.$text-secondary;
+}

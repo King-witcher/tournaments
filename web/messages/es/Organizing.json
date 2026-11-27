@@ -22,5 +22,11 @@
   "stageDue": {
     "title": "Fase {number} lista para iniciar",
     "action": "Abrir torneo"
+  },
+  "tickets": {
+    "opened": "{author} abrió la solicitud #{number}",
+    "replied": "{author} respondió en la solicitud #{number}",
+    "reopened": "{author} reabrió la solicitud #{number}",
+    "action": "Abrir solicitud"
   }
 }

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update ticket_images set message_id = $2, attached_at = now()\n           where id = any($1) and message_id is null",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4a6ec4197c8e19036e088876f30d711957bc7bb5380fd51c695db04a2e2e6ccc"
+}

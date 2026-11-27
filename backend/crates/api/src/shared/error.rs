@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
 use axum::{
     Json,
@@ -16,7 +16,7 @@ pub struct ErrorBody {
     /// Números que a mensagem traduzida mostra, quando o código tem
     /// (ex.: `champions.pool_exhausted` → `{"required": 33, "available": 17}`).
     /// Alguns códigos trazem também um texto (ex.: `locale`, o idioma da
-    /// tradução com erro).
+    /// tradução com erro; `name`, o apelido de quem já assumiu um chamado).
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub params: BTreeMap<&'static str, ParamValue>,
 }
@@ -26,7 +26,8 @@ pub struct ErrorBody {
 #[serde(untagged)]
 pub enum ParamValue {
     Number(i64),
-    Text(String),
+    #[schema(value_type = String)]
+    Text(Cow<'static, str>),
 }
 
 #[derive(Debug)]
@@ -35,7 +36,7 @@ pub struct ApiError {
     pub code: &'static str,
     pub params: Vec<(&'static str, i64)>,
     /// Parâmetros de texto (ver `ParamValue::Text`).
-    pub text_params: Vec<(&'static str, String)>,
+    pub text_params: Vec<(&'static str, Cow<'static, str>)>,
 }
 
 impl ApiError {
@@ -54,9 +55,14 @@ impl ApiError {
         self
     }
 
-    /// Acrescenta um parâmetro de texto à resposta (o idioma de uma tradução,
-    /// o nome de quem já assumiu um feedback).
-    pub fn with_text_param(mut self, key: &'static str, value: impl Into<String>) -> Self {
+    /// Acrescenta um parâmetro de texto à resposta, fixo (o idioma de uma
+    /// tradução) ou montado na hora (o nome de quem já assumiu um chamado ou
+    /// um feedback).
+    pub fn with_text_param(
+        mut self,
+        key: &'static str,
+        value: impl Into<Cow<'static, str>>,
+    ) -> Self {
         self.text_params.push((key, value.into()));
         self
     }

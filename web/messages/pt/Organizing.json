@@ -22,5 +22,11 @@
   "stageDue": {
     "title": "Fase {number} pronta para iniciar",
     "action": "Abrir torneio"
+  },
+  "tickets": {
+    "opened": "{author} abriu o chamado #{number}",
+    "replied": "{author} respondeu no chamado #{number}",
+    "reopened": "{author} reabriu o chamado #{number}",
+    "action": "Abrir chamado"
   }
 }

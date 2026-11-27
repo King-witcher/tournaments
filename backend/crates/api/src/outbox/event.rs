@@ -214,6 +214,57 @@ pub enum NoticeKind {
         champion: String,
         position: String,
     },
+    /// `player` abriu o chamado `ticket` (o número no torneio), com o título
+    /// `title` (para a organização, menos quem abriu).
+    #[serde(rename = "ticket.opened")]
+    TicketOpened {
+        tournament: String,
+        ticket: i32,
+        title: String,
+        player: String,
+    },
+    /// Quem abriu o chamado (`player`) escreveu nele (para quem assumiu ou,
+    /// sem ninguém, para a organização).
+    #[serde(rename = "ticket.author_replied")]
+    TicketAuthorReplied {
+        tournament: String,
+        ticket: i32,
+        title: String,
+        player: String,
+    },
+    /// `player`, da organização, respondeu o chamado (para quem abriu).
+    #[serde(rename = "ticket.staff_replied")]
+    TicketStaffReplied {
+        tournament: String,
+        ticket: i32,
+        title: String,
+        player: String,
+    },
+    /// `player`, da organização, fechou o chamado (para quem abriu).
+    #[serde(rename = "ticket.closed")]
+    TicketClosed {
+        tournament: String,
+        ticket: i32,
+        title: String,
+        player: String,
+    },
+    /// Quem abriu o chamado (`player`) o reabriu (para quem assumiu ou, sem
+    /// ninguém, para a organização).
+    #[serde(rename = "ticket.author_reopened")]
+    TicketAuthorReopened {
+        tournament: String,
+        ticket: i32,
+        title: String,
+        player: String,
+    },
+    /// `player`, da organização, reabriu o chamado (para quem abriu).
+    #[serde(rename = "ticket.reopened")]
+    TicketReopened {
+        tournament: String,
+        ticket: i32,
+        title: String,
+        player: String,
+    },
     /// A comunidade `tenant` (o nome) vai ser excluída em `deletes_at` (para
     /// o owner, uma vez, na véspera).
     #[serde(rename = "tenant.deletion_due")]

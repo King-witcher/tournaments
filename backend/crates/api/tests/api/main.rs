@@ -29,5 +29,6 @@ mod screenshots;
 mod stages;
 mod teams;
 mod tenants;
+mod tickets;
 mod tournaments;
 mod veto_rooms;

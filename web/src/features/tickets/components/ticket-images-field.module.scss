@@ -1,0 +1,61 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+// O rótulo do grupo, as miniaturas numa faixa que quebra linha, o botão e a
+// dica: a mesma ordem do campo de arquivo do Carbon.
+.field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: spacing.$spacing-03;
+  min-inline-size: 0;
+}
+
+// O rótulo de campo do Carbon (`label-01`).
+.label {
+  padding: 0;
+  margin-block-end: spacing.$spacing-03;
+  @include type.type-style("label-01");
+
+  color: theme.$text-secondary;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: spacing.$spacing-05;
+}
+
+// Largura fixa: as miniaturas alinham, e a ação fica embaixo de cada uma.
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-02;
+  inline-size: spacing.$spacing-12;
+}
+
+// A proporção da tela do jogo; a borda separa uma imagem clara do fundo claro.
+.image {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid theme.$border-subtle;
+  background-color: theme.$layer;
+}
+
+.itemActions {
+  display: flex;
+  min-block-size: spacing.$spacing-07;
+  align-items: center;
+}
+
+.hint {
+  @include type.type-style("helper-text-01");
+
+  color: theme.$text-secondary;
+}

@@ -1,0 +1,71 @@
+{
+  "loading": "Cargando las solicitudes…",
+  "loadingTicket": "Cargando la solicitud…",
+  "title": "Solicitudes",
+  "open": "Abrir solicitud",
+  "report": "Reportar problema",
+  "empty": "Ninguna solicitud.",
+  "emptyOpen": "Ninguna solicitud abierta.",
+  "emptyClosed": "Ninguna solicitud cerrada.",
+  "filter": {
+    "label": "Mostrar",
+    "open": "Abiertas",
+    "closed": "Cerradas",
+    "all": "Todas"
+  },
+  "columns": {
+    "title": "Solicitud",
+    "author": "Abierta por",
+    "status": "Estado",
+    "assignee": "Tomada por",
+    "activity": "Última actividad"
+  },
+  "number": "#{number}",
+  "rowTitle": "#{number} {title}",
+  "status": {
+    "open": "Abierta",
+    "closed": "Cerrada"
+  },
+  "authorReplied": "Respuesta de quien abrió",
+  "form": {
+    "title": "Título",
+    "body": "Descripción",
+    "series": "Serie {code}"
+  },
+  "images": {
+    "label": "Imágenes",
+    "attach": "Adjuntar imagen",
+    "hint": "Hasta {max, plural, one {# imagen} other {# imágenes}}. También puedes pegar con Ctrl+V.",
+    "remove": "Quitar la imagen {index}",
+    "preview": "Imagen {index}",
+    "uploading": "Enviando la imagen {index}…",
+    "errors": {
+      "unreadable": "No se pudo leer esta imagen. Prueba con otro archivo.",
+      "tooLarge": "La imagen quedó demasiado grande. Prueba con una más pequeña o recortada.",
+      "notImage": "Ese archivo no es una imagen.",
+      "uploadFailed": "La imagen no se envió. Inténtalo de nuevo.",
+      "tooMany": "Hasta {max} imágenes por mensaje."
+    }
+  },
+  "header": {
+    "author": "Abierta por {name}",
+    "assignee": "Tomada por {name}",
+    "nobody": "Nadie la tomó",
+    "closedBy": "Cerrada por {name}",
+    "closed": "Cerrada"
+  },
+  "actions": {
+    "assign": "Tomar",
+    "release": "Liberar",
+    "close": "Cerrar solicitud",
+    "reopen": "Reabrir solicitud"
+  },
+  "series": "Abierta en la serie {code}",
+  "conversation": "Conversación",
+  "staff": "Organización",
+  "openImage": "Abrir la imagen {index} de {name} en tamaño real",
+  "reply": {
+    "label": "Respuesta",
+    "submit": "Enviar"
+  }
+}

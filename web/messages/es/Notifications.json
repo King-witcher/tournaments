@@ -75,12 +75,39 @@
         "title": "Check-in de la fase {stage} abierto",
         "body": "Haz el check-in para jugar la fase."
       }
+    },
+    "ticket": {
+      "opened": {
+        "title": "{player} abrió la solicitud #{ticket}",
+        "body": "{title}"
+      },
+      "author_replied": {
+        "title": "{player} respondió en la solicitud #{ticket}",
+        "body": "{title}"
+      },
+      "author_reopened": {
+        "title": "{player} reabrió la solicitud #{ticket}",
+        "body": "{title}"
+      },
+      "staff_replied": {
+        "title": "{player} respondió tu solicitud #{ticket}",
+        "body": "{title}"
+      },
+      "closed": {
+        "title": "{player} cerró tu solicitud #{ticket}",
+        "body": "{title}"
+      },
+      "reopened": {
+        "title": "{player} reabrió tu solicitud #{ticket}",
+        "body": "{title}"
+      }
     }
   },
   "open": {
     "match": "Abrir serie",
     "tournament": "Abrir torneo",
-    "settings": "Abrir configuración"
+    "settings": "Abrir configuración",
+    "ticket": "Abrir solicitud"
   },
   "deletedAccount": "Cuenta eliminada",
   "region": "Notificaciones",

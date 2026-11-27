@@ -312,5 +312,23 @@
   },
   "scanners": {
     "not_banned": "This IP is no longer banned."
+  },
+  "ticket": {
+    "not_found": "Ticket not found.",
+    "closed": "The ticket is closed. Reopen it to write.",
+    "already_assigned": "{name} already took this ticket.",
+    "not_assignee": "Only whoever took the ticket can release it.",
+    "too_many_open": "You already have {max} open tickets in this tournament. Write in one of them or close one.",
+    "too_many_messages": "You reached the limit of {max} messages per hour. Try again later.",
+    "too_many_uploads": "You reached the limit of {max} images per hour. Try again next hour.",
+    "title_invalid": "The title must have 1 to {max} characters, on one line.",
+    "body_invalid": "The message must have 1 to {max} characters.",
+    "too_many_images": "Up to {max} images per message.",
+    "image_not_found": "One of the images is no longer valid. Remove it and attach it again.",
+    "image_size_invalid": "The image is over the size limit.",
+    "upload_missing": "An image did not reach the storage. Remove it and attach it again.",
+    "upload_invalid": "An image arrived different from what was requested. Remove it and attach it again.",
+    "match_not_found": "This match no longer exists in the tournament.",
+    "images_not_configured": "Images are turned off on the site."
   }
 }

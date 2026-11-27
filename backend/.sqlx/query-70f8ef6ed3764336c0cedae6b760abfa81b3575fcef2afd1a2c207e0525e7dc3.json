@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select 1 as \"one!\" from tenant_members\n           where tenant_id = $1 and user_id = $2\n           for no key update",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "one!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "70f8ef6ed3764336c0cedae6b760abfa81b3575fcef2afd1a2c207e0525e7dc3"
+}

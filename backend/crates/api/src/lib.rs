@@ -28,6 +28,7 @@ pub mod shared;
 mod stages;
 mod teams;
 mod tenants;
+pub mod tickets;
 mod tournaments;
 pub mod veto_rooms;
 
@@ -120,6 +121,7 @@ pub fn app(state: AppState, web_origin: HeaderValue) -> Router {
         .merge(notifications::router())
         .merge(organizing::router())
         .merge(screenshots::router())
+        .merge(tickets::router())
         .merge(images::router())
         .merge(feedback::router())
         .merge(admin::router())

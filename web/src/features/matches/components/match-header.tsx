@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 
+import { NewTicketButton } from "@/features/tickets/components/new-ticket-button";
 import { isSingle } from "@/features/tournaments/lib/format";
 import type { components } from "@/shared/api/schema";
 import { PageHeader } from "@/shared/ui/page-header";
@@ -19,6 +20,8 @@ type Props = {
   detail: components["schemas"]["MatchDetail"];
   /** O torneio tem mais de uma fase: a trilha leva à chave da fase da série. */
   severalStages: boolean;
+  /** "Relatar problema", que abre um chamado com a série (quem não organiza). */
+  report: boolean;
 };
 
 /**
@@ -27,8 +30,9 @@ type Props = {
  * placar entre eles (o das confirmadas enquanto corre), a etiqueta da
  * contestação em aberto, a parte, a rodada e o melhor de N e, embaixo, como
  * ela terminou, por que ainda não começou ou quem ela espera. Nas
- * ações, o W.O. da organização e, com a série em andamento e veto no torneio, o
- * botão que silencia os sons do veto.
+ * ações, o W.O. da organização, "Relatar problema" (secundária, para quem não
+ * organiza: abre um chamado com a série) e, com a série em andamento e veto no
+ * torneio, o botão que silencia os sons do veto.
  */
 export function MatchHeader({
   tenant,
@@ -36,6 +40,7 @@ export function MatchHeader({
   tournamentName,
   detail,
   severalStages,
+  report,
 }: Props) {
   const t = useTranslations("Match");
   const tBracket = useTranslations("Bracket");
@@ -118,13 +123,21 @@ export function MatchHeader({
       }
       meta={`${label} · ${t("bestOf", { count: s.best_of })}`}
       actions={
-        (canWalkover || sound) && (
+        (canWalkover || report || sound) && (
           <>
             {canWalkover && (
               <WalkoverButton
                 target={{ tenant, slug, matchKey: s.key }}
                 names={names}
                 decided={s.state === "completed"}
+              />
+            )}
+            {report && (
+              <NewTicketButton
+                tenant={tenant}
+                tournament={slug}
+                kind="secondary"
+                series={{ key: s.key, code: sides.code }}
               />
             )}
             {sound && <VetoSoundToggle />}

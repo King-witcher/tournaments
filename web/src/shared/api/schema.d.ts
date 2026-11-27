@@ -2084,6 +2084,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenants/{slug}/tournaments/{tournament}/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_tickets"];
+        put?: never;
+        post: operations["create_ticket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenants/{slug}/tournaments/{tournament}/tickets/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_ticket_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenants/{slug}/tournaments/{tournament}/tickets/{ticket}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_ticket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenants/{slug}/tournaments/{tournament}/tickets/{ticket}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assign_ticket"];
+        delete: operations["release_ticket"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenants/{slug}/tournaments/{tournament}/tickets/{ticket}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close_ticket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenants/{slug}/tournaments/{tournament}/tickets/{ticket}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_ticket_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenants/{slug}/tournaments/{tournament}/tickets/{ticket}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reopen_ticket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenants/{slug}/tournaments/{tournament}/ties": {
         parameters: {
             query?: never;
@@ -2142,6 +2254,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["transfer_ownership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_ticket_settings"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2877,7 +3005,7 @@ export interface components {
              * @description Números que a mensagem traduzida mostra, quando o código tem
              *     (ex.: `champions.pool_exhausted` → `{"required": 33, "available": 17}`).
              *     Alguns códigos trazem também um texto (ex.: `locale`, o idioma da
-             *     tradução com erro).
+             *     tradução com erro; `name`, o apelido de quem já assumiu um chamado).
              */
             params?: {
                 [key: string]: components["schemas"]["ParamValue"];
@@ -3816,6 +3944,34 @@ export interface components {
             /** @description 8 a 128 caracteres. */
             password: string;
         };
+        /**
+         * @description Chamado novo: título, descrição, as imagens já enviadas ao bucket
+         *     (`POST .../tickets/uploads`) e, pelo "Relatar problema" da série, a série.
+         */
+        NewTicket: {
+            body: string;
+            /** @description O `id` de cada upload, na ordem. */
+            images?: number[];
+            /** @description A partida: `wb-1-3`; da fase 2 em diante, `s2-pl-1-1`. */
+            match?: string | null;
+            /** @example Adversário não aparece */
+            title: string;
+        };
+        /** @description Mensagem nova no chamado, com as imagens já enviadas ao bucket. */
+        NewTicketMessage: {
+            body: string;
+            images?: number[];
+        };
+        /** @description O arquivo que o navegador vai mandar. */
+        NewTicketUpload: {
+            content_type: components["schemas"]["ImageType"];
+            /**
+             * Format: int32
+             * @description Tamanho exato, em bytes (o bucket recusa outro).
+             * @example 245000
+             */
+            size: number;
+        };
         /** @description O arquivo que o navegador vai mandar. */
         NewUpload: {
             content_type: components["schemas"]["ImageType"];
@@ -4090,6 +4246,81 @@ export interface components {
             };
         } | {
             /** @enum {string} */
+            code: "ticket.opened";
+            /**
+             * @description `player` abriu o chamado `ticket` (o número no torneio), com o título
+             *     `title` (para a organização, menos quem abriu).
+             */
+            params: {
+                player: string;
+                /** Format: int32 */
+                ticket: number;
+                title: string;
+                tournament: string;
+            };
+        } | {
+            /** @enum {string} */
+            code: "ticket.author_replied";
+            /**
+             * @description Quem abriu o chamado (`player`) escreveu nele (para quem assumiu ou,
+             *     sem ninguém, para a organização).
+             */
+            params: {
+                player: string;
+                /** Format: int32 */
+                ticket: number;
+                title: string;
+                tournament: string;
+            };
+        } | {
+            /** @enum {string} */
+            code: "ticket.staff_replied";
+            /** @description `player`, da organização, respondeu o chamado (para quem abriu). */
+            params: {
+                player: string;
+                /** Format: int32 */
+                ticket: number;
+                title: string;
+                tournament: string;
+            };
+        } | {
+            /** @enum {string} */
+            code: "ticket.closed";
+            /** @description `player`, da organização, fechou o chamado (para quem abriu). */
+            params: {
+                player: string;
+                /** Format: int32 */
+                ticket: number;
+                title: string;
+                tournament: string;
+            };
+        } | {
+            /** @enum {string} */
+            code: "ticket.author_reopened";
+            /**
+             * @description Quem abriu o chamado (`player`) o reabriu (para quem assumiu ou, sem
+             *     ninguém, para a organização).
+             */
+            params: {
+                player: string;
+                /** Format: int32 */
+                ticket: number;
+                title: string;
+                tournament: string;
+            };
+        } | {
+            /** @enum {string} */
+            code: "ticket.reopened";
+            /** @description `player`, da organização, reabriu o chamado (para quem abriu). */
+            params: {
+                player: string;
+                /** Format: int32 */
+                ticket: number;
+                title: string;
+                tournament: string;
+            };
+        } | {
+            /** @enum {string} */
             code: "tenant.deletion_due";
             /**
              * @description A comunidade `tenant` (o nome) vai ser excluída em `deletes_at` (para
@@ -4215,6 +4446,12 @@ export interface components {
              *     do início mais antigo ao mais recente.
              */
             start_due: components["schemas"]["StartDue"][];
+            /**
+             * @description Chamados abertos sem ninguém da organização assumido e os assumidos por
+             *     quem vê com a última mensagem de quem abriu, do que espera há mais tempo
+             *     ao mais recente. Os que quem vê abriu ficam de fora.
+             */
+            tickets: components["schemas"]["PendingTicket"][];
         };
         /** @description Valor de um parâmetro do erro: número ou texto curto. */
         ParamValue: number | string;
@@ -4255,6 +4492,33 @@ export interface components {
              *     W.O.
              */
             withdrawn: boolean;
+        };
+        /**
+         * @description Um chamado esperando quem vê: resolve-se na página dele
+         *     (`/{tenant}/{torneio}/tickets/{número}`).
+         */
+        PendingTicket: {
+            /**
+             * @description Quem vê assumiu, e a última mensagem é de quem abriu (ou ele reabriu
+             *     depois dela); senão, ninguém assumiu.
+             */
+            assigned_to_me: boolean;
+            /** @description Apelido de quem abriu; `null` se a conta não existe mais. */
+            author?: string | null;
+            /**
+             * Format: int32
+             * @description O número no torneio.
+             */
+            number: number;
+            /** @description Quem abriu reabriu o chamado depois da última mensagem. */
+            reopened: boolean;
+            /**
+             * Format: date-time
+             * @description A última mensagem ou, se depois dela, a reabertura por quem abriu.
+             */
+            since: string;
+            title: string;
+            tournament: components["schemas"]["PendingTournament"];
         };
         /** @description Um empate do fim da fase que espera a organização. */
         PendingTieGroup: {
@@ -5260,6 +5524,143 @@ export interface components {
          * @enum {string}
          */
         Theme: "light" | "dark";
+        Ticket: {
+            /** Format: date-time */
+            assigned_at?: string | null;
+            assignee?: components["schemas"]["TicketPerson"] | null;
+            author?: components["schemas"]["TicketPerson"] | null;
+            can: components["schemas"]["TicketActions"];
+            /** Format: date-time */
+            closed_at?: string | null;
+            closed_by?: components["schemas"]["TicketPerson"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description A conversa, da primeira mensagem (a descrição) à mais recente. */
+            messages: components["schemas"]["TicketMessage"][];
+            mine: boolean;
+            /** Format: int32 */
+            number: number;
+            series?: components["schemas"]["TicketSeries"] | null;
+            status: components["schemas"]["TicketStatus"];
+            title: string;
+        };
+        /** @description O que quem vê pode fazer no chamado agora. */
+        TicketActions: {
+            /** @description Assumir: da organização, aberto e sem ninguém assumido. */
+            assign: boolean;
+            close: boolean;
+            /** @description Liberar: quem assumiu, aberto. */
+            release: boolean;
+            reopen: boolean;
+            reply: boolean;
+        };
+        TicketCreated: {
+            /** Format: int32 */
+            number: number;
+        };
+        /** @description Uma imagem de uma mensagem. */
+        TicketImage: {
+            content_type: components["schemas"]["ImageType"];
+            /** Format: int64 */
+            id: number;
+            /** @description Endereço assinado da imagem, que expira (em pelo menos uma hora). */
+            url: string;
+        };
+        /**
+         * @description Os chamados do torneio que quem vê alcança: a organização vê todos; os
+         *     outros, só os que abriram. Abertos primeiro; em cada grupo, da última
+         *     mensagem mais recente à mais antiga.
+         */
+        TicketList: {
+            /** @description Quem vê é da organização (vê todos e assume). */
+            organizer: boolean;
+            tickets: components["schemas"]["TicketSummary"][];
+        };
+        TicketMessage: {
+            author?: components["schemas"]["TicketPerson"] | null;
+            body: string;
+            /** @description Escrita por quem abriu o chamado (senão, pela organização). */
+            by_author: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            id: number;
+            /** @description Na ordem em que foram enviadas. Vazia sem o bucket configurado. */
+            images: components["schemas"]["TicketImage"][];
+        };
+        /** @description Uma pessoa do chamado: quem abriu, quem assumiu, quem escreveu. */
+        TicketPerson: {
+            /** @description Apelido na comunidade. */
+            nickname: string;
+            /** Format: int64 */
+            user_id: number;
+        };
+        /** @description A série de onde o chamado foi aberto (só a organização vê). */
+        TicketSeries: {
+            /**
+             * @description A partida: `wb-1-3`; da fase 2 em diante, com o prefixo da fase
+             *     (`s2-pl-1-1`).
+             */
+            key: string;
+            /** @description Eliminação simples (o código curto da partida não diz a chave). */
+            single: boolean;
+        };
+        /** @description O que o front precisa saber das imagens antes de abrir o formulário. */
+        TicketSettings: {
+            content_types: components["schemas"]["ImageType"][];
+            /** @description O bucket está configurado. Sem ele, os chamados vão sem imagens. */
+            images: boolean;
+            /**
+             * Format: int32
+             * @description Tamanho máximo de uma imagem, em bytes.
+             * @example 2097152
+             */
+            max_bytes: number;
+            /**
+             * Format: int32
+             * @description Imagens por mensagem.
+             * @example 4
+             */
+            max_images: number;
+        };
+        /** @enum {string} */
+        TicketStatus: "open" | "closed";
+        /** @description Um chamado na lista. */
+        TicketSummary: {
+            assignee?: components["schemas"]["TicketPerson"] | null;
+            author?: components["schemas"]["TicketPerson"] | null;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description A última mensagem.
+             */
+            last_message_at: string;
+            /** @description A última mensagem é de quem abriu. */
+            last_message_by_author: boolean;
+            /** @description Quem vê abriu este chamado. */
+            mine: boolean;
+            /**
+             * Format: int32
+             * @description O número no torneio (#12).
+             */
+            number: number;
+            status: components["schemas"]["TicketStatus"];
+            title: string;
+        };
+        /**
+         * @description Para onde mandar o arquivo: `PUT url` com o `Content-Type` dado e
+         *     `If-None-Match: *`, antes de `expires_at`; depois, o `id` vai em `images`
+         *     do chamado ou da mensagem.
+         */
+        TicketUpload: {
+            content_type: components["schemas"]["ImageType"];
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: int64 */
+            id: number;
+            url: string;
+        };
         /** @description A ordem que a organização decide para um empate do fim da fase. */
         TieDecision: {
             /** @description Motivo opcional, até 280 caracteres, que a classificação mostra. */
@@ -8956,7 +9357,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description O que espera a organização em todas as comunidades em que quem vê é organizer ou owner ativo: mapas contestados a resolver (do mais antigo) e torneios na inscrição ou no check-in com o início marcado já passado, com quantos fizeram check-in, e torneios com empate do fim da fase esperando a decisão da organização e com uma fase pronta para iniciar (a anterior terminou; do mais antigo). Sem comunidade que organize, as listas vêm vazias. Muda pelo canal da pessoa (`me`) */
+            /** @description O que espera a organização em todas as comunidades em que quem vê é organizer ou owner ativo: mapas contestados a resolver (do mais antigo) e torneios na inscrição ou no check-in com o início marcado já passado, com quantos fizeram check-in, e torneios com empate do fim da fase esperando a decisão da organização e com uma fase pronta para iniciar (a anterior terminou; do mais antigo), e chamados abertos sem ninguém assumido ou assumidos por quem vê com resposta de quem abriu. Sem comunidade que organize, as listas vêm vazias. Muda pelo canal da pessoa (`me`) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15344,6 +15745,569 @@ export interface operations {
             };
         };
     };
+    list_tickets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os chamados do torneio: para organizer e owner, todos; para os outros, os que abriram. Abertos primeiro, da última mensagem mais recente. Muda pelo canal da pessoa (`me`) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketList"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTicket"];
+            };
+        };
+        responses: {
+            /** @description Chamado aberto, com a descrição como primeira mensagem e as imagens dela (até 4, já enviadas ao bucket). Qualquer membro que vê o torneio abre; a organização é avisada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketCreated"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.too_many_open {max} (chamados abertos de quem abre neste torneio), ticket.upload_missing (uma imagem não chegou ao bucket), tenant.deletion_scheduled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.title_invalid {max}, ticket.body_invalid {max}, ticket.too_many_images {max}, ticket.image_not_found (upload de outra pessoa, de outro torneio, já usado, repetido ou pedido há mais de um dia; a URL vencida não importa, se o arquivo chegou), ticket.upload_invalid (chegou outro tipo ou tamanho: o upload é descartado), ticket.match_not_found (a série não existe no torneio) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.too_many_messages {max} (mensagens desta hora nos chamados da comunidade; a organização não tem limite) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.images_not_configured (imagens com a API sem o bucket) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_ticket_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTicketUpload"];
+            };
+        };
+        responses: {
+            /** @description URL para o navegador mandar a imagem direto ao bucket (PUT com o Content-Type dado, `If-None-Match: *` e exatamente `size` bytes, uma vez, em 10 minutos); depois, o `id` vai em `images` do chamado novo ou da mensagem. Quem pode abrir chamado no torneio pede */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketUpload"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.deletion_scheduled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.image_size_invalid {max} (bytes), request.invalid_body (tipo fora de image/webp e image/jpeg) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.too_many_uploads {max} (uploads pedidos nesta hora, em todas as comunidades, usados ou não) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.images_not_configured (a API está sem o bucket) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+                /** @description Número do chamado no torneio */
+                ticket: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O chamado com a conversa e o que quem vê pode fazer. Só quem abriu e a organização veem; a série, só a organização */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found, ticket.not_found (também o de outra pessoa) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    assign_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+                /** @description Número do chamado no torneio */
+                ticket: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quem pede assumiu o chamado (ou já tinha assumido). Só organizer e owner; os outros da organização continuam respondendo */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.forbidden (não é da organização) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found, ticket.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.already_assigned {name} (outra pessoa da organização assumiu antes; `name` é o apelido dela), ticket.closed, tenant.deletion_scheduled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    release_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+                /** @description Número do chamado no torneio */
+                ticket: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quem tinha assumido liberou o chamado: fica sem ninguém (e volta à lista de pendências da organização) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.forbidden, ticket.not_assignee (quem pede não assumiu este chamado) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found, ticket.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.closed, tenant.deletion_scheduled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    close_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+                /** @description Número do chamado no torneio */
+                ticket: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chamado fechado (ou já estava). Fecham quem abriu e a organização; fechado pela organização, quem abriu é avisado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found, ticket.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.deletion_scheduled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    post_ticket_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+                /** @description Número do chamado no torneio */
+                ticket: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTicketMessage"];
+            };
+        };
+        responses: {
+            /** @description Mensagem no chamado aberto, com até 4 imagens já enviadas ao bucket. A de quem abriu avisa quem assumiu (sem ninguém, a organização); a da organização avisa quem abriu */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found, ticket.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.closed, ticket.upload_missing, tenant.deletion_scheduled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.body_invalid {max}, ticket.too_many_images {max}, ticket.image_not_found, ticket.upload_invalid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.too_many_messages {max} */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.images_not_configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    reopen_ticket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+                /** @description Número do chamado no torneio */
+                ticket: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chamado aberto de novo (ou já estava), com quem tinha assumido. Reabrem quem abriu e a organização; reaberto pela organização, quem abriu é avisado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found, ticket.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description ticket.too_many_open {max} (quem abriu já tem o máximo de chamados abertos), tenant.deletion_scheduled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     decide_tie: {
         parameters: {
             query?: never;
@@ -15700,6 +16664,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_ticket_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Se os chamados aceitam imagens nesta API (o bucket está configurado) e os limites de cada uma. Pública, sem sessão */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketSettings"];
                 };
             };
         };

@@ -20,6 +20,10 @@ pub struct Organizing {
     /// Torneios com uma fase pronta para iniciar (a anterior terminou), do
     /// que espera há mais tempo ao mais recente.
     pub stage_due: Vec<StageDue>,
+    /// Chamados abertos sem ninguém da organização assumido e os assumidos por
+    /// quem vê com a última mensagem de quem abriu, do que espera há mais tempo
+    /// ao mais recente. Os que quem vê abriu ficam de fora.
+    pub tickets: Vec<PendingTicket>,
 }
 
 /// O torneio de um item: a comunidade, o endereço e o nome.
@@ -92,4 +96,23 @@ pub struct StartDue {
     pub registered: i64,
     /// Inscritos com check-in feito.
     pub checked_in: i64,
+}
+
+/// Um chamado esperando quem vê: resolve-se na página dele
+/// (`/{tenant}/{torneio}/tickets/{número}`).
+#[derive(Serialize, ToSchema)]
+pub struct PendingTicket {
+    pub tournament: PendingTournament,
+    /// O número no torneio.
+    pub number: i32,
+    pub title: String,
+    /// Apelido de quem abriu; `null` se a conta não existe mais.
+    pub author: Option<String>,
+    /// Quem vê assumiu, e a última mensagem é de quem abriu (ou ele reabriu
+    /// depois dela); senão, ninguém assumiu.
+    pub assigned_to_me: bool,
+    /// Quem abriu reabriu o chamado depois da última mensagem.
+    pub reopened: bool,
+    /// A última mensagem ou, se depois dela, a reabertura por quem abriu.
+    pub since: DateTime<Utc>,
 }

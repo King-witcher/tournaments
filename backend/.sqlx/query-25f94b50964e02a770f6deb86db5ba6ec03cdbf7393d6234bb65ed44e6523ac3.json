@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select a.nickname from tickets k\n           join tenant_members a on a.tenant_id = k.tenant_id and a.user_id = k.assignee_id\n           where k.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nickname",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "nickname"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "25f94b50964e02a770f6deb86db5ba6ec03cdbf7393d6234bb65ed44e6523ac3"
+}

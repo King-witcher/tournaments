@@ -1,0 +1,9 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+
+// Uma linha entre as mensagens, como a lista de itens do Carbon.
+.item + .item {
+  margin-block-start: spacing.$spacing-06;
+  padding-block-start: spacing.$spacing-06;
+  border-block-start: 1px solid theme.$border-subtle;
+}

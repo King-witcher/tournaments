@@ -16,6 +16,7 @@ Vocabulário dos arquivos: **partida** = `match` (a série; na interface, "séri
 | `decisions/matches.md` | Envio mapa a mapa, regras da série, contestação e prazos, ações do organizador, desistência e W.O., mapas |
 | `decisions/veto.md` | Modo do mapa, pool, cronômetro, desfazer, draft de campeões da série, não repetição, orçamento de campeões, replay |
 | `decisions/ratings.md` | Elo por mapa, K que decai, times, recálculo derivado, ajustes, ranking |
+| `decisions/tickets.md` | Chamados do torneio: quem vê, assumir sem corrida, avisos, imagens, limites |
 | `decisions/screenshots.md` | Regras do screenshot do placar, bucket S3, upload assinado, exclusão sem órfãos |
 | `decisions/images.md` | Logo e capa da comunidade, capa do torneio e foto de perfil (editor, troca só com o envio conferido): forma, onde aparecem, quem troca, bucket público e CDN, og:image do convite |
 | `decisions/realtime.md` | WebSocket, outbox, agendador, avisos, Web Push, aba escondida, sininho |

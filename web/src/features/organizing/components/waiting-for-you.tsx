@@ -16,6 +16,7 @@ import { ContestedGameNotice } from "./contested-game-notice";
 import { PendingTiesNotice } from "./pending-ties-notice";
 import { StageDueNotice } from "./stage-due-notice";
 import { StartDueNotice } from "./start-due-notice";
+import { TicketNotice } from "./ticket-notice";
 
 /**
  * O topo da home: o que só anda se quem vê agir, em todas as comunidades. Um
@@ -23,7 +24,8 @@ import { StartDueNotice } from "./start-due-notice";
  * cada grupo, o que ele tem de fazer como jogador, que corre contra o relógio,
  * e depois o que espera a organização (os mapas contestados, em que há uma
  * partida parada, os torneios na hora de iniciar, os com uma fase pronta para
- * iniciar e os que esperam a decisão de um empate na classificação). Nada
+ * iniciar, os que esperam a decisão de um empate na classificação e os
+ * chamados sem ninguém assumido ou com resposta de quem abriu). Nada
  * esperando, nada aparece: o aviso com som e o push já chamam quando chega
  * algo, e a home recarrega sozinha pelo canal da pessoa. Fica em `<Suspense>`.
  *
@@ -105,6 +107,13 @@ export async function WaitingForYou({
         severity("pending_ties"),
         `${item.tournament.tenant_slug}/${item.tournament.slug}/ties`,
         (kind) => <PendingTiesNotice kind={kind} item={item} />,
+      ),
+    ),
+    ...ofHere(organizing?.tickets).map((item) =>
+      notice(
+        severity("ticket"),
+        `${item.tournament.tenant_slug}/${item.tournament.slug}/tickets/${item.number}`,
+        (kind) => <TicketNotice kind={kind} item={item} />,
       ),
     ),
   ]);

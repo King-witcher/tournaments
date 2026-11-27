@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update tickets set assignee_id = null, assigned_at = null where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5cebbb76479894bff205ce86b4fbedfb73945fa092635cdf9b359c8726e57c7b"
+}

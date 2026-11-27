@@ -312,5 +312,23 @@
   },
   "scanners": {
     "not_banned": "Esta IP ya no está bloqueada."
+  },
+  "ticket": {
+    "not_found": "Solicitud no encontrada.",
+    "closed": "La solicitud está cerrada. Reábrela para escribir.",
+    "already_assigned": "{name} ya tomó esta solicitud.",
+    "not_assignee": "Solo quien tomó la solicitud la libera.",
+    "too_many_open": "Ya tienes {max} solicitudes abiertas en este torneo. Escribe en una de ellas o cierra una.",
+    "too_many_messages": "Llegaste al límite de {max} mensajes por hora. Inténtalo de nuevo más tarde.",
+    "too_many_uploads": "Llegaste al límite de {max} imágenes por hora. Inténtalo de nuevo en la próxima hora.",
+    "title_invalid": "El título debe tener de 1 a {max} caracteres, en una línea.",
+    "body_invalid": "El mensaje debe tener de 1 a {max} caracteres.",
+    "too_many_images": "Hasta {max} imágenes por mensaje.",
+    "image_not_found": "Una de las imágenes ya no vale. Quítala y adjúntala de nuevo.",
+    "image_size_invalid": "La imagen supera el tamaño máximo.",
+    "upload_missing": "Una imagen no llegó al almacenamiento. Quítala y adjúntala de nuevo.",
+    "upload_invalid": "Una imagen llegó distinta de lo pedido. Quítala y adjúntala de nuevo.",
+    "match_not_found": "Esta serie ya no existe en el torneo.",
+    "images_not_configured": "Las imágenes están desactivadas en el sitio."
   }
 }

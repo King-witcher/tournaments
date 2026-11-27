@@ -5,7 +5,9 @@
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
-use super::types::{ContestedGame, PendingTies, PendingTournament, StageDue, StartDue};
+use super::types::{
+    ContestedGame, PendingTicket, PendingTies, PendingTournament, StageDue, StartDue,
+};
 use crate::{
     shared::{ApiError, Locale},
     tournaments::{NameTranslation, TournamentStatus},
@@ -184,6 +186,62 @@ pub async fn waiting_stages(
         }
     }
     Ok((ties, stages))
+}
+
+/// Os chamados abertos das comunidades que `user` organiza que esperam por
+/// ele: sem ninguém da organização ativa assumido, ou assumidos por ele com a
+/// última mensagem de quem abriu ou reabertos por quem abriu depois dela. Os que ele mesmo abriu ficam de fora. Do que
+/// espera há mais tempo (a última mensagem) ao mais recente.
+pub async fn tickets(db: &PgPool, user: i64) -> Result<Vec<PendingTicket>, ApiError> {
+    sqlx::query!(
+        r#"select te.slug as tenant_slug, te.name as tenant_name, t.slug, t.name,
+                  coalesce((select array_agg(tr.locale order by tr.locale)
+                            from tournament_translations tr where tr.tournament_id = t.id),
+                           '{}') as "translation_locales!",
+                  coalesce((select array_agg(tr.name order by tr.locale)
+                            from tournament_translations tr where tr.tournament_id = t.id),
+                           '{}') as "translation_names!",
+                  k.number, k.title, au.nickname as "author?", (a.user_id is not null) as "assigned!",
+                  coalesce(k.author_reopened_at > lm.created_at, false) as "reopened!",
+                  greatest(lm.created_at, k.author_reopened_at) as "since!"
+           from tenant_members m
+           join tenants te on te.id = m.tenant_id
+           join tournaments t on t.tenant_id = m.tenant_id
+           join tickets k on k.tournament_id = t.id
+           left join tenant_members au on au.tenant_id = k.tenant_id and au.user_id = k.author_id
+           left join tenant_members a on a.tenant_id = k.tenant_id and a.user_id = k.assignee_id
+                and a.left_at is null and a.role in ('organizer', 'owner')
+           cross join lateral (select x.created_at, x.by_author from ticket_messages x
+                               where x.ticket_id = k.id order by x.id desc limit 1) lm
+           where m.user_id = $1 and m.left_at is null and m.role in ('organizer', 'owner')
+             and k.status = 'open' and k.author_id is distinct from $1
+             and (a.user_id is null
+                  or (a.user_id = $1
+                      and (lm.by_author or k.author_reopened_at > lm.created_at)))
+           order by greatest(lm.created_at, k.author_reopened_at), k.id"#,
+        user
+    )
+    .fetch_all(db)
+    .await?
+    .into_iter()
+    .map(|r| {
+        Ok(PendingTicket {
+            tournament: PendingTournament {
+                tenant_slug: r.tenant_slug,
+                tenant_name: r.tenant_name,
+                slug: r.slug,
+                name: r.name,
+                translations: translations(r.translation_locales, r.translation_names)?,
+            },
+            number: r.number,
+            title: r.title,
+            author: r.author,
+            assigned_to_me: r.assigned,
+            reopened: r.reopened,
+            since: r.since,
+        })
+    })
+    .collect()
 }
 
 fn translations(

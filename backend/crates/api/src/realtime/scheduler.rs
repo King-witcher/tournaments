@@ -4,7 +4,7 @@
 //! comunidade (ao owner) e de conta (por email) e executa as que venceram,
 //! cada torneio, comunidade ou conta na própria
 //! transação e emitindo pelo outbox; uma vez por dia roda as rotinas dos
-//! screenshots e das imagens públicas (depois das exclusões, para já levar dos
+//! screenshots, das imagens públicas e das dos chamados (depois das exclusões, para já levar dos
 //! buckets os arquivos das comunidades excluídas), recalcula o rating das comunidades marcadas
 //! (depois das confirmações e das desistências desta passada) e apaga as
 //! notificações com mais de 30 dias. Se a passada emitiu, acorda o despachante
@@ -20,7 +20,7 @@ use chrono::{DateTime, Utc};
 use super::db;
 use crate::{
     AppState, auth, feedback, images, matches, members, notifications, outbox, ratings,
-    screenshots, shared::ApiError, tenants, veto_rooms,
+    screenshots, shared::ApiError, tenants, tickets, veto_rooms,
 };
 
 pub const EVERY: Duration = Duration::from_secs(10);
@@ -46,6 +46,8 @@ pub struct Tick {
     pub swept_images: bool,
     /// A rotina das imagens de feedback (de hora em hora) rodou nesta passada.
     pub swept_feedback: bool,
+    /// A rotina diária das imagens dos chamados rodou nesta passada.
+    pub swept_tickets: bool,
     /// Comunidades com o rating recalculado e diferente.
     pub rated: usize,
     /// Notificações que passaram do prazo e saíram.
@@ -75,6 +77,7 @@ pub async fn tick(state: &AppState, now: DateTime<Utc>) -> Result<Option<Tick>, 
             swept: sweep_screenshots(state, now).await,
             swept_images: sweep_images(state, now).await,
             swept_feedback: sweep_feedback(state, now).await,
+            swept_tickets: sweep_tickets(state, now).await,
             rated: ratings::refresh_stale(&state.db).await?,
             expired_notifications: notifications::delete_expired(&state.db, now).await?,
             veto_room_steps: veto_rooms::clock(state, now).await?.0,
@@ -94,6 +97,18 @@ async fn sweep_images(state: &AppState, now: DateTime<Utc>) -> bool {
         Ok(done) => done.is_some(),
         Err(e) => {
             tracing::error!(code = e.code, "rotina das imagens públicas falhou");
+            false
+        }
+    }
+}
+
+/// A rotina diária das imagens dos chamados, se é a hora; o erro fica no log
+/// e não para o resto da passada.
+async fn sweep_tickets(state: &AppState, now: DateTime<Utc>) -> bool {
+    match tickets::sweep_due(state, now).await {
+        Ok(done) => done.is_some(),
+        Err(e) => {
+            tracing::error!(code = e.code, "rotina das imagens dos chamados falhou");
             false
         }
     }

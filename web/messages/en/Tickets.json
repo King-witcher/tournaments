@@ -1,0 +1,71 @@
+{
+  "loading": "Loading the tickets…",
+  "loadingTicket": "Loading the ticket…",
+  "title": "Tickets",
+  "open": "Open ticket",
+  "report": "Report a problem",
+  "empty": "No tickets.",
+  "emptyOpen": "No open tickets.",
+  "emptyClosed": "No closed tickets.",
+  "filter": {
+    "label": "Show",
+    "open": "Open",
+    "closed": "Closed",
+    "all": "All"
+  },
+  "columns": {
+    "title": "Ticket",
+    "author": "Opened by",
+    "status": "Status",
+    "assignee": "Taken by",
+    "activity": "Last activity"
+  },
+  "number": "#{number}",
+  "rowTitle": "#{number} {title}",
+  "status": {
+    "open": "Open",
+    "closed": "Closed"
+  },
+  "authorReplied": "Reply from whoever opened it",
+  "form": {
+    "title": "Title",
+    "body": "Description",
+    "series": "Match {code}"
+  },
+  "images": {
+    "label": "Images",
+    "attach": "Attach image",
+    "hint": "Up to {max, plural, one {# image} other {# images}}. You can also paste with Ctrl+V.",
+    "remove": "Remove image {index}",
+    "preview": "Image {index}",
+    "uploading": "Sending image {index}…",
+    "errors": {
+      "unreadable": "This image could not be read. Try another file.",
+      "tooLarge": "The image is too large. Try a smaller or cropped one.",
+      "notImage": "This file is not an image.",
+      "uploadFailed": "The image was not sent. Try again.",
+      "tooMany": "Up to {max} images per message."
+    }
+  },
+  "header": {
+    "author": "Opened by {name}",
+    "assignee": "Taken by {name}",
+    "nobody": "Nobody took it",
+    "closedBy": "Closed by {name}",
+    "closed": "Closed"
+  },
+  "actions": {
+    "assign": "Take",
+    "release": "Release",
+    "close": "Close ticket",
+    "reopen": "Reopen ticket"
+  },
+  "series": "Opened from match {code}",
+  "conversation": "Conversation",
+  "staff": "Organization",
+  "openImage": "Open image {index} from {name} in full size",
+  "reply": {
+    "label": "Reply",
+    "submit": "Send"
+  }
+}

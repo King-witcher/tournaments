@@ -1,0 +1,67 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select i.id, i.object_key, i.content_type, i.size\n           from unnest($4::bigint[]) with ordinality as wanted (id, position)\n           join ticket_images i on i.id = wanted.id\n           where i.tenant_id = $1 and i.tournament_id = $2 and i.uploaded_by = $3\n             and i.message_id is null\n           order by wanted.position",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ticket_images",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "object_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ticket_images",
+            "name": "object_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "content_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ticket_images",
+            "name": "content_type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "size",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ticket_images",
+            "name": "size"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f2707edd532e06f1d318a138f69e89bdd5bc7a4d58516e6615c1897721122373"
+}

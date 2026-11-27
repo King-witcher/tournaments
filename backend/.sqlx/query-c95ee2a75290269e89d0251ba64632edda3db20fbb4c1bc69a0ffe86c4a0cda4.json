@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into ticket_upload_counts (user_id, hour, uploads) values ($1, $2, 1)\n           on conflict (user_id, hour) do update set uploads = ticket_upload_counts.uploads + 1\n           returning uploads",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "uploads",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ticket_upload_counts",
+            "name": "uploads"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c95ee2a75290269e89d0251ba64632edda3db20fbb4c1bc69a0ffe86c4a0cda4"
+}

@@ -75,12 +75,39 @@
         "title": "Stage {stage} check-in open",
         "body": "Check in to play the stage."
       }
+    },
+    "ticket": {
+      "opened": {
+        "title": "{player} opened ticket #{ticket}",
+        "body": "{title}"
+      },
+      "author_replied": {
+        "title": "{player} replied on ticket #{ticket}",
+        "body": "{title}"
+      },
+      "author_reopened": {
+        "title": "{player} reopened ticket #{ticket}",
+        "body": "{title}"
+      },
+      "staff_replied": {
+        "title": "{player} replied to your ticket #{ticket}",
+        "body": "{title}"
+      },
+      "closed": {
+        "title": "{player} closed your ticket #{ticket}",
+        "body": "{title}"
+      },
+      "reopened": {
+        "title": "{player} reopened your ticket #{ticket}",
+        "body": "{title}"
+      }
     }
   },
   "open": {
     "match": "Open match",
     "tournament": "Open tournament",
-    "settings": "Open settings"
+    "settings": "Open settings",
+    "ticket": "Open ticket"
   },
   "deletedAccount": "Deleted account",
   "region": "Notifications",

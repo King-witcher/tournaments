@@ -11,6 +11,7 @@ const SECTIONS: readonly string[] = [
   "teams",
   "seeding",
   "rules",
+  "tickets",
   "settings",
 ] satisfies TournamentTabKey[];
 

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into ticket_image_sweeps (swept_at) values ($1)\n           on conflict (singleton) do update set swept_at = excluded.swept_at",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d0d232e9aee5ea1075c6cedbdc3eaa6ed4bc7a441c666f7a9a32524d1073717a"
+}

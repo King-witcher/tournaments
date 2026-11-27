@@ -21,7 +21,7 @@ crates/api/src/
   members/  invites/  tournaments/  participants/  teams/  lifecycle/  stages/
   matches/        chave, resultados mapa a mapa e o veto (veto/)
   veto_rooms/     sala de veto: o veto de matches/veto sem torneio nem login, por token
-  my_tournaments/ organizing/ notifications/ ratings/ screenshots/ images/ push/ discord/
+  my_tournaments/ organizing/ notifications/ ratings/ screenshots/ tickets/ images/ push/ discord/
   feedback/       feedback do site (texto, imagens no bucket privado, contexto) e o tratamento em /admin/feedback
   admin/          a área de administração (SuperAdmin): comunidades, contas e scanners banidos
   realtime/       WebSocket, despachante do outbox, agendador (acima de todos)
@@ -29,7 +29,7 @@ crates/api/src/
   health.rs  maps.rs   domínios pequenos, um arquivo cada
 ```
 
-O que cada domínio faz, de quem depende e o papel de cada arquivo estão no `//!` do `mod.rs` dele: leia antes de mexer e atualize ao acrescentar arquivo ou responsabilidade. Fora do óbvio: `ratings` lê mapas e torneios direto no banco, sem chamar `matches`; `screenshots` fica acima de `matches`; `lifecycle` tem o sorteio dos times (lê o rating); `stages` (as fases ligadas da 2 em diante: check-in, início e desfazer de cada fase) fica acima de `matches`, como o `lifecycle`.
+O que cada domínio faz, de quem depende e o papel de cada arquivo estão no `//!` do `mod.rs` dele: leia antes de mexer e atualize ao acrescentar arquivo ou responsabilidade. Fora do óbvio: `ratings` lê mapas e torneios direto no banco, sem chamar `matches`; `screenshots` e `tickets` (chamados) ficam acima de `matches`; `lifecycle` tem o sorteio dos times (lê o rating); `stages` (as fases ligadas da 2 em diante: check-in, início e desfazer de cada fase) fica acima de `matches`, como o `lifecycle`.
 
 ### Tempo real: mudou estado visível, `emit` na mesma transação
 

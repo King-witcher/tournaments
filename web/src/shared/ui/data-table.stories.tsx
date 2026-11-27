@@ -235,3 +235,15 @@ export const ServerPaging: Story = {
     );
   },
 };
+
+/**
+ * Filtro de fora da tabela (aqui, só quem desistiu), aplicado depois da
+ * busca: a busca continua na barra mesmo com a tabela vazia pelo filtro.
+ */
+export const ExternalFilter: Story = {
+  args: {
+    rows: players(12),
+    filter: (row) => Number(row.id.split("-")[1]) % 3 === 2,
+    filterEmpty: "Ninguém desistiu.",
+  },
+};

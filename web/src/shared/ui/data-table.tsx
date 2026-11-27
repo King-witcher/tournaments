@@ -52,6 +52,14 @@ type Props = {
   primaryColumn?: string;
   /** Ação da barra (ex.: "Convidar", primária), à direita da busca; a barra fica no lugar também sem linhas. */
   toolbar?: ReactNode;
+  /**
+   * Um filtro de fora da tabela (o estado num `ContentSwitcher` em cima), aplicado
+   * depois da busca: a busca e a barra continuam à vista mesmo com o filtro
+   * deixando a tabela vazia, que mostra `filterEmpty`.
+   */
+  filter?: (row: DataTableRow) => boolean;
+  /** O que diz a tabela vazia pelo `filter`, sem busca ("Nenhum chamado aberto."). */
+  filterEmpty?: ReactNode;
   /** Sem nenhuma linha: o que falta e o próximo passo (a ação da barra, se houver, continua nela). Sem ele, só a barra aparece (quando a ação dela basta). */
   empty?: { text: ReactNode; action?: ReactNode };
   size?: "sm" | "md" | "lg";
@@ -102,6 +110,8 @@ export function DataTable({
   primaryColumn,
   toolbar,
   empty,
+  filter,
+  filterEmpty,
   size = "md",
   searchable = true,
   paging,
@@ -120,12 +130,13 @@ export function DataTable({
   const showBar = (searching && rows.length > 0) || toolbar !== undefined;
 
   const needle = normalize(query.trim());
-  const filtered = needle
+  const searched = needle
     ? rows.filter(
         (row) =>
           row.search === undefined || normalize(row.search).includes(needle),
       )
     : rows;
+  const filtered = filter ? searched.filter(filter) : searched;
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, lastPage);
   const visible = paging
@@ -173,9 +184,13 @@ export function DataTable({
       {rows.length === 0 ? (
         empty && <EmptyState action={empty.action}>{empty.text}</EmptyState>
       ) : filtered.length === 0 ? (
-        // Busca sem resultado: o estado vazio no lugar da tabela, sem os
-        // cabeçalhos (o estado vazio de tabela do Carbon).
-        <EmptyState>{t("noResults", { query: query.trim() })}</EmptyState>
+        // Busca (ou filtro) sem resultado: o estado vazio no lugar da tabela,
+        // sem os cabeçalhos (o estado vazio de tabela do Carbon).
+        <EmptyState>
+          {needle || filterEmpty === undefined
+            ? t("noResults", { query: query.trim() })
+            : filterEmpty}
+        </EmptyState>
       ) : (
         <Table aria-label={label} size={size} className={styles.table}>
           <TableHead>

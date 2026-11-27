@@ -22,5 +22,11 @@
   "stageDue": {
     "title": "Stage {number} ready to start",
     "action": "Open tournament"
+  },
+  "tickets": {
+    "opened": "{author} opened ticket #{number}",
+    "replied": "{author} replied on ticket #{number}",
+    "reopened": "{author} reopened ticket #{number}",
+    "action": "Open ticket"
   }
 }

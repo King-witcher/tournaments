@@ -312,5 +312,23 @@
   },
   "scanners": {
     "not_banned": "Este IP não está mais banido."
+  },
+  "ticket": {
+    "not_found": "Chamado não encontrado.",
+    "closed": "O chamado está fechado. Reabra para escrever.",
+    "already_assigned": "{name} já assumiu este chamado.",
+    "not_assignee": "Só quem assumiu libera o chamado.",
+    "too_many_open": "Você já tem {max} chamados abertos neste torneio. Escreva num deles ou feche um.",
+    "too_many_messages": "Você chegou ao limite de {max} mensagens por hora. Tente de novo mais tarde.",
+    "too_many_uploads": "Você chegou ao limite de {max} imagens por hora. Tente de novo na próxima hora.",
+    "title_invalid": "O título precisa ter de 1 a {max} caracteres, numa linha.",
+    "body_invalid": "A mensagem precisa ter de 1 a {max} caracteres.",
+    "too_many_images": "Até {max} imagens por mensagem.",
+    "image_not_found": "Uma das imagens não vale mais. Remova e anexe de novo.",
+    "image_size_invalid": "A imagem passa do tamanho máximo.",
+    "upload_missing": "Uma imagem não chegou ao armazenamento. Remova e anexe de novo.",
+    "upload_invalid": "Uma imagem chegou diferente do pedido. Remova e anexe de novo.",
+    "match_not_found": "Esta série não existe mais no torneio.",
+    "images_not_configured": "As imagens estão desligadas no site."
   }
 }

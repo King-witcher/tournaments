@@ -1,0 +1,71 @@
+{
+  "loading": "Carregando os chamados…",
+  "loadingTicket": "Carregando o chamado…",
+  "title": "Chamados",
+  "open": "Abrir chamado",
+  "report": "Relatar problema",
+  "empty": "Nenhum chamado.",
+  "emptyOpen": "Nenhum chamado aberto.",
+  "emptyClosed": "Nenhum chamado fechado.",
+  "filter": {
+    "label": "Mostrar",
+    "open": "Abertos",
+    "closed": "Fechados",
+    "all": "Todos"
+  },
+  "columns": {
+    "title": "Chamado",
+    "author": "Aberto por",
+    "status": "Estado",
+    "assignee": "Assumido por",
+    "activity": "Última atividade"
+  },
+  "number": "#{number}",
+  "rowTitle": "#{number} {title}",
+  "status": {
+    "open": "Aberto",
+    "closed": "Fechado"
+  },
+  "authorReplied": "Resposta de quem abriu",
+  "form": {
+    "title": "Título",
+    "body": "Descrição",
+    "series": "Série {code}"
+  },
+  "images": {
+    "label": "Imagens",
+    "attach": "Anexar imagem",
+    "hint": "Até {max, plural, one {# imagem} other {# imagens}}. Também dá para colar com Ctrl+V.",
+    "remove": "Remover a imagem {index}",
+    "preview": "Imagem {index}",
+    "uploading": "Enviando a imagem {index}…",
+    "errors": {
+      "unreadable": "Não deu para ler esta imagem. Tente outro arquivo.",
+      "tooLarge": "A imagem ficou grande demais. Tente uma menor ou recortada.",
+      "notImage": "Esse arquivo não é uma imagem.",
+      "uploadFailed": "A imagem não foi enviada. Tente de novo.",
+      "tooMany": "Até {max} imagens por mensagem."
+    }
+  },
+  "header": {
+    "author": "Aberto por {name}",
+    "assignee": "Assumido por {name}",
+    "nobody": "Ninguém assumiu",
+    "closedBy": "Fechado por {name}",
+    "closed": "Fechado"
+  },
+  "actions": {
+    "assign": "Assumir",
+    "release": "Liberar",
+    "close": "Fechar chamado",
+    "reopen": "Reabrir chamado"
+  },
+  "series": "Aberto na série {code}",
+  "conversation": "Conversa",
+  "staff": "Organização",
+  "openImage": "Abrir a imagem {index} de {name} em tamanho real",
+  "reply": {
+    "label": "Resposta",
+    "submit": "Enviar"
+  }
+}

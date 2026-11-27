@@ -9,8 +9,8 @@ export type Notice = components["schemas"]["Notice"];
  * Devolve a função que traduz um aviso da API: o título (o fato), a frase
  * (o que fazer e até quando; nem todo aviso tem), o contexto (o nome do
  * torneio, ou da comunidade, numa linha à parte, menos quando o título já o
- * tem) e o texto do link (para a partida, o torneio ou as configurações da
- * comunidade). Os textos ficam em `Notifications.notices.<código>`, os mesmos
+ * tem) e o texto do link (para a partida, o torneio, o chamado ou as
+ * configurações da comunidade). Os textos ficam em `Notifications.notices.<código>`, os mesmos
  * que o service worker usa, com a mesma regra do contexto; o prazo
  * (`confirm_by` ou `deletes_at`) entra como `{deadline}`, na hora de quem vê,
  * e o nome vazio (conta excluída) como "Conta excluída".
@@ -47,7 +47,9 @@ export function useNoticeText() {
         ? t("open.match")
         : notice.code.startsWith("tenant.")
           ? t("open.settings")
-          : t("open.tournament"),
+          : notice.code.startsWith("ticket.")
+            ? t("open.ticket")
+            : t("open.tournament"),
     };
   };
 }

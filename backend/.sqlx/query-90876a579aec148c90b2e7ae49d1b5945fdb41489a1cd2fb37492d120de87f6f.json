@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into ticket_numbers (tenant_id, tournament_id, last_number) values ($1, $2, 1)\n           on conflict (tournament_id)\n               do update set last_number = ticket_numbers.last_number + 1\n           returning last_number",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "last_number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ticket_numbers",
+            "name": "last_number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "90876a579aec148c90b2e7ae49d1b5945fdb41489a1cd2fb37492d120de87f6f"
+}

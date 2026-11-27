@@ -74,6 +74,7 @@ export async function MatchView({ tenant, slug, matchKey }: Props) {
         tournamentName={localizedTexts(tournament, locale).name}
         detail={detail}
         severalStages={hasSeveralStages(tournament)}
+        report={loaded.me.role === "player"}
       />
       <MatchLive
         target={target}

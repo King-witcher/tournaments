@@ -1,0 +1,54 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-03;
+  min-inline-size: 0;
+}
+
+// Quem escreveu, o papel e a hora numa linha, que quebra no celular.
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: spacing.$spacing-03;
+}
+
+.author {
+  @include type.type-style("heading-compact-01");
+
+  overflow-wrap: anywhere;
+}
+
+.role,
+.time {
+  @include type.type-style("helper-text-01");
+
+  color: theme.$text-secondary;
+}
+
+.images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: spacing.$spacing-05;
+  margin-block-start: spacing.$spacing-03;
+}
+
+.link {
+  display: block;
+  inline-size: spacing.$spacing-13;
+}
+
+// A proporção da tela do jogo, cortando o que sobra; a borda separa uma
+// imagem clara do fundo claro.
+.image {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid theme.$border-subtle;
+  background-color: theme.$layer;
+}

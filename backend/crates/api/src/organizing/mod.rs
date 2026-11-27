@@ -4,12 +4,14 @@
 //! terem sido iniciados (`Schedule::start_due`) e
 //! torneios com empate do fim da fase esperando a decisão dela
 //! (`stage_pending_ties`, o critério do aviso `tournament.tie_pending`) ou
-//! com uma fase pronta para iniciar (a anterior terminou). É o
+//! com uma fase pronta para iniciar (a anterior terminou), e chamados abertos
+//! sem ninguém assumido ou assumidos por quem vê com resposta de quem abriu
+//! (`tickets`). É o
 //! par de `/me/tournaments` para quem organiza, numa rota própria: só a home
 //! de quem organiza pede (o front sabe pelos papéis de "Suas comunidades"),
 //! e a resposta não depende de refazer chave nenhuma.
 //!
-//! Só leitura, em três queries (`db`) que leem direto as tabelas de
+//! Só leitura, em quatro queries (`db`) que leem direto as tabelas de
 //! `tournaments`, `participants` e `matches`: passar pelo domínio de cada um
 //! seria uma busca por torneio. Organizer e owner veem todos os torneios da
 //! comunidade (`visibility`: só o rascunho some para os outros), então o papel basta como filtro.
@@ -18,7 +20,8 @@
 //! organização da comunidade (`tenants::organizing_changed`): a chave quando
 //! o conjunto de mapas contestados muda (`matches::changes`), o torneio
 //! quando muda na hora de iniciar (`tournaments::changes`), e o iniciar, o
-//! desfazer, o adiar e o voltar para rascunho.
+//! desfazer, o adiar e o voltar para rascunho; os chamados, a cada mudança
+//! deles (`tickets::changes`).
 
 mod db;
 mod handlers;

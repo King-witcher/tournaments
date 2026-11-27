@@ -1,12 +1,13 @@
 import type { components } from "@/shared/api/schema";
 
-/** O que pode esperar quem vê. `resolve`: o mapa contestado. */
+/** O que pode esperar quem vê. `resolve`: o mapa contestado; `ticket`: o chamado. */
 type Pending =
   | components["schemas"]["ViewerTask"]
   | "pending_ties"
   | "start_due"
   | "stage_due"
-  | "check_in";
+  | "check_in"
+  | "ticket";
 
 export type Severity = "warning" | "info";
 

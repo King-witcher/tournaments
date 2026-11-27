@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select exists(select 1 from tenant_members\n                         where tenant_id = $1 and user_id = $2 and left_at is null\n                           and role in ('organizer', 'owner')) as \"active!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "active!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "caa56e22c187d4be7e36ebdcce784d9259a7af72a7387a4cbebabc18b3d5573e"
+}

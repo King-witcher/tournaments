@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update tickets k set assignee_id = $2, assigned_at = now()\n           where k.id = $1 and k.status = 'open'\n             and (k.assignee_id is null\n                  or not exists (select 1 from tenant_members a\n                                 where a.tenant_id = k.tenant_id and a.user_id = k.assignee_id\n                                   and a.left_at is null and a.role in ('organizer', 'owner')))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cd5008a6b8ee0d3815d8c646f89f3075691de94f22a1ed9facbc3736c90740ae"
+}

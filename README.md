@@ -89,6 +89,8 @@ Os screenshots vão do navegador direto para o bucket, por URLs assinadas que a 
 
 No console, cada screenshot fica em `screenshots/<comunidade>/<torneio>/<partida>/mapa-<n>-<aleatório>.webp` (ex.: `screenshots/quake-br/copa/wb-1-3/mapa-2-….webp`), as mesmas pastas do site, e as imagens do feedback do site em `feedback/<aleatório>.webp` (mesmo envio por URL assinada e mesma conferência, com a rotina de hora em hora; `docs/decisions/admin.md`). Um bucket por ambiente: não há prefixo de ambiente (motivo em `docs/decisions/screenshots.md`).
 
+As imagens dos chamados vão para o mesmo bucket, do mesmo jeito, em `tickets/<comunidade>/<torneio>/<aleatório>.webp` (os uploads nunca usados e os de torneios excluídos saem na rotina diária; `docs/decisions/tickets.md`).
+
 1. **Bucket**: no console do S3, crie o bucket privado do ambiente na região da API (ex.: `us-east-1`), no namespace regional da conta (o nome termina em `-<conta>-<região>-an`, ex.: `telefrag-prod-private-<conta>-us-east-1-an`), classe Standard, com **Block all public access ligado** (os screenshots só saem por URL assinada) e o versionamento desligado (apagar precisa apagar de vez).
 2. **CORS** do bucket (aba Permissions → CORS), liberando o PUT do navegador pela origem do front (o endereço do site em produção, o mesmo `WEB_ORIGIN` da API, sem barra no fim). É o que falta configurar no bucket além das variáveis:
 
@@ -115,7 +117,8 @@ No console, cada screenshot fica em `screenshots/<comunidade>/<torneio>/<partida
          "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
          "Resource": [
            "arn:aws:s3:::NOME-DO-BUCKET/screenshots/*",
-           "arn:aws:s3:::NOME-DO-BUCKET/feedback/*"
+           "arn:aws:s3:::NOME-DO-BUCKET/feedback/*",
+           "arn:aws:s3:::NOME-DO-BUCKET/tickets/*"
          ]
        }
      ]
