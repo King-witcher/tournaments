@@ -125,6 +125,13 @@
       "submit": "Mandar link",
       "unchanged": "Esse já é o email da conta.",
       "sent": "Link mandado para {email}."
+    },
+    "create": {
+      "open": "Criar conta",
+      "title": "Criar conta",
+      "emailHelp": "Já entra confirmado. Se for inventado, termine em .invalid (ana@telefrag.invalid).",
+      "submit": "Criar",
+      "created": "Conta {email} criada."
     }
   },
   "scanners": {

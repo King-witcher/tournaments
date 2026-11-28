@@ -5,14 +5,15 @@ use super::{
     db,
     types::{
         AccountEmailBody, AccountEmailSent, AccountPath, AdminAccountPage, AdminQuery,
-        AdminTenantPage, ScannerBan, ScannerBanPage, ScannerQuery, UnbanBody,
+        AdminTenantPage, NewAccount, NewAccountBody, ScannerBan, ScannerBanPage, ScannerQuery,
+        UnbanBody,
     },
 };
 use crate::{
     AppState,
     audit::{self, Action, Entry, Target, TargetType},
-    auth::{self, SuperAdmin},
-    shared::{ApiError, ErrorBody, JsonBody, PathParams, QueryParams},
+    auth::{self, AdminSignup, SuperAdmin},
+    shared::{ApiError, ErrorBody, JsonBody, Locale, PathParams, QueryParams},
 };
 
 /// Linhas por página das listas.
@@ -88,6 +89,33 @@ pub async fn list_admin_accounts(
         page_size: PAGE_SIZE,
         items,
     }))
+}
+
+#[utoipa::path(
+    post,
+    path = "/admin/accounts",
+    tag = "admin",
+    request_body = NewAccountBody,
+    responses(
+        (status = CREATED, body = NewAccount, description = "Conta criada com o email já confirmado e a senha como login, sem mandar nada ao email (que pode ser inventado) e sem o aceite dos Termos de uso. Quem criou não entra nela"),
+        (status = NOT_FOUND, description = "Sem corpo: quem pede não é superadmin"),
+        (status = CONFLICT, body = ErrorBody, description = "auth.email_taken"),
+        (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "auth.display_name_invalid, auth.password_invalid, email.invalid (só o formato; domínio descartável passa), request.invalid_body"),
+    )
+)]
+pub async fn create_admin_account(
+    State(state): State<AppState>,
+    SuperAdmin(admin): SuperAdmin,
+    JsonBody(body): JsonBody<NewAccountBody>,
+) -> Result<(StatusCode, Json<NewAccount>), ApiError> {
+    let signup = AdminSignup {
+        display_name: body.display_name,
+        email: body.email,
+        password: body.password,
+        locale: body.locale.unwrap_or(Locale::Pt),
+    };
+    let (user_id, email) = auth::create_account_by_admin(&state, admin.id, signup).await?;
+    Ok((StatusCode::CREATED, Json(NewAccount { user_id, email })))
 }
 
 #[utoipa::path(

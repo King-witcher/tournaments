@@ -8,14 +8,15 @@
 //! `discord.rs` e `google.rs`. `GET /auth/discord/status` diz se a saída para o
 //! Discord está em pausa por um 429 (o botão de entrar avisa). O cadastro com senha exige email e só cria a
 //! conta quando o link é aberto ou o código do mesmo email é digitado
-//! (`signup.rs`). Toda conta nasce com os Termos de uso aceitos: no pedido do
+//! (`signup.rs`). Toda conta criada pela pessoa nasce com os Termos de uso aceitos: no pedido do
 //! cadastro com senha e, para quem entra por um provedor que ainda não tem
 //! conta, num passo depois da volta dele (`provider_signup.rs`). Entrar por
 //! email e a troca de email (`email_change.rs`) também
 //! aceitam os dois, com os textos em `emails/`. Na conta que só entra pelo email,
 //! mudar os logins pede antes o código mandado a ele (`email_proof.rs`). A
 //! administração põe um email na conta mandando a ele um link que, aberto,
-//! grava o email e entra (`email_grant.rs`). O que
+//! grava o email e entra (`email_grant.rs`), e cria conta com email e senha sem
+//! mandar nada ao email, que já nasce confirmado (`admin_signup.rs`). O que
 //! manda email por pedido da pessoa conta por IP e, com login, por conta
 //! (`Mail::limit_ip`, `Mail::limit_account`). Toda mudança de
 //! login ou de email manda um aviso ao email da conta (`notify.rs`). Sessões
@@ -34,6 +35,7 @@
 //! numa ida. A senha errada grava só na conta que existe.
 
 mod account_audit;
+mod admin_signup;
 mod attempts;
 mod avatar;
 mod credentials;
@@ -66,6 +68,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::AppState;
 
 pub use account_audit::AccountAudit;
+pub use admin_signup::{AdminSignup, create_account_by_admin};
 pub use avatar::{resolve_avatar, resolve_avatars};
 pub use current_user::{CurrentUser, UserRow};
 pub use db::{

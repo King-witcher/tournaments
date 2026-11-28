@@ -2,6 +2,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
+use crate::shared::Locale;
+
 /// Busca e página das listas da administração.
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -92,6 +94,25 @@ pub struct AccountEmailBody {
 #[derive(Serialize, ToSchema)]
 pub struct AccountEmailSent {
     /// O endereço na forma canônica, para onde o link foi.
+    pub email: String,
+}
+
+/// A conta que a administração cria.
+#[derive(Deserialize, ToSchema)]
+pub struct NewAccountBody {
+    pub display_name: String,
+    /// Não precisa existir: nada é mandado a ele.
+    #[schema(example = "rapha@telefrag.invalid")]
+    pub email: String,
+    pub password: String,
+    /// O idioma da conta. Sem ele, `pt`.
+    pub locale: Option<Locale>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct NewAccount {
+    pub user_id: i64,
+    /// O endereço na forma canônica, o login da conta.
     pub email: String,
 }
 

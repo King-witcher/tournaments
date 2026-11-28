@@ -46,3 +46,14 @@ Para dar acesso a quem ficou de fora (o Discord bloqueando o login, ou a caixa d
 - Recusas para o superadmin sem esconder nada: `auth.email_taken` (de outra conta) e `auth.email_unchanged` na hora, `admin.account_not_found` e `admin.account_deleted`. Passa pela espera de 60 s por endereço e pelo teto do dia (`Mail::reserve`), não pelos limites por IP e por conta (assumido: só superadmin chega aqui).
 - Confirmar derruba o que estava pendente de entrar por email e de troca de email (iam para o endereço de antes). Sem senha nova, as outras sessões ficam (assumido; com ela, saem todas, como em entrar por email). Quem mandou e quem confirmou ficam só no log (`admin_id`, `user_id`; assumido, sem tabela de auditoria).
 - Feito, o Modal fecha e o toast diz para onde o link foi; a lista não muda até a pessoa abrir.
+
+## Conta criada pela administração (28/11)
+
+Para quem não quer dar email ou passar pelo cadastro. Código em `auth/admin_signup.rs`; rota `POST /admin/accounts` e "Criar conta" no topo de `/admin/accounts` (`FormModal` com nome, email, senha e a senha repetida).
+
+- **Do usuário**: email e senha, com o email já confirmado e sem mandar nada a ele, que pode ser inventado.
+- O email entra só pelo formato (`Mail::canonical`): domínio descartável passa, porque nada é mandado. A senha segue a regra de sempre (8 a 128).
+- **Domínio reservado não recebe** (assumido): endereço em `.invalid`, `.test`, `.example` ou `.localhost` passa pelas reservas do `Mail` sem limite e o envio sai como feito sem ir ao Resend (aviso de senha trocada, entrar por email, lembrete de exclusão). Mandar a um endereço inventado volta como devolução, e devolução demais pesa na conta do Resend. O campo sugere `.invalid`; um inventado em domínio real (`@gmail.com`) ainda é mandado. O `example.com` fica de fora porque os testes de rota o usam como endereço que recebe.
+- Sem aceite dos Termos de uso (`terms_accepted_at` nulo, como nas contas de antes; assumido): quem aceitou não foi a pessoa. Nada pede o aceite depois.
+- Auditoria: `account.created` com `method` `admin` e o superadmin como quem agiu, sem IP e navegador (seriam os dele no histórico da conta; assumido). Quem criou não entra na conta; entrega a senha por outro canal.
+- O idioma da conta é o da tela de quem cria (assumido; a pessoa troca no perfil).

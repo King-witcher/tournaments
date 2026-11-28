@@ -157,6 +157,7 @@ async fn create_account(
         email: &pending.email,
         locale: pending.locale,
         password_hash: &pending.password_hash,
+        terms_accepted: true,
     };
     let mut tx = state.db.begin().await?;
     let user_id = db::create_password_user(&mut tx, user).await?;

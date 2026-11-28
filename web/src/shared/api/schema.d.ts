@@ -13,7 +13,7 @@ export interface paths {
         };
         get: operations["list_admin_accounts"];
         put?: never;
-        post?: never;
+        post: operations["create_admin_account"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4125,6 +4125,23 @@ export interface components {
             locale: components["schemas"]["Locale"];
             name: string;
         };
+        NewAccount: {
+            /** @description O endereço na forma canônica, o login da conta. */
+            email: string;
+            /** Format: int64 */
+            user_id: number;
+        };
+        /** @description A conta que a administração cria. */
+        NewAccountBody: {
+            display_name: string;
+            /**
+             * @description Não precisa existir: nada é mandado a ele.
+             * @example rapha@telefrag.invalid
+             */
+            email: string;
+            locale?: components["schemas"]["Locale"] | null;
+            password: string;
+        };
         NewAdjustment: {
             /**
              * Format: int32
@@ -6904,6 +6921,55 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    create_admin_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccountBody"];
+            };
+        };
+        responses: {
+            /** @description Conta criada com o email já confirmado e a senha como login, sem mandar nada ao email (que pode ser inventado) e sem o aceite dos Termos de uso. Quem criou não entra nela */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewAccount"];
+                };
+            };
+            /** @description Sem corpo: quem pede não é superadmin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.email_taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.display_name_invalid, auth.password_invalid, email.invalid (só o formato; domínio descartável passa), request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
             };
         };
     };

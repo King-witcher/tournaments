@@ -2,6 +2,7 @@
 //! falsos, o OAuth com o PKCE de teste e os helpers que leem cookies, que os
 //! outros domínios não precisam.
 
+mod admin_signup;
 mod deletion;
 mod discord;
 mod email;

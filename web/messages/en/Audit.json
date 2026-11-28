@@ -99,7 +99,7 @@
       "signed_in": "{method, select, password {Signed in with password} email_link {Signed in with the email link} email_code {Signed in with the email code} email_grant {Signed in with the admin link} discord {Signed in with Discord} google {Signed in with Google} other {Signed in}}",
       "sign_in_failed": "Sign-in attempt with wrong password",
       "session_revoked": "{all, select, true {Other sessions ended} other {Session ended}}",
-      "created": "{method, select, password {Account created with password} discord {Account created with Discord} google {Account created with Google} other {Account created}}",
+      "created": "{method, select, password {Account created with password} discord {Account created with Discord} google {Account created with Google} admin {Account created by the admins} other {Account created}}",
       "password_set": "{method, select, email_link {Password created on email sign-in} email_code {Password created on email sign-in} email_grant {Password created with the admin link} other {Password created}}",
       "password_changed": "{method, select, email_link {Password changed on email sign-in} email_code {Password changed on email sign-in} email_grant {Password changed with the admin link} other {Password changed}}",
       "password_removed": "Password removed",

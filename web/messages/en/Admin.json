@@ -125,6 +125,13 @@
       "submit": "Send link",
       "unchanged": "That's already the account's email.",
       "sent": "Link sent to {email}."
+    },
+    "create": {
+      "open": "Create account",
+      "title": "Create account",
+      "emailHelp": "It starts out confirmed. If it is made up, end it in .invalid (ana@telefrag.invalid).",
+      "submit": "Create",
+      "created": "Account {email} created."
     }
   },
   "scanners": {

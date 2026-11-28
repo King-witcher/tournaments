@@ -99,7 +99,7 @@
       "signed_in": "{method, select, password {Entrada con contraseña} email_link {Entrada por el enlace del email} email_code {Entrada con código del email} email_grant {Entrada por el enlace de la administración} discord {Entrada con Discord} google {Entrada con Google} other {Entrada a la cuenta}}",
       "sign_in_failed": "Intento de entrar con contraseña incorrecta",
       "session_revoked": "{all, select, true {Otras sesiones cerradas} other {Sesión cerrada}}",
-      "created": "{method, select, password {Cuenta creada con contraseña} discord {Cuenta creada con Discord} google {Cuenta creada con Google} other {Cuenta creada}}",
+      "created": "{method, select, password {Cuenta creada con contraseña} discord {Cuenta creada con Discord} google {Cuenta creada con Google} admin {Cuenta creada por la administración} other {Cuenta creada}}",
       "password_set": "{method, select, email_link {Contraseña creada al entrar por email} email_code {Contraseña creada al entrar por email} email_grant {Contraseña creada al entrar por el enlace de la administración} other {Contraseña creada}}",
       "password_changed": "{method, select, email_link {Contraseña cambiada al entrar por email} email_code {Contraseña cambiada al entrar por email} email_grant {Contraseña cambiada al entrar por el enlace de la administración} other {Contraseña cambiada}}",
       "password_removed": "Contraseña quitada",

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "insert into users (display_name, email, locale, terms_accepted_at)\n         values ($1, $2, $3, now())\n         on conflict (email) do nothing\n         returning id",
+  "query": "insert into users (display_name, email, locale, terms_accepted_at)\n         values ($1, $2, $3, case when $4 then now() end)\n         on conflict (email) do nothing\n         returning id",
   "describe": {
     "columns": [
       {
@@ -19,12 +19,13 @@
       "Left": [
         "Text",
         "Text",
-        "Text"
+        "Text",
+        "Bool"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "891db5c0fdd575ef063730709682280f5667ff8f4b53a438c5e1aa23f678bf80"
+  "hash": "9f1cfdee4cd506e4102bd86a3b977ec5b40424732196e1b2646fadfab4f491cb"
 }

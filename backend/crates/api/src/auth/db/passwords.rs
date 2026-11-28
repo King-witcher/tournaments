@@ -16,12 +16,16 @@ pub struct PasswordLogin {
     pub password_hash: String,
 }
 
-/// Conta nova do cadastro com senha, já com o email confirmado.
+/// Conta nova com senha, já com o email confirmado: do cadastro ou criada pela
+/// administração.
 pub struct NewPasswordUser<'a> {
     pub display_name: &'a str,
     pub email: &'a str,
     pub locale: Locale,
     pub password_hash: &'a str,
+    /// A pessoa aceitou os Termos de uso agora (o cadastro). Falso na conta
+    /// criada pela administração: quem aceitou não foi ela.
+    pub terms_accepted: bool,
 }
 
 /// Login com senha pelo email (canônico).
@@ -58,22 +62,23 @@ pub async fn password_login_of_user(
 }
 
 /// Cria o usuário, com o nome exibido, o email e o login com senha. O aceite
-/// dos Termos de uso é de agora: o cadastro só é guardado com ele marcado, e
-/// a conta nasce no máximo 1 hora depois. Email que outra conta pegou desde o
-/// pedido → 409 `auth.email_taken`. Devolve o id do usuário. Na transação de
-/// quem chama, que entra na conta nova.
+/// dos Termos de uso, com `terms_accepted`, é de agora: o cadastro só é
+/// guardado com ele marcado, e a conta nasce no máximo 1 hora depois. Email
+/// que outra conta pegou desde o pedido → 409 `auth.email_taken`. Devolve o id
+/// do usuário. Na transação de quem chama.
 pub async fn create_password_user(
     conn: &mut PgConnection,
     user: NewPasswordUser<'_>,
 ) -> Result<i64, ApiError> {
     let user_id = sqlx::query_scalar!(
         "insert into users (display_name, email, locale, terms_accepted_at)
-         values ($1, $2, $3, now())
+         values ($1, $2, $3, case when $4 then now() end)
          on conflict (email) do nothing
          returning id",
         user.display_name,
         user.email,
-        user.locale.as_str()
+        user.locale.as_str(),
+        user.terms_accepted
     )
     .fetch_optional(&mut *conn)
     .await?

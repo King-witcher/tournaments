@@ -83,6 +83,25 @@ pub fn canonical(raw: &str, strict: bool) -> Result<String, ApiError> {
     Ok(format!("{local}@{domain}"))
 }
 
+/// Domínios de topo que nunca recebem email (RFC 2606 e 6761). O
+/// `example.com` também não recebe, mas fica de fora: os testes de rota o usam
+/// como endereço que recebe (o provedor deles guarda o que foi mandado).
+const RESERVED_TLDS: [&str; 4] = ["invalid", "test", "example", "localhost"];
+
+/// O endereço é de um domínio reservado, que não recebe email: o inventado
+/// de uma conta criada pela administração (`fulano@telefrag.invalid`). Mandar
+/// a ele só voltaria como devolução, o que pesa na reputação do envio no
+/// provedor.
+pub fn is_reserved(address: &str) -> bool {
+    let domain = address
+        .rsplit_once('@')
+        .map_or(address, |(_, domain)| domain);
+    domain
+        .rsplit('.')
+        .next()
+        .is_some_and(|tld| RESERVED_TLDS.contains(&tld))
+}
+
 fn valid_local(local: &str) -> bool {
     !local.is_empty()
         && local.len() <= MAX_LOCAL_LEN
@@ -253,6 +272,26 @@ mod tests {
         assert_ne!(
             normalize("giuseppe@gmail.com", false).unwrap(),
             normalize("giuseppe+2@gmail.com", false).unwrap()
+        );
+    }
+
+    #[test]
+    fn reserved_domains_never_receive() {
+        for reserved in [
+            "ana@telefrag.invalid",
+            "ana@x.test",
+            "ana@a.example",
+            "ana@a.localhost",
+        ] {
+            assert!(is_reserved(reserved), "{reserved}");
+        }
+        for real in ["ana@gmail.com", "ana@invalid.com", "ana@example.com"] {
+            assert!(!is_reserved(real), "{real}");
+        }
+        // O formato aceita: a conta criada pela administração pode usá-los.
+        assert_eq!(
+            canonical("Ana@Telefrag.Invalid", true).unwrap(),
+            "ana@telefrag.invalid"
         );
     }
 

@@ -3,7 +3,10 @@
 //! escrito), o layout no visual do site (`compose`), o envio atrás da trait
 //! `Mailer` e os limites de envio: por endereço e por dia no Redis, e por IP e
 //! por conta em memória (um deploy os zera, mas o teto do dia continua; e quem
-//! insiste não gasta a cota do Redis). Não tem rota, e do texto só o nome
+//! insiste não gasta a cota do Redis). Endereço de domínio reservado
+//! (`.invalid`, o inventado de uma conta criada pela administração) não
+//! recebe: a reserva passa sem limite e o envio, como feito, sem ir ao
+//! provedor. Não tem rota, e do texto só o nome
 //! do site e o rodapé: quem manda (`auth`) escreve o email no idioma de quem
 //! recebe, reserva o envio e chama `Ticket::send`. Só depende de `shared`.
 
@@ -89,6 +92,9 @@ impl Mail {
     /// recente para o mesmo endereço → 429 `email.too_soon` com
     /// `{"seconds"}`; teto do dia → 503 `email.unavailable`.
     pub async fn reserve(&self, redis: &Redis, to: &str) -> Result<Ticket, ApiError> {
+        if address::is_reserved(to) {
+            return Ok(self.nowhere(redis, to));
+        }
         let lane = kv::Lane::Requests;
         match kv::reserve(redis, to, lane, COOLDOWN_SECS, self.daily_limit).await? {
             kv::Slot::Granted { day } => Ok(self.ticket(redis, to, day, Some(lane))),
@@ -172,6 +178,9 @@ impl Mail {
         redis: &Redis,
         to: &str,
     ) -> Result<Option<Ticket>, ApiError> {
+        if address::is_reserved(to) {
+            return Ok(Some(self.nowhere(redis, to)));
+        }
         let lane = kv::Lane::Quiet;
         Ok(
             match kv::reserve(redis, to, lane, COOLDOWN_SECS, self.daily_limit).await? {
@@ -195,6 +204,9 @@ impl Mail {
         redis: &Redis,
         to: &str,
     ) -> Result<Option<Ticket>, ApiError> {
+        if address::is_reserved(to) {
+            return Ok(Some(self.nowhere(redis, to)));
+        }
         match kv::reserve_today(redis, self.daily_limit).await? {
             kv::Slot::Granted { day } => Ok(Some(self.ticket(redis, to, day, None))),
             _ => {
@@ -209,8 +221,20 @@ impl Mail {
             mailer: self.mailer.clone(),
             redis: redis.clone(),
             to: to.to_owned(),
-            day,
+            day: Some(day),
             cooldown,
+        }
+    }
+
+    /// O envio para um domínio reservado (`address::is_reserved`): passa como
+    /// mandado, sem ir ao provedor nem contar nos limites.
+    fn nowhere(&self, redis: &Redis, to: &str) -> Ticket {
+        Ticket {
+            mailer: self.mailer.clone(),
+            redis: redis.clone(),
+            to: to.to_owned(),
+            day: None,
+            cooldown: None,
         }
     }
 }
@@ -236,8 +260,9 @@ pub struct Ticket {
     mailer: Arc<dyn Mailer>,
     redis: Redis,
     to: String,
-    /// O dia (UTC) em que o envio contou no teto.
-    day: String,
+    /// O dia (UTC) em que o envio contou no teto. `None`: o endereço é de um
+    /// domínio reservado, e o email não sai.
+    day: Option<String>,
     /// A fila em que a reserva marcou a espera entre envios (os avisos não marcam).
     cooldown: Option<kv::Lane>,
 }
@@ -268,12 +293,16 @@ impl Ticket {
             email.to, self.to,
             "email para outro endereço que o reservado"
         );
+        let Some(day) = &self.day else {
+            tracing::info!(subject = %email.subject, "email para domínio reservado não enviado");
+            return true;
+        };
         let Err(err) = self.mailer.send(email).await else {
             return true;
         };
         tracing::error!(error = format_args!("{err:#}"), subject = %email.subject, "envio de email falhou");
         let to = self.cooldown.map(|lane| (lane, self.to.as_str()));
-        if let Err(err) = kv::release(&self.redis, to, &self.day).await {
+        if let Err(err) = kv::release(&self.redis, to, day).await {
             tracing::error!(error = ?err, "reserva do email que falhou não foi devolvida");
         }
         false
