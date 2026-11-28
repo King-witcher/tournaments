@@ -1,6 +1,6 @@
 # Auditoria
 
-Registro de quem fez o quê, no estilo do CloudTrail e do registro de auditoria do GitHub e do Discord. Decidido em 27/11; a base (tabela, gravação, leitura, retenção) entrou em 27/11 com duas ações gravadas (`account.signed_in` no login por senha, `member.role_changed`), o resto da instrumentação vem por frentes. "Do usuário" é decisão dele; "assumido" é minha, fácil de mudar. Migration `20261227000000_audit_events`.
+Registro de quem fez o quê, no estilo do CloudTrail e do registro de auditoria do GitHub e do Discord. Decidido e feito em 27/11: a base (tabela, gravação, leitura, retenção), a gravação de conta, comunidade e torneio, e as telas. "Do usuário" é decisão dele; "assumido" é minha, fácil de mudar. Migration `20261227000000_audit_events`.
 
 ## Do usuário
 
@@ -16,6 +16,17 @@ Registro de quem fez o quê, no estilo do CloudTrail e do registro de auditoria 
 - **Leitura** no módulo `audit_log` (acima de `tenants`): `GET /me/activity` (os `account.*` de que a pessoa é o alvo, com IP e navegador), `GET /tenants/{slug}/audit` (`Organizer`; vale com a exclusão agendada) e `GET /admin/audit`. 25 por página, da mais nova, cursor opaco (`next_cursor`: data em microssegundos e id). Filtros: `person` (um só, que casa com quem agiu ou com o alvo: a pergunta da tela é "o que houve com fulano", e um seletor de pessoa basta), `action` (código ou domínio; fora do catálogo, 400), `tournament` (slug, na comunidade), `from` (inclusive) e `to` (exclusive), UTC; na administração, `tenant` (slug), `tenant_id` e `tournament_id` (ids, para os que já saíram; só ela devolve os ids).
 - **Nomes lidos na hora**: na comunidade, o apelido dela (como as outras listas); na conta e na administração, o nome exibido. Vazio é o marcador de conta excluída.
 - **Retenção**: 1 ano, uma vez por dia, pelo agendador (`audit_sweeps` guarda a passada; uma query por passada). Estimativa: 200 mil eventos ≈ 80 MB com índices (comunidade, torneio, quem agiu, pessoa alvo e data, sempre com `created_at desc, id desc`).
-- **Anonimizar a conta** zera `ip` e `user_agent` dos eventos dela (trigger `users_deleted_audit` no `deleted_at`, como o do feedback); os eventos ficam, com "Conta excluída".
-- Falha ao entrar só em conta que existe, dentro dos limites de tentativa que já existem.
-- No ⋯ do torneio, "Histórico" abre o registro da comunidade filtrado por ele.
+- **Anonimizar a conta** zera `ip` e `user_agent` dos eventos dela (trigger `users_deleted_audit` no `deleted_at`, como o do feedback) e os valores de `changes` dos eventos `account.*` e `member.nickname_changed` dela (`audit::forget_account_values`: o nome e os apelidos antigos viram "alterado"); os eventos ficam, com "Conta excluída".
+
+## O que cada área grava (assumido)
+
+- **Conta**: alvo sempre a pessoa, com IP e navegador. Entrada por todo caminho (`details.method`: `password`, `email_link`, `email_code`, `email_grant`, `discord`, `google`), conta criada, senha errada só em conta que existe e dentro do limite de tentativas (5 por email a cada 15 min; a ida ao banco acontece também sem conta, para o tempo não dizer se ela existe), sessão encerrada (uma ou todas as outras; sair não grava), senha, email (`details.state`, nunca o endereço), logins, nome e foto, exclusão. O link de email da administração grava quem abriu, não o superadmin que pediu. Sessão em memória e avisos por email só depois do commit.
+- **Comunidade**: configurações (logo e capa como "alterado"), posse, exclusão (gravada antes do delete), membros (o `member.left` da exclusão de conta como sistema), convites (sem o token), Discord (`details.state`: `set`, `replaced`, `updated`, `removed`; nunca a URL; testar não grava), rating, e no admin `feedback.deleted` e `scanner.unbanned` (este fora da transação: o ban mora no Redis). Estado, nota e responsável do feedback não gravam.
+- **Torneio**: configurações (antes/depois nos nomes do PATCH; fases e pool de mapas como lista inteira), tradução, ciclo, fases, times (alvo o time no TDM, `#id` sem nome; a pessoa no duelo), inscritos (o check-in próprio não grava), e na série só a organização: mapa lançado (também a confirmação de um envio como veio, com `details.confirmed`), corrigido, anulado, W.O., veto desfeito, screenshot de outra pessoa removido. +1 query nas rotas da organização; as de jogo do jogador não mudaram (`matches::cost`). Fora: forçar o início do veto e os chamados (histórico próprio).
+
+## Telas (assumido)
+
+- **Atividade** na conta (`/account/activity`): quando, ação, aparelho (navegador e sistema) e IP; filtro por período.
+- **Auditoria** na comunidade (`/[tenant]/audit`, dono e organizador; jogador não vê o item e cai no "não encontrado") e no `/admin/audit`. Um `AuditTable` só: filtros no endereço (pessoa, ação num `Select` agrupado por domínio, torneio, período em instantes UTC, para o link mostrar o mesmo a quem recebe), "Carregar mais" pelo cursor (o registro só anda para trás), linha expansível com o antes/depois campo a campo, com os rótulos dos formulários; campo sem rótulo cai no do objeto de cima ou em "Outra configuração". No admin, pessoa, comunidade e torneio filtram o próprio registro (etiquetas removíveis), e IP e aparelho ficam no detalhe.
+- **Histórico** no ⋯ do torneio, para quem organiza: o registro da comunidade filtrado por ele.
+- Ids de pessoa dentro de `details` (quem saiu e entrou na substituição, quem enviou o screenshot removido) não aparecem: a leitura não resolve os nomes. O lado da série aparece como "lado A/B".

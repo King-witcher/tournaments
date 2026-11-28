@@ -239,6 +239,7 @@
   "deleteStartedConfirm": "The tournament is deleted along with the bracket, results and screenshots. No one is notified. This can't be undone.",
   "deleteRatingNote": "The ranking is recalculated without it.",
   "copy": "Copy tournament",
+  "history": "History",
   "setup": {
     "title": "Format",
     "labels": {

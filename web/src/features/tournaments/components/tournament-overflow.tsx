@@ -56,7 +56,8 @@ async function withdrawalOf(
  * O ⋯ do cabeçalho, com o que é raro ou destrutivo e vale agora: desfazer o
  * próprio check-in, cancelar a própria inscrição, desistir do torneio em
  * andamento (no TDM, o capitão pelo time) e, para a organização, criar
- * outro torneio a partir deste (o Modal da criação, com ele em "Começar de"), fechar o check-in, voltar para rascunho, desfazer o início (com a conta dos resultados
+ * outro torneio a partir deste (o Modal da criação, com ele em "Começar de"), o
+ * histórico (a Auditoria da comunidade filtrada por ele), fechar o check-in, voltar para rascunho, desfazer o início (com a conta dos resultados
  * que ele apaga, lida da chave; com várias fases, apaga todas) e, na fase 2 em
  * diante sem nada jogado, só o início dela e excluir (antes de começar, a organização;
  * depois, só o owner). Sem nada, não aparece.
@@ -115,6 +116,7 @@ export async function TournamentOverflow({
       tenant={tenant}
       slug={tournament.slug}
       copySource={organizer ? tournament : undefined}
+      history={organizer}
       unpublish={
         organizer && status === "registration"
           ? tournament.participants

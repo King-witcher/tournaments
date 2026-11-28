@@ -237,6 +237,28 @@ export const ServerPaging: Story = {
 };
 
 /**
+ * Linhas que expandem: o detalhe que não cabe nas colunas (aqui, o que mudou)
+ * abre embaixo da linha pelo chevron; a linha sem detalhe fica sem ele.
+ */
+export const ExpandableRows: Story = {
+  args: {
+    rows: players(6).map((row, i) =>
+      i % 2 === 0
+        ? {
+            ...row,
+            expanded: (
+              <p>
+                Rating: {1200 + i * 10} → {1250 + i * 10}
+              </p>
+            ),
+          }
+        : row,
+    ),
+    searchable: false,
+  },
+};
+
+/**
  * Filtro de fora da tabela (aqui, só quem desistiu), aplicado depois da
  * busca: a busca continua na barra mesmo com a tabela vazia pelo filtro.
  */

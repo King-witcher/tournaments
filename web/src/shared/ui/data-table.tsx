@@ -1,7 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type MouseEvent, type ReactNode, useState } from "react";
+import {
+  Fragment,
+  type MouseEvent,
+  type ReactNode,
+  useId,
+  useState,
+} from "react";
 
 import { type Href, useRouter } from "@/i18n/navigation";
 import { cn } from "@/shared/lib/cn";
@@ -10,6 +16,9 @@ import {
   TableBody,
   TableCell,
   TableContainer,
+  TableExpandedRow,
+  TableExpandHeader,
+  TableExpandRow,
   TableHead,
   TableHeader,
   TableRow,
@@ -39,6 +48,12 @@ export type DataTableRow = {
   href?: Href;
   /** Ações da linha: um `OverflowActions` (ou um botão). */
   actions?: ReactNode;
+  /**
+   * O que a linha mostra ao expandir: o detalhe que não cabe nas colunas (o
+   * antes e o depois de uma mudança). Com alguma linha assim, a tabela ganha
+   * a coluna do chevron, e a linha sem detalhe fica sem o botão.
+   */
+  expanded?: ReactNode;
 };
 
 type Props = {
@@ -70,6 +85,11 @@ type Props = {
    */
   searchable?: boolean;
   /**
+   * Sem a paginação no cliente: todas as linhas à vista, para a lista que
+   * cresce embaixo com "Carregar mais" (o registro de auditoria).
+   */
+  paginated?: boolean;
+  /**
    * A paginação é da API: `rows` é só a página `page` (de 1 em diante) de
    * `totalItems`, com `pageSize` fixo; trocar de página chama `onPageChange`
    * (que muda o endereço). Sem busca.
@@ -99,7 +119,9 @@ function normalize(text: string) {
  * o próximo passo. As células chegam prontas (Server Component pode montar as
  * linhas). Lista que a API pagina (`paging`): as linhas são a página, a
  * `Pagination` troca de página pelo endereço, e não há busca. Lista curta:
- * `searchable={false}`. Carregando: `TableSkeleton`.
+ * `searchable={false}`. Detalhe que não cabe nas colunas: `expanded` na
+ * linha, que ganha o chevron do Carbon e abre embaixo dela (a linha que
+ * expande não abre página pelo clique). Carregando: `TableSkeleton`.
  */
 export function DataTable({
   columns,
@@ -114,6 +136,7 @@ export function DataTable({
   filterEmpty,
   size = "md",
   searchable = true,
+  paginated = true,
   paging,
 }: Props) {
   const t = useTranslations("Common.table");
@@ -121,8 +144,19 @@ export function DataTable({
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const detailPrefix = useId();
+  const toggle = (id: string) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const primary = primaryColumn ?? columns[0]?.key;
   const hasActions = rows.some((row) => row.actions !== undefined);
+  const expandable = rows.some((row) => row.expanded !== undefined);
+  // O detalhe ocupa a linha inteira: as colunas, a do chevron e a das ações.
+  const span = columns.length + 1 + (hasActions ? 1 : 0);
   // A barra fica montada quando as linhas vão de 0 para 1 e de volta (a ação
   // não perde o foco); a busca só aparece com linhas, e sem ação nem linhas
   // não há o que mostrar nela.
@@ -141,7 +175,9 @@ export function DataTable({
   const current = Math.min(page, lastPage);
   const visible = paging
     ? rows
-    : filtered.slice((current - 1) * pageSize, current * pageSize);
+    : !paginated
+      ? filtered
+      : filtered.slice((current - 1) * pageSize, current * pageSize);
 
   // Clique fora do link e dos botões da linha leva ao mesmo lugar do link.
   const openRow = (row: DataTableRow) => (event: MouseEvent) => {
@@ -195,6 +231,7 @@ export function DataTable({
         <Table aria-label={label} size={size} className={styles.table}>
           <TableHead>
             <TableRow>
+              {expandable && <TableExpandHeader aria-label={t("details")} />}
               {columns.map((column) => (
                 <TableHeader
                   key={column.key}
@@ -211,31 +248,65 @@ export function DataTable({
             </TableRow>
           </TableHead>
           <TableBody>
-            {visible.map((row) => (
-              <TableRow
-                key={row.id}
-                className={cn(row.href !== undefined && styles.linkRow)}
-                onClick={openRow(row)}
-              >
-                {columns.map((column) => (
-                  <TableCell
-                    key={column.key}
-                    className={cn(column.secondary && styles.secondary)}
+            {visible.map((row) => {
+              const cells = (
+                <>
+                  {columns.map((column) => (
+                    <TableCell
+                      key={column.key}
+                      className={cn(column.secondary && styles.secondary)}
+                    >
+                      {row.href !== undefined && column.key === primary ? (
+                        <Link href={row.href}>{row.cells[column.key]}</Link>
+                      ) : (
+                        row.cells[column.key]
+                      )}
+                    </TableCell>
+                  ))}
+                  {hasActions && (
+                    <TableCell className={styles.actions}>
+                      {row.actions}
+                    </TableCell>
+                  )}
+                </>
+              );
+              const rowClass = cn(row.href !== undefined && styles.linkRow);
+              if (row.expanded === undefined) {
+                return (
+                  <TableRow
+                    key={row.id}
+                    className={rowClass}
+                    onClick={openRow(row)}
                   >
-                    {row.href !== undefined && column.key === primary ? (
-                      <Link href={row.href}>{row.cells[column.key]}</Link>
-                    ) : (
-                      row.cells[column.key]
-                    )}
-                  </TableCell>
-                ))}
-                {hasActions && (
-                  <TableCell className={styles.actions}>
-                    {row.actions}
-                  </TableCell>
-                )}
-              </TableRow>
-            ))}
+                    {/* Sem detalhe, a célula do chevron vazia mantém as colunas alinhadas. */}
+                    {expandable && <TableCell />}
+                    {cells}
+                  </TableRow>
+                );
+              }
+              const isOpen = open.has(row.id);
+              const toggleLabel = t(isOpen ? "hideDetails" : "showDetails");
+              const detailId = `${detailPrefix}-${row.id}`;
+              return (
+                <Fragment key={row.id}>
+                  <TableExpandRow
+                    className={rowClass}
+                    aria-label={toggleLabel}
+                    expandIconDescription={toggleLabel}
+                    aria-controls={detailId}
+                    isExpanded={isOpen}
+                    onExpand={() => toggle(row.id)}
+                  >
+                    {cells}
+                  </TableExpandRow>
+                  {isOpen && (
+                    <TableExpandedRow id={detailId} colSpan={span}>
+                      {row.expanded}
+                    </TableExpandedRow>
+                  )}
+                </Fragment>
+              );
+            })}
           </TableBody>
         </Table>
       )}
@@ -251,7 +322,8 @@ export function DataTable({
               onChange={(next) => paging.onPageChange(next.page)}
             />
           )
-        : filtered.length > PAGE_SIZES[0] && (
+        : paginated &&
+          filtered.length > PAGE_SIZES[0] && (
             <Pagination
               page={current}
               pageSize={pageSize}

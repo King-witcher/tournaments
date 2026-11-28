@@ -1,0 +1,272 @@
+{
+  "title": "Audit log",
+  "activityTitle": "Activity",
+  "label": "Audit log",
+  "activityLabel": "Account activity",
+  "loading": "Loading the log…",
+  "retention": "The last 12 months",
+  "columns": {
+    "when": "When",
+    "actor": "Who",
+    "action": "Action",
+    "target": "Target",
+    "tournament": "Tournament",
+    "tenant": "Community",
+    "device": "Device",
+    "ip": "IP"
+  },
+  "system": "System",
+  "unknownActor": "Unknown",
+  "deletedAccount": "Deleted account",
+  "match": "Match {code}",
+  "loadMore": "Load more",
+  "deviceAndIp": "{device} · {ip}",
+  "empty": "Nothing logged yet.",
+  "emptyFiltered": "Nothing logged with these filters.",
+  "filters": {
+    "person": "Person",
+    "anyone": "Anyone",
+    "action": "Action",
+    "allActions": "All actions",
+    "tournament": "Tournament",
+    "anyTournament": "Any tournament",
+    "tenant": "Community",
+    "tenantPlaceholder": "Community address",
+    "from": "From",
+    "to": "To",
+    "clear": "Clear filters",
+    "personTag": "Person: {name}",
+    "tenantTag": "Community: {name}",
+    "tournamentTag": "Tournament: {name}",
+    "unknown": "#{id}"
+  },
+  "domains": {
+    "account": {
+      "label": "Account",
+      "all": "All account actions"
+    },
+    "tenant": {
+      "label": "Community",
+      "all": "All community actions"
+    },
+    "member": {
+      "label": "Members",
+      "all": "All member actions"
+    },
+    "invite": {
+      "label": "Invites",
+      "all": "All invite actions"
+    },
+    "discord": {
+      "label": "Discord",
+      "all": "All Discord actions"
+    },
+    "rating": {
+      "label": "Rating",
+      "all": "All rating actions"
+    },
+    "tournament": {
+      "label": "Tournament",
+      "all": "All tournament actions"
+    },
+    "stage": {
+      "label": "Stages",
+      "all": "All stage actions"
+    },
+    "team": {
+      "label": "Teams",
+      "all": "All team actions"
+    },
+    "participant": {
+      "label": "Registrations",
+      "all": "All registration actions"
+    },
+    "match": {
+      "label": "Matches",
+      "all": "All match actions"
+    },
+    "feedback": {
+      "label": "Feedback",
+      "all": "All feedback actions"
+    },
+    "scanner": {
+      "label": "Scanners",
+      "all": "All scanner actions"
+    }
+  },
+  "actions": {
+    "account": {
+      "signed_in": "{method, select, password {Signed in with password} email_link {Signed in with the email link} email_code {Signed in with the email code} email_grant {Signed in with the admin link} discord {Signed in with Discord} google {Signed in with Google} other {Signed in}}",
+      "sign_in_failed": "Sign-in attempt with wrong password",
+      "session_revoked": "{all, select, true {Other sessions ended} other {Session ended}}",
+      "created": "{method, select, password {Account created with password} discord {Account created with Discord} google {Account created with Google} other {Account created}}",
+      "password_set": "{method, select, email_link {Password created on email sign-in} email_code {Password created on email sign-in} email_grant {Password created with the admin link} other {Password created}}",
+      "password_changed": "{method, select, email_link {Password changed on email sign-in} email_code {Password changed on email sign-in} email_grant {Password changed with the admin link} other {Password changed}}",
+      "password_removed": "Password removed",
+      "email_changed": "{state, select, set {Email added} removed {Email removed} other {Email changed}}{method, select, email_grant { by the admins} other {}}",
+      "identity_linked": "{provider, select, discord {Discord linked} google {Google linked} other {Login linked}}",
+      "identity_unlinked": "{provider, select, discord {Discord unlinked} google {Google unlinked} other {Login unlinked}}",
+      "profile_changed": "Profile changed",
+      "deletion_scheduled": "Account deletion scheduled",
+      "deletion_cancelled": "Account deletion canceled",
+      "deleted": "Account deleted"
+    },
+    "tenant": {
+      "created": "Community created",
+      "settings_changed": "Community settings changed",
+      "ownership_transferred": "Ownership transferred",
+      "deletion_scheduled": "Community deletion scheduled",
+      "deletion_cancelled": "Community deletion canceled",
+      "deleted": "Community deleted"
+    },
+    "member": {
+      "joined": "Joined the community",
+      "left": "Left the community",
+      "removed": "Member removed",
+      "role_changed": "Role changed",
+      "nickname_changed": "Nickname changed"
+    },
+    "invite": {
+      "rotated": "{scope, select, tournament {Registration link changed} other {Invite link changed}}"
+    },
+    "discord": {
+      "webhook_changed": "{state, select, set {Discord webhook set} replaced {Discord webhook replaced} updated {Discord alerts changed} removed {Discord webhook removed} other {Discord webhook changed}}"
+    },
+    "rating": {
+      "settings_changed": "Rating settings changed",
+      "adjusted": "Rating adjusted"
+    },
+    "tournament": {
+      "created": "Tournament created",
+      "settings_changed": "Tournament settings changed",
+      "translation_changed": "{removed, select, true {Translation removed} other {Translation changed}}{locale, select, none {} other { ({locale})}}",
+      "published": "Tournament published",
+      "unpublished": "Tournament moved back to draft",
+      "check_in_opened": "Check-in opened",
+      "check_in_closed": "Check-in closed",
+      "started": "Tournament started",
+      "start_undone": "Tournament start undone",
+      "deleted": "Tournament deleted"
+    },
+    "stage": {
+      "check_in_opened": "Stage check-in opened",
+      "started": "Stage started",
+      "start_undone": "Stage start undone",
+      "tie_decided": "Tie decided"
+    },
+    "team": {
+      "drawn": "{method, select, balanced {Teams drawn (balanced)} random {Teams drawn (random)} other {Teams drawn}}",
+      "formation_changed": "Team formation changed",
+      "roster_changed": "Team players changed",
+      "substituted": "Player substituted",
+      "seeding_changed": "{shuffled, select, true {Seeding shuffled} other {Seeding changed}}",
+      "withdrew": "Team withdrew"
+    },
+    "participant": {
+      "registered": "{via, select, invite {Registered through the link} other {Registered}}",
+      "unregistered": "Registration canceled",
+      "added": "Registered by the organizers",
+      "removed": "Removed from the tournament",
+      "checked_in": "Checked in by the organizers",
+      "check_in_undone": "Check-in undone by the organizers",
+      "withdrew": "Withdrew"
+    },
+    "match": {
+      "game_entered": "{confirmed, select, true {Game confirmed by the organizers} other {Game entered}}",
+      "game_corrected": "Game corrected",
+      "game_replayed": "Game voided to replay",
+      "result_set": "{kind, select, walkover {Walkover awarded} other {Match result set}}",
+      "veto_undone": "Veto undone",
+      "screenshot_removed": "Screenshot removed"
+    },
+    "feedback": {
+      "deleted": "Feedback deleted"
+    },
+    "scanner": {
+      "unbanned": "Ban lifted"
+    }
+  },
+  "fields": {
+    "name": "Name",
+    "slug": "Address",
+    "description": "Description",
+    "logo": "Logo",
+    "cover": "Cover",
+    "displayName": "Display name",
+    "avatar": "Photo",
+    "role": "Role",
+    "nickname": "Nickname",
+    "initial": "Starting rating",
+    "kMax": "Starting K-factor",
+    "kMin": "Minimum K-factor",
+    "kDecay": "K-factor drop, in games",
+    "startsAt": "Start",
+    "mode": "Mode",
+    "teamSize": "Team size",
+    "maxParticipants": "Slots",
+    "admission": "Registration",
+    "checkIn": "Check-in before the start",
+    "contestMinutes": "Dispute window",
+    "countsForRating": "Affects rating",
+    "screenshotsRequired": "Screenshot required",
+    "rules": "Organizer rules",
+    "stages": "Stages",
+    "championRules": "Champions",
+    "bansPerSeries": "Bans per match",
+    "mirror": "Opponents can use the same champion in the game",
+    "sameTeam": "Teammates can use the same champion in the game",
+    "noRepeat": "In other games",
+    "noRepeatWho": "Who doesn't repeat",
+    "teamRules": "Who acts for the team",
+    "teamVeto": "Veto maps",
+    "teamBan": "Ban champions",
+    "teamPick": "Pick champions",
+    "teamReport": "Submit result",
+    "veto": "Maps",
+    "championPhase": "Champion picks on the site",
+    "mapMode": "Map for each game",
+    "mapPool": "Map pool",
+    "vetoOrder": "Veto order",
+    "pickOrder": "Pick order",
+    "stepSeconds": "Time per step",
+    "teamPickSeconds": "Blind pick time",
+    "events": "Alerts the site posts",
+    "locale": "Message language",
+    "mentionPlayers": "Mention whoever linked Discord to the account with @",
+    "map": "Map",
+    "aFrags": "Side A frags",
+    "bFrags": "Side B frags",
+    "result": "Result",
+    "teams": "Teams",
+    "teamIds": "Seeding",
+    "captain": "Captain",
+    "other": "Other setting"
+  },
+  "values": {
+    "yes": "Yes",
+    "no": "No",
+    "empty": "—",
+    "duel": "Duel",
+    "tdm": "TDM",
+    "seconds": "{seconds} s",
+    "walkover": "Walkover",
+    "score": "{a}–{b}"
+  },
+  "change": "{field}: <from></from> → <to></to>",
+  "changed": "{field}: changed",
+  "details": {
+    "delta": "Points: {value}",
+    "reason": "Reason: {value}",
+    "game": "Game: {value}",
+    "stage": "Stage: {value}",
+    "ip": "IP: {value}",
+    "device": "Device: {value}",
+    "deletesAt": "Deletion scheduled for <date></date>",
+    "contested": "Dispute resolved",
+    "result": "Result: {map}, {a}–{b}",
+    "comment": "Note: {value}",
+    "teams": "Teams: {value}"
+  },
+  "stage": "Stage {number}",
+  "unnamedTeam": "Unnamed team"
+}

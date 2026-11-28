@@ -1,0 +1,126 @@
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+
+import { memberPath } from "@/features/members/lib/paths";
+import { Link } from "@/shared/ui/link";
+import { type AuditQuery, auditHref } from "../lib/audit-query";
+import type { AuditSource } from "../lib/fetch-page";
+import { type AuditEvent, detailsOf, useAuditText } from "./use-audit-text";
+
+type Person = { user_id: number; name: string };
+
+/**
+ * As células de quem agiu, do alvo, do torneio e da comunidade de um evento.
+ * Na comunidade, a pessoa leva à página dela e o torneio e a série, às
+ * deles, enquanto existem (o que saiu fica no nome do momento). Na
+ * administração, cujas páginas da comunidade o superadmin de fora não abre,
+ * cada um filtra o registro por ele. Conta excluída: "Conta excluída", sem
+ * link.
+ */
+export function useAuditCells(
+  source: AuditSource,
+  base: string,
+  query: AuditQuery,
+) {
+  const t = useTranslations("Audit");
+  const text = useAuditText();
+  const filter = (change: AuditQuery) =>
+    auditHref(base, { ...query, ...change });
+
+  function person({ user_id, name }: Person): ReactNode {
+    if (name === "") return t("deletedAccount");
+    if (source.scope === "tenant") {
+      return <Link href={memberPath(source.tenant, user_id)}>{name}</Link>;
+    }
+    if (source.scope === "admin") {
+      return <Link href={filter({ person: user_id })}>{name}</Link>;
+    }
+    return name;
+  }
+
+  function actor(event: AuditEvent): ReactNode {
+    if (event.origin === "system") return t("system");
+    return event.actor ? person(event.actor) : t("unknownActor");
+  }
+
+  function tournament(event: AuditEvent): ReactNode {
+    const scope = event.tournament;
+    if (!scope) return null;
+    if (source.scope === "tenant" && scope.slug) {
+      return (
+        <Link href={`/${source.tenant}/${scope.slug}`}>{scope.label}</Link>
+      );
+    }
+    if (source.scope === "admin" && scope.id != null) {
+      return (
+        <Link href={filter({ tournamentId: scope.id })}>{scope.label}</Link>
+      );
+    }
+    return scope.label;
+  }
+
+  function tenant(event: AuditEvent): ReactNode {
+    const scope = event.tenant;
+    if (!scope) return null;
+    if (source.scope === "admin" && scope.id != null) {
+      return (
+        <Link href={filter({ tenant: undefined, tenantId: scope.id })}>
+          {scope.label}
+        </Link>
+      );
+    }
+    return scope.label;
+  }
+
+  /**
+   * O alvo; o torneio que é o próprio alvo fica nesta coluna, não na dele.
+   * Sem alvo, a fase de `details.stage` (os eventos da fase); o time sem
+   * nome (`#id`), "Time sem nome".
+   */
+  function target(event: AuditEvent): ReactNode {
+    const target = event.target;
+    if (!target) {
+      const stage = detailsOf(event).stage;
+      return typeof stage === "number" ? t("stage", { number: stage }) : null;
+    }
+    switch (target.type) {
+      case "user":
+        return target.id != null
+          ? person({ user_id: target.id, name: target.name ?? "" })
+          : t("deletedAccount");
+      case "tournament":
+        return tournament(event) ?? target.label;
+      case "tenant":
+        return tenant(event) ?? target.label;
+      case "match": {
+        const key = String(detailsOf(event).match_key ?? target.label ?? "");
+        if (key === "") return null;
+        const label = text.match(key);
+        const slug = event.tournament?.slug;
+        return source.scope === "tenant" && slug ? (
+          <Link href={`/${source.tenant}/${slug}/matches/${key}`}>{label}</Link>
+        ) : (
+          label
+        );
+      }
+      case "team":
+        return !target.label || /^#d+$/.test(target.label)
+          ? t("unnamedTeam")
+          : target.label;
+      default:
+        return target.label;
+    }
+  }
+
+  /** O torneio na coluna dele, quando o alvo não é ele mesmo. */
+  function tournamentColumn(event: AuditEvent): ReactNode {
+    return event.target?.type === "tournament" ? null : tournament(event);
+  }
+
+  /** A comunidade na coluna dela, quando o alvo não é ela mesma. */
+  function tenantColumn(event: AuditEvent): ReactNode {
+    return event.target?.type === "tenant" ? null : tenant(event);
+  }
+
+  return { actor, target, tournament: tournamentColumn, tenant: tenantColumn };
+}

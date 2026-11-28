@@ -18,6 +18,7 @@ const pt = {
   Admin: () => import("../../messages/pt/Admin.json"),
   Admission: () => import("../../messages/pt/Admission.json"),
   ApiErrors: () => import("../../messages/pt/ApiErrors.json"),
+  Audit: () => import("../../messages/pt/Audit.json"),
   Auth: () => import("../../messages/pt/Auth.json"),
   Bracket: () => import("../../messages/pt/Bracket.json"),
   Common: () => import("../../messages/pt/Common.json"),
@@ -74,6 +75,7 @@ const es: Loaders = {
   Admin: () => import("../../messages/es/Admin.json"),
   Admission: () => import("../../messages/es/Admission.json"),
   ApiErrors: () => import("../../messages/es/ApiErrors.json"),
+  Audit: () => import("../../messages/es/Audit.json"),
   Auth: () => import("../../messages/es/Auth.json"),
   Bracket: () => import("../../messages/es/Bracket.json"),
   Common: () => import("../../messages/es/Common.json"),
@@ -121,6 +123,7 @@ const en: Loaders = {
   Admin: () => import("../../messages/en/Admin.json"),
   Admission: () => import("../../messages/en/Admission.json"),
   ApiErrors: () => import("../../messages/en/ApiErrors.json"),
+  Audit: () => import("../../messages/en/Audit.json"),
   Auth: () => import("../../messages/en/Auth.json"),
   Bracket: () => import("../../messages/en/Bracket.json"),
   Common: () => import("../../messages/en/Common.json"),
@@ -195,7 +198,6 @@ export const SERVER_ONLY_MESSAGES = [
   "Organizing",
   // O artigo do rating: longo e só de Server Components.
   "RatingGuide",
-  "Roles",
   // As regras por extenso (Regras e Visão geral): o maior bloco que o
   // cliente não lê.
   "Tournament.autoRules",

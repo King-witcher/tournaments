@@ -7,13 +7,14 @@ import { AdminSideNavSwitch } from "./admin-side-nav-switch";
 
 /**
  * O menu lateral da administração, como o da conta: no topo "Administração"
- * e o nome do site; Feedback, Comunidades, Contas e Scanners. Vai dentro do
+ * e o nome do site; Feedback, Comunidades, Contas, Scanners e Auditoria. Vai dentro do
  * `AdminGate`.
  */
 export async function AdminSideNav() {
-  const [t, tNav] = await Promise.all([
+  const [t, tNav, tAudit] = await Promise.all([
     getTranslations("Admin"),
     getTranslations("Nav"),
+    getTranslations("Audit"),
   ]);
   return (
     <AdminSideNavSwitch>
@@ -33,6 +34,7 @@ export async function AdminSideNav() {
         <AppSideNavLink href="/admin/scanners">
           {t("sections.scanners")}
         </AppSideNavLink>
+        <AppSideNavLink href="/admin/audit">{tAudit("title")}</AppSideNavLink>
       </AppSideNav>
     </AdminSideNavSwitch>
   );

@@ -1,0 +1,22 @@
+@use "@carbon/react/scss/breakpoint";
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+// "Carregar mais" logo embaixo da tabela, alinhado ao começo dela.
+.table {
+  display: grid;
+  gap: spacing.$spacing-03;
+}
+
+// Na conta, o aparelho e o IP embaixo da ação até o md, onde as colunas
+// deles somem: é o que diz se a entrada foi de outra pessoa.
+.phoneOnly {
+  display: block;
+  color: theme.$text-secondary;
+  @include type.type-style("helper-text-01");
+
+  @include breakpoint.breakpoint(md) {
+    display: none;
+  }
+}

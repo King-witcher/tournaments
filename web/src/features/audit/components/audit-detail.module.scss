@@ -1,0 +1,11 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/type";
+
+// Uma mudança por linha; o texto longo (motivo, nome) quebra em vez de
+// alargar a tabela.
+.lines {
+  display: grid;
+  gap: spacing.$spacing-03;
+  overflow-wrap: anywhere;
+  @include type.type-style("body-01");
+}

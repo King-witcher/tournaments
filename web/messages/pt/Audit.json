@@ -1,0 +1,272 @@
+{
+  "title": "Auditoria",
+  "activityTitle": "Atividade",
+  "label": "Registro de auditoria",
+  "activityLabel": "Atividade da conta",
+  "loading": "Carregando o registro…",
+  "retention": "Os últimos 12 meses",
+  "columns": {
+    "when": "Quando",
+    "actor": "Quem",
+    "action": "Ação",
+    "target": "Alvo",
+    "tournament": "Torneio",
+    "tenant": "Comunidade",
+    "device": "Aparelho",
+    "ip": "IP"
+  },
+  "system": "Sistema",
+  "unknownActor": "Desconhecido",
+  "deletedAccount": "Conta excluída",
+  "match": "Série {code}",
+  "loadMore": "Carregar mais",
+  "deviceAndIp": "{device} · {ip}",
+  "empty": "Nada registrado ainda.",
+  "emptyFiltered": "Nada registrado com estes filtros.",
+  "filters": {
+    "person": "Pessoa",
+    "anyone": "Qualquer pessoa",
+    "action": "Ação",
+    "allActions": "Todas as ações",
+    "tournament": "Torneio",
+    "anyTournament": "Qualquer torneio",
+    "tenant": "Comunidade",
+    "tenantPlaceholder": "Endereço da comunidade",
+    "from": "De",
+    "to": "Até",
+    "clear": "Limpar filtros",
+    "personTag": "Pessoa: {name}",
+    "tenantTag": "Comunidade: {name}",
+    "tournamentTag": "Torneio: {name}",
+    "unknown": "nº {id}"
+  },
+  "domains": {
+    "account": {
+      "label": "Conta",
+      "all": "Todas da conta"
+    },
+    "tenant": {
+      "label": "Comunidade",
+      "all": "Todas da comunidade"
+    },
+    "member": {
+      "label": "Membros",
+      "all": "Todas de membros"
+    },
+    "invite": {
+      "label": "Convites",
+      "all": "Todas de convites"
+    },
+    "discord": {
+      "label": "Discord",
+      "all": "Todas do Discord"
+    },
+    "rating": {
+      "label": "Rating",
+      "all": "Todas do rating"
+    },
+    "tournament": {
+      "label": "Torneio",
+      "all": "Todas do torneio"
+    },
+    "stage": {
+      "label": "Fases",
+      "all": "Todas de fases"
+    },
+    "team": {
+      "label": "Times",
+      "all": "Todas de times"
+    },
+    "participant": {
+      "label": "Inscrições",
+      "all": "Todas de inscrições"
+    },
+    "match": {
+      "label": "Séries",
+      "all": "Todas de séries"
+    },
+    "feedback": {
+      "label": "Feedback",
+      "all": "Todas de feedback"
+    },
+    "scanner": {
+      "label": "Scanners",
+      "all": "Todas de scanners"
+    }
+  },
+  "actions": {
+    "account": {
+      "signed_in": "{method, select, password {Entrada com senha} email_link {Entrada pelo link do email} email_code {Entrada com código do email} email_grant {Entrada pelo link da administração} discord {Entrada pelo Discord} google {Entrada pelo Google} other {Entrada na conta}}",
+      "sign_in_failed": "Tentativa de entrar com senha errada",
+      "session_revoked": "{all, select, true {Outras sessões encerradas} other {Sessão encerrada}}",
+      "created": "{method, select, password {Conta criada com senha} discord {Conta criada pelo Discord} google {Conta criada pelo Google} other {Conta criada}}",
+      "password_set": "{method, select, email_link {Senha criada ao entrar por email} email_code {Senha criada ao entrar por email} email_grant {Senha criada ao entrar pelo link da administração} other {Senha criada}}",
+      "password_changed": "{method, select, email_link {Senha trocada ao entrar por email} email_code {Senha trocada ao entrar por email} email_grant {Senha trocada ao entrar pelo link da administração} other {Senha trocada}}",
+      "password_removed": "Senha removida",
+      "email_changed": "{state, select, set {Email adicionado} removed {Email removido} other {Email trocado}}{method, select, email_grant { pela administração} other {}}",
+      "identity_linked": "{provider, select, discord {Discord vinculado} google {Google vinculado} other {Login vinculado}}",
+      "identity_unlinked": "{provider, select, discord {Discord desvinculado} google {Google desvinculado} other {Login desvinculado}}",
+      "profile_changed": "Perfil alterado",
+      "deletion_scheduled": "Exclusão da conta agendada",
+      "deletion_cancelled": "Exclusão da conta cancelada",
+      "deleted": "Conta excluída"
+    },
+    "tenant": {
+      "created": "Comunidade criada",
+      "settings_changed": "Configurações da comunidade alteradas",
+      "ownership_transferred": "Posse transferida",
+      "deletion_scheduled": "Exclusão da comunidade agendada",
+      "deletion_cancelled": "Exclusão da comunidade cancelada",
+      "deleted": "Comunidade excluída"
+    },
+    "member": {
+      "joined": "Entrada na comunidade",
+      "left": "Saída da comunidade",
+      "removed": "Membro removido",
+      "role_changed": "Papel trocado",
+      "nickname_changed": "Apelido trocado"
+    },
+    "invite": {
+      "rotated": "{scope, select, tournament {Link de inscrição trocado} other {Link de convite trocado}}"
+    },
+    "discord": {
+      "webhook_changed": "{state, select, set {Webhook do Discord definido} replaced {Webhook do Discord trocado} updated {Avisos do Discord alterados} removed {Webhook do Discord removido} other {Webhook do Discord alterado}}"
+    },
+    "rating": {
+      "settings_changed": "Configurações do rating alteradas",
+      "adjusted": "Rating ajustado"
+    },
+    "tournament": {
+      "created": "Torneio criado",
+      "settings_changed": "Configurações do torneio alteradas",
+      "translation_changed": "{removed, select, true {Tradução removida} other {Tradução alterada}}{locale, select, none {} other { ({locale})}}",
+      "published": "Torneio publicado",
+      "unpublished": "Torneio voltou para rascunho",
+      "check_in_opened": "Check-in aberto",
+      "check_in_closed": "Check-in fechado",
+      "started": "Torneio iniciado",
+      "start_undone": "Início do torneio desfeito",
+      "deleted": "Torneio excluído"
+    },
+    "stage": {
+      "check_in_opened": "Check-in da fase aberto",
+      "started": "Fase iniciada",
+      "start_undone": "Início da fase desfeito",
+      "tie_decided": "Empate decidido"
+    },
+    "team": {
+      "drawn": "{method, select, balanced {Times sorteados (balanceado)} random {Times sorteados (aleatório)} other {Times sorteados}}",
+      "formation_changed": "Formação dos times alterada",
+      "roster_changed": "Jogadores do time alterados",
+      "substituted": "Jogador substituído",
+      "seeding_changed": "{shuffled, select, true {Ordem da chave sorteada} other {Ordem da chave alterada}}",
+      "withdrew": "Time desistiu"
+    },
+    "participant": {
+      "registered": "{via, select, invite {Inscrição feita pelo link} other {Inscrição feita}}",
+      "unregistered": "Inscrição cancelada",
+      "added": "Inscrito pela organização",
+      "removed": "Tirado do torneio",
+      "checked_in": "Check-in feito pela organização",
+      "check_in_undone": "Check-in desfeito pela organização",
+      "withdrew": "Desistência"
+    },
+    "match": {
+      "game_entered": "{confirmed, select, true {Partida confirmada pela organização} other {Partida lançada}}",
+      "game_corrected": "Partida corrigida",
+      "game_replayed": "Partida anulada para jogar de novo",
+      "result_set": "{kind, select, walkover {W.O. dado} other {Resultado da série definido}}",
+      "veto_undone": "Veto desfeito",
+      "screenshot_removed": "Captura de tela removida"
+    },
+    "feedback": {
+      "deleted": "Feedback excluído"
+    },
+    "scanner": {
+      "unbanned": "Banimento tirado"
+    }
+  },
+  "fields": {
+    "name": "Nome",
+    "slug": "Endereço",
+    "description": "Descrição",
+    "logo": "Logo",
+    "cover": "Capa",
+    "displayName": "Nome exibido",
+    "avatar": "Foto",
+    "role": "Papel",
+    "nickname": "Apelido",
+    "initial": "Rating inicial",
+    "kMax": "Fator K inicial",
+    "kMin": "Fator K mínimo",
+    "kDecay": "Queda do K, em partidas",
+    "startsAt": "Início",
+    "mode": "Modalidade",
+    "teamSize": "Tamanho do time",
+    "maxParticipants": "Vagas",
+    "admission": "Inscrição",
+    "checkIn": "Check-in antes do início",
+    "contestMinutes": "Janela de contestação",
+    "countsForRating": "Modifica rating",
+    "screenshotsRequired": "Captura de tela obrigatória",
+    "rules": "Regras da organização",
+    "stages": "Fases",
+    "championRules": "Campeões",
+    "bansPerSeries": "Bans por série",
+    "mirror": "Adversários podem usar o mesmo campeão na partida",
+    "sameTeam": "Colegas de time podem usar o mesmo campeão na partida",
+    "noRepeat": "Em outras partidas",
+    "noRepeatWho": "Quem não repete",
+    "teamRules": "Quem age pelo time",
+    "teamVeto": "Vetar mapas",
+    "teamBan": "Banir campeões",
+    "teamPick": "Escolher campeões",
+    "teamReport": "Enviar resultado",
+    "veto": "Mapas",
+    "championPhase": "Escolha de campeões no site",
+    "mapMode": "Mapa de cada partida",
+    "mapPool": "Pool de mapas",
+    "vetoOrder": "Ordem do veto",
+    "pickOrder": "Ordem das escolhas",
+    "stepSeconds": "Tempo de cada passo",
+    "teamPickSeconds": "Tempo da escolha às cegas",
+    "events": "Avisos que o site posta",
+    "locale": "Idioma das mensagens",
+    "mentionPlayers": "Mencionar com @ quem vinculou o Discord à conta",
+    "map": "Mapa",
+    "aFrags": "Frags do lado A",
+    "bFrags": "Frags do lado B",
+    "result": "Resultado",
+    "teams": "Times",
+    "teamIds": "Ordem da chave",
+    "captain": "Capitão",
+    "other": "Outra configuração"
+  },
+  "values": {
+    "yes": "Sim",
+    "no": "Não",
+    "empty": "—",
+    "duel": "Duelo",
+    "tdm": "TDM",
+    "seconds": "{seconds} s",
+    "walkover": "W.O.",
+    "score": "{a}–{b}"
+  },
+  "change": "{field}: <from></from> → <to></to>",
+  "changed": "{field}: alterado",
+  "details": {
+    "delta": "Pontos: {value}",
+    "reason": "Motivo: {value}",
+    "game": "Partida: {value}",
+    "stage": "Fase: {value}",
+    "ip": "IP: {value}",
+    "device": "Aparelho: {value}",
+    "deletesAt": "Exclusão marcada para <date></date>",
+    "contested": "Contestação resolvida",
+    "result": "Resultado: {map}, {a}–{b}",
+    "comment": "Nota: {value}",
+    "teams": "Times: {value}"
+  },
+  "stage": "Fase {number}",
+  "unnamedTeam": "Time sem nome"
+}

@@ -11,17 +11,18 @@ import { TenantSettingsMenu } from "./tenant-settings-menu";
 /**
  * O menu lateral da comunidade: no topo, "Comunidade", o logo, o nome e o
  * papel de quem vê; as seções (Torneios, Ranking, Membros, Seu perfil e, para
- * a organização, Configurações, com o segundo nível para o owner; o
+ * a organização, Auditoria e Configurações, com o segundo nível para o owner; o
  * organizer, com a exclusão agendada, não tem o que configurar). Dentro de um
  * torneio, o menu é o dele (`TournamentsSideNav`). Sem sessão ou sem acesso,
  * nada (a página diz o porquê). Fica em `<Suspense>`.
  */
 export async function TenantSideNav({ slug }: { slug: string }) {
-  const [loaded, me, t, tRoles] = await Promise.all([
+  const [loaded, me, t, tRoles, tAudit] = await Promise.all([
     getTenant(slug),
     getCurrentUser(),
     getTranslations("Tenant"),
     getTranslations("Roles"),
+    getTranslations("Audit"),
   ]);
   if (loaded.kind !== "ok") return null;
   const { tenant } = loaded;
@@ -57,6 +58,12 @@ export async function TenantSideNav({ slug }: { slug: string }) {
       </AppSideNavLink>
       {profile && (
         <AppSideNavLink href={profile}>{t("tabs.profile")}</AppSideNavLink>
+      )}
+      {/* A auditoria também com a exclusão agendada: é leitura. */}
+      {tenant.role !== "player" && (
+        <AppSideNavLink href={`/${slug}/audit`}>
+          {tAudit("title")}
+        </AppSideNavLink>
       )}
       {tenant.role === "owner" && <TenantSettingsMenu slug={slug} />}
       {tenant.role === "organizer" && !tenant.deletion_scheduled_for && (

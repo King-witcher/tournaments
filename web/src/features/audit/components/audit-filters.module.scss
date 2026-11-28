@@ -1,0 +1,16 @@
+@use "@carbon/react/scss/spacing";
+
+// Os campos em cima, o período embaixo e, por último, as etiquetas dos
+// filtros e "Limpar filtros", na mesma linha.
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-05;
+}
+
+.applied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: spacing.$spacing-03;
+}
