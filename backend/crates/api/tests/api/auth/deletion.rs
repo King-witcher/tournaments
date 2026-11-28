@@ -300,6 +300,51 @@ async fn the_due_deletion_anonymizes_and_keeps_the_history() {
         (row.identities, row.passwords, row.push, row.notifications),
         (0, 0, 0, 0)
     );
+    // Quem a conta era fica no registro selado, por um ano: o email, o
+    // Discord, a senha, a foto e os apelidos nas duas comunidades.
+    let sealed = sqlx::query!(
+        r#"select email, display_name, avatar_key, identities, had_password, nicknames,
+                  keep_until = deleted_at + interval '1 year' as "a_year!"
+           from deleted_accounts where user_id = $1"#,
+        rapha.id
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(
+        (
+            sealed.email.as_deref(),
+            sealed.display_name.as_str(),
+            sealed.avatar_key.as_deref(),
+            sealed.had_password
+        ),
+        (Some(email_of("Rapha").as_str()), "Rapha", Some(photo), true)
+    );
+    let identity = &sealed.identities[0];
+    assert_eq!(
+        (&identity["provider"], &identity["provider_user_id"]),
+        (&json!("discord"), &json!(format!("discord-{}", rapha.id)))
+    );
+    let mut where_ = sealed.nicknames.as_array().unwrap().clone();
+    where_.sort_by_key(|n| n["tenant_slug"].as_str().unwrap().to_owned());
+    let nicknames: Vec<_> = where_
+        .iter()
+        .map(|n| {
+            (
+                n["tenant_slug"].clone(),
+                n["nickname"].clone(),
+                n["left_at"].is_null(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        nicknames,
+        [
+            (json!("outra"), json!("Rapha"), false),
+            (json!("quake-br"), json!("Rapha"), true),
+        ]
+    );
+    assert!(sealed.a_year);
     // A foto e o upload pendente saem do bucket na rotina das imagens.
     let queued: Vec<String> = sqlx::query_scalar(
         r#"select object_key from image_deletions order by object_key collate "C""#,

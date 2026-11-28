@@ -1,0 +1,95 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select email, display_name, avatar_key, identities, had_password, nicknames,\n                  keep_until = deleted_at + interval '1 year' as \"a_year!\"\n           from deleted_accounts where user_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "deleted_accounts",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "deleted_accounts",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "avatar_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "deleted_accounts",
+            "name": "avatar_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "identities",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "deleted_accounts",
+            "name": "identities"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "had_password",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "deleted_accounts",
+            "name": "had_password"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "nicknames",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "deleted_accounts",
+            "name": "nicknames"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "a_year!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "c95a3e07e0376084916de052f58c130aec5d4b472f66c57e514075bedd9163fc"
+}

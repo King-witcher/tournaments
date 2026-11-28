@@ -1,12 +1,12 @@
 //! A conta e o que não é de uma comunidade: logins, registro de auditoria,
-//! feedback, notificações, push e salas de veto.
+//! feedback, uploads, notificações, push e salas de veto.
 
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 
 use crate::data_export::types::{
     ExportAccountEvent, ExportAction, ExportNotification, ExportProvider, ExportPushSubscription,
-    ExportVetoRoom,
+    ExportUpload, ExportVetoRoom,
 };
 
 /// A linha de `users`, com o nome da foto no bucket (vira URL depois).
@@ -113,6 +113,22 @@ pub async fn feedback(conn: &mut PgConnection, user: i64) -> Result<Vec<Feedback
            from feedback f
            where f.author_id = $1
            order by f.created_at, f.id"#,
+        user
+    )
+    .fetch_all(conn)
+    .await
+}
+
+/// Quem enviou cada arquivo, de onde (`upload_records`, o rastro que fica
+/// depois da exclusão): os dela.
+pub async fn uploads(conn: &mut PgConnection, user: i64) -> Result<Vec<ExportUpload>, sqlx::Error> {
+    sqlx::query_as!(
+        ExportUpload,
+        r#"select kind, object_key as file, size, content_type, tenant_slug as community,
+                  tournament_slug as tournament, host(ip) as "ip?", user_agent as browser,
+                  created_at as at, released_at
+           from upload_records where user_id = $1
+           order by created_at, id"#,
         user
     )
     .fetch_all(conn)

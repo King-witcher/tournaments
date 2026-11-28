@@ -35,8 +35,8 @@ pub async fn record_if(conn: &mut PgConnection, entry: Option<Entry>) -> Result<
 /// conta, com o nome exibido de antes, e a troca de apelido, em qualquer
 /// comunidade) ficam só com os nomes dos campos que mudaram (`{}`), sem os
 /// valores. A troca de papel e os outros eventos de comunidade sobre a pessoa
-/// não guardam nome e ficam como estão. O IP e o navegador saem pelo trigger
-/// `users_deleted_audit`.
+/// não guardam nome e ficam como estão. O IP e o navegador ficam: são o
+/// rastro (quem a conta era vai para `trace::seal_account`).
 pub async fn forget_account_values(
     conn: &mut PgConnection,
     user_id: i64,
@@ -112,11 +112,18 @@ fn row(entry: Entry) -> Value {
 pub struct Sweep {
     /// Eventos com mais de um ano que saíram.
     pub deleted: i64,
+    /// Registros selados de conta excluída vencidos que saíram.
+    pub accounts: i64,
+    /// Registros de upload que saíram (um ano depois de o arquivo sair).
+    pub uploads: i64,
 }
 
-/// A retenção, uma vez por dia: apaga os eventos com mais de um ano. `None`
-/// se a última passada foi há menos de um dia. Uma query só (a marca da
-/// passada e a exclusão), como custa cada passada do agendador.
+/// A retenção, uma vez por dia: apaga os eventos com mais de um ano, os
+/// registros selados de conta excluída vencidos e os de upload de arquivos
+/// que saíram há mais de um ano, menos os de quem tem uma retenção legal
+/// vigente (`legal_holds`: quem agiu ou a pessoa alvo, no evento). `None` se
+/// a última passada foi há menos de um dia. Uma query só (a marca da passada
+/// e as exclusões), como custa cada passada do agendador.
 pub async fn sweep_due(db: &PgPool, now: DateTime<Utc>) -> Result<Option<Sweep>, sqlx::Error> {
     let row = sqlx::query!(
         r#"with due as (
@@ -124,17 +131,37 @@ pub async fn sweep_due(db: &PgPool, now: DateTime<Utc>) -> Result<Option<Sweep>,
                on conflict (singleton) do update set swept_at = excluded.swept_at
                    where audit_sweeps.swept_at <= $1 - interval '1 day'
                returning 1),
+           held as (
+               select distinct user_id from legal_holds where held_until > $1),
            gone as (
-               delete from audit_events
-               where created_at < $1 - interval '1 year' and exists (select 1 from due)
+               delete from audit_events e
+               where e.created_at < $1 - interval '1 year' and exists (select 1 from due)
+                 and not exists (
+                     select 1 from held h
+                     where h.user_id = e.actor_id
+                        or (e.target_type = 'user' and h.user_id = e.target_id))
+               returning 1),
+           accounts as (
+               delete from deleted_accounts d
+               where d.keep_until <= $1 and exists (select 1 from due)
+                 and not exists (select 1 from held h where h.user_id = d.user_id)
+               returning 1),
+           uploads as (
+               delete from upload_records r
+               where r.released_at < $1 - interval '1 year' and exists (select 1 from due)
+                 and not exists (select 1 from held h where h.user_id = r.user_id)
                returning 1)
            select exists (select 1 from due) as "due!",
-                  (select count(*) from gone) as "deleted!""#,
+                  (select count(*) from gone) as "deleted!",
+                  (select count(*) from accounts) as "accounts!",
+                  (select count(*) from uploads) as "uploads!""#,
         now
     )
     .fetch_one(db)
     .await?;
     Ok(row.due.then_some(Sweep {
         deleted: row.deleted,
+        accounts: row.accounts,
+        uploads: row.uploads,
     }))
 }

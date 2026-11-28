@@ -5,7 +5,9 @@
 //! screenshots: o navegador pede a URL assinada (`POST /feedback/uploads`, que
 //! grava a imagem pendente e conta o pedido na hora da pessoa), faz o PUT e
 //! manda o feedback com os ids, que a API confere por HEAD (`upload`) e anexa
-//! na mesma transação. O envio tem limite em memória por pessoa.
+//! na mesma transação, com quem as enviou e de onde no rastro
+//! (`audit::record_uploads`, que fica mesmo com a conta excluída). O envio tem
+//! limite em memória por pessoa.
 //!
 //! Os superadmins tratam o feedback em `/admin/feedback` (`admin`): lista,
 //! detalhe (com as URLs de leitura assinadas), estado, nota, assumir (só um

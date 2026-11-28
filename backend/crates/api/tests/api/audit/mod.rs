@@ -1,12 +1,14 @@
 //! Registro de auditoria, um arquivo por frente: a base (as três leituras,
 //! quem vê o quê, filtros, cursor, retenção, anonimizar), a conta, a
-//! comunidade e o torneio (o que cada ação grava). As regras do banco ficam
-//! em `schema::audit`.
+//! comunidade e o torneio (o que cada ação grava) e o rastro que sobrevive à
+//! exclusão de conta (`trace`). As regras do banco ficam em `schema::audit` e
+//! `schema::trace`.
 
 mod account;
 mod base;
 mod tenant;
 mod tournament;
+mod trace;
 
 use serde_json::Value;
 use sqlx::PgPool;

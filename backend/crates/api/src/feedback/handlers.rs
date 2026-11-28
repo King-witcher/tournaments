@@ -15,7 +15,7 @@ use super::{
 };
 use crate::{
     AppState,
-    auth::CurrentUser,
+    auth::{AccountAudit, CurrentUser},
     shared::{ApiError, ErrorBody, ImageType, JsonBody, Storage, text::clean_long_text},
 };
 
@@ -182,6 +182,7 @@ fn validate(body: &NewFeedback) -> Result<(String, Page), ApiError> {
 pub async fn send_feedback(
     State(state): State<AppState>,
     user: CurrentUser,
+    req: AccountAudit,
     headers: HeaderMap,
     JsonBody(body): JsonBody<NewFeedback>,
 ) -> Result<(StatusCode, Json<SentFeedback>), ApiError> {
@@ -190,9 +191,10 @@ pub async fn send_feedback(
         .then(|| storage(&state))
         .transpose()?;
     count_sent(&state, user.id)?;
-    if let Some(bucket) = bucket {
-        upload::verify(&state.db, bucket, user.id, &body.images).await?;
-    }
+    let images = match bucket {
+        Some(bucket) => upload::verify(&state.db, bucket, user.id, &body.images).await?,
+        None => Vec::new(),
+    };
     let agent = send::user_agent(&headers);
     let sending = send::Sending {
         author: user.id,
@@ -200,6 +202,8 @@ pub async fn send_feedback(
         page: &page,
         user_agent: &agent,
         body: &body,
+        images: &images,
+        from: req.client(),
     };
     let id = send::store(&state.db, &sending).await?;
     Ok((StatusCode::CREATED, Json(SentFeedback { id })))

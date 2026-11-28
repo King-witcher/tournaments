@@ -11,14 +11,15 @@ use axum::{Json, extract::State, http::StatusCode};
 use chrono::Utc;
 
 use super::{
-    db::{self, Scope},
+    db::Scope,
     handlers::{image, storage, tournament},
     object::Place,
     types::{ImageUpload, NewImageUpload, PublicImage, TournamentImagePath, TournamentUploadPath},
-    upload::{self, NOT_FOUND, Target},
+    upload::{self, Target},
 };
 use crate::{
     AppState,
+    auth::AccountAudit,
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{Organizer, TenantMember},
     tournaments::{self, StoredTournament},
@@ -105,17 +106,18 @@ pub async fn create_rules_image_upload(
 pub async fn attach_rules_image(
     State(state): State<AppState>,
     member: TenantMember<Organizer>,
+    req: AccountAudit,
     PathParams(path): PathParams<TournamentUploadPath>,
 ) -> Result<Json<PublicImage>, ApiError> {
     let storage = storage(&state)?;
     let t = tournament(&state, &member, &path.tournament).await?;
-    let pending = upload::verify(&state.db, storage, &rules(&member, &t), path.upload).await?;
+    let target = rules(&member, &t);
+    let pending = upload::verify(&state.db, storage, &target, path.upload).await?;
     let mut tx = state.db.begin().await?;
+    upload::trace(&mut tx, &req, &target, &pending).await?;
     // A imagem primeiro: o upload que sai já é dela e não vai para a fila.
     tournaments::register_rules_image(&mut tx, member.tenant, &pending.object_key).await?;
-    if !db::delete_upload(&mut tx, pending.id).await? {
-        return Err(NOT_FOUND);
-    }
+    upload::claim(&mut tx, &pending).await?;
     tx.commit().await?;
     image(&pending)
 }

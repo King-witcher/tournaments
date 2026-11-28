@@ -7,7 +7,7 @@
     "account": "Cuenta: nombre, email, idioma, foto y accesos. De la contraseña, solo la fecha en que se creó.",
     "security": "Sesiones abiertas y la actividad de la cuenta, con IP y navegador.",
     "play": "Comunidades, apodos, rating, inscripciones, series, partidas y elecciones del veto.",
-    "uploads": "Capturas de pantalla, solicitudes y comentarios que enviaste.",
+    "uploads": "Capturas de pantalla, solicitudes y comentarios que enviaste. De cada archivo, también cuándo y desde qué IP.",
     "notifications": "Notificaciones y los navegadores en que las activaste."
   },
   "images": "Las imágenes van como enlace. Los enlaces de las capturas de pantalla y de los adjuntos son privados y valen por al menos 1 hora. Después, descarga el archivo de nuevo.",

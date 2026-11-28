@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "with due as (\n               insert into audit_sweeps (singleton, swept_at) values (true, $1)\n               on conflict (singleton) do update set swept_at = excluded.swept_at\n                   where audit_sweeps.swept_at <= $1 - interval '1 day'\n               returning 1),\n           held as (\n               select distinct user_id from legal_holds where held_until > $1),\n           gone as (\n               delete from audit_events e\n               where e.created_at < $1 - interval '1 year' and exists (select 1 from due)\n                 and not exists (\n                     select 1 from held h\n                     where h.user_id = e.actor_id\n                        or (e.target_type = 'user' and h.user_id = e.target_id))\n               returning 1),\n           accounts as (\n               delete from deleted_accounts d\n               where d.keep_until <= $1 and exists (select 1 from due)\n                 and not exists (select 1 from held h where h.user_id = d.user_id)\n               returning 1),\n           uploads as (\n               delete from upload_records r\n               where r.released_at < $1 - interval '1 year' and exists (select 1 from due)\n                 and not exists (select 1 from held h where h.user_id = r.user_id)\n               returning 1)\n           select exists (select 1 from due) as \"due!\",\n                  (select count(*) from gone) as \"deleted!\",\n                  (select count(*) from accounts) as \"accounts!\",\n                  (select count(*) from uploads) as \"uploads!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "due!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "deleted!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "accounts!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "uploads!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "4b6d52dda7ed870cad65da908f256d14d8959c5950404ae398a57ceab5e3d20d"
+}

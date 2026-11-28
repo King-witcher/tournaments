@@ -7,3 +7,6 @@ create table feedback_image_deletions (
     constraint feedback_image_deletions_pkey PRIMARY KEY (object_key),
     constraint feedback_image_deletions_object_key_check CHECK (object_key ~ '^feedback/[1-9A-HJ-NP-Za-km-z]{22}\.(webp|jpg)$'::text)
 );
+
+-- O registro do upload ganha released_at.
+CREATE TRIGGER feedback_image_deletions_released AFTER INSERT ON feedback_image_deletions FOR EACH ROW EXECUTE FUNCTION upload_released();

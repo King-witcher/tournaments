@@ -9,18 +9,22 @@ use sqlx::PgConnection;
 
 use super::{
     changes::{self, Changed, What},
-    db, images,
+    db::{self, PendingImage},
+    images,
     policy::Actor,
     types::TicketPath,
 };
 use crate::{
-    AppState, matches,
+    AppState,
+    audit::{self, UploadKind},
+    auth::AccountAudit,
+    matches,
     shared::{
         ApiError,
         text::{clean_long_text, clean_text},
     },
     tenants::TenantMember,
-    tournaments::{StoredTournament, find_visible},
+    tournaments::{StoredTournament, TournamentId, find_visible},
 };
 
 /// Os limites, constantes de `handlers`.
@@ -33,16 +37,23 @@ pub struct Limits {
     pub messages_per_hour: i64,
 }
 
-/// Uma mensagem já conferida: o texto limpo e os uploads, na ordem.
+/// Uma mensagem já conferida: o texto limpo, os uploads, na ordem, e de onde
+/// veio o pedido (para o rastro dos uploads).
 pub struct Post {
     pub body: String,
     pub images: Vec<i64>,
+    pub from: AccountAudit,
 }
 
 impl Post {
     /// Erros: 422 `ticket.body_invalid` `{max}` (vazio, longo ou com
     /// caractere de controle), `ticket.too_many_images` `{max}`.
-    pub fn check(body: &str, images: &[i64], limits: Limits) -> Result<Self, ApiError> {
+    pub fn check(
+        body: &str,
+        images: &[i64],
+        from: AccountAudit,
+        limits: Limits,
+    ) -> Result<Self, ApiError> {
         let invalid = || {
             ApiError::invalid("ticket.body_invalid")
                 .with_params([("max", i64::try_from(limits.body).unwrap_or(i64::MAX))])
@@ -58,6 +69,7 @@ impl Post {
         Ok(Self {
             body,
             images: images.to_vec(),
+            from,
         })
     }
 }
@@ -113,7 +125,7 @@ async fn prepare(
     member: &TenantMember,
     slug: &str,
     post: &Post,
-) -> Result<(StoredTournament, Vec<i64>), ApiError> {
+) -> Result<(StoredTournament, Vec<PendingImage>), ApiError> {
     let mut conn = state.db.acquire().await?;
     let t = find_visible(&mut conn, member, slug).await?;
     drop(conn);
@@ -126,18 +138,19 @@ async fn prepare(
         .ok_or(super::handlers::NOT_CONFIGURED)?;
     let owner = (member.tenant, t.id);
     let found = images::verify(&state.db, storage, owner, member.user.id, &post.images).await?;
-    Ok((t, found.into_iter().map(|i| i.id).collect()))
+    Ok((t, found))
 }
 
-/// Grava a mensagem com as imagens. Erro: 422 `ticket.image_not_found` se
-/// outro pedido usou uma delas no meio.
+/// Grava a mensagem com as imagens, e quem as enviou, de onde, no rastro
+/// (`audit::record_uploads`). Erro: 422 `ticket.image_not_found` se outro
+/// pedido usou uma delas no meio.
 async fn write(
     conn: &mut PgConnection,
     member: &TenantMember,
-    ticket: i64,
+    (tournament, ticket): (TournamentId, i64),
     by_author: bool,
     post: &Post,
-    images: &[i64],
+    images: &[PendingImage],
 ) -> Result<(), ApiError> {
     let id = db::insert_message(
         conn,
@@ -148,9 +161,26 @@ async fn write(
         &post.body,
     )
     .await?;
-    if !images.is_empty() && db::attach(conn, images, id).await? != images.len() as u64 {
+    if images.is_empty() {
+        return Ok(());
+    }
+    let ids: Vec<i64> = images.iter().map(|i| i.id).collect();
+    if db::attach(conn, &ids, id).await? != images.len() as u64 {
         return Err(ApiError::invalid("ticket.image_not_found"));
     }
+    let uploads: Vec<audit::Upload> = images
+        .iter()
+        .map(|i| audit::Upload {
+            user_id: member.user.id,
+            kind: UploadKind::Ticket,
+            object_key: &i.object_key,
+            content_type: i.content_type.mime(),
+            size: i.size,
+            tenant: Some(member.tenant.get()),
+            tournament: Some(tournament.get()),
+        })
+        .collect();
+    audit::record_uploads(conn, post.from.client(), &uploads).await?;
     Ok(())
 }
 
@@ -202,7 +232,7 @@ pub async fn open(
         series: series.as_ref().map(|(stage, key)| (*stage, key.as_str())),
     };
     let id = db::insert(&mut tx, new).await?;
-    write(&mut tx, member, id, true, &post, &uploads).await?;
+    write(&mut tx, member, (t.id, id), true, &post, &uploads).await?;
     let address = t.address();
     let changed = Changed {
         tenant: member.tenant,
@@ -239,7 +269,15 @@ pub async fn reply(
     db::lock_person(&mut tx, member.tenant, actor.user_id).await?;
     check_rate(&mut tx, member, actor, limits).await?;
     let by_author = actor.is_author(&ticket.state());
-    write(&mut tx, member, ticket.id, by_author, &post, &uploads).await?;
+    write(
+        &mut tx,
+        member,
+        (t.id, ticket.id),
+        by_author,
+        &post,
+        &uploads,
+    )
+    .await?;
     let what = if by_author {
         What::AuthorReplied
     } else {

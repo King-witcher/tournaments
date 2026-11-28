@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into deleted_accounts\n               (user_id, email, display_name, avatar_key, avatar_url, identities, had_password,\n                nicknames, account_created_at, keep_until)\n           select u.id, u.email, u.display_name, u.avatar_key, u.avatar_url,\n                  coalesce((select jsonb_agg(jsonb_build_object(\n                                'provider', i.provider,\n                                'provider_user_id', i.provider_user_id,\n                                'linked_at', i.created_at) order by i.provider)\n                            from user_identities i where i.user_id = u.id), '[]'::jsonb),\n                  exists (select 1 from password_credentials p where p.user_id = u.id),\n                  coalesce((select jsonb_agg(jsonb_build_object(\n                                'tenant_id', m.tenant_id,\n                                'tenant_slug', te.slug,\n                                'tenant_name', te.name,\n                                'nickname', m.nickname,\n                                'role', m.role,\n                                'joined_at', m.joined_at,\n                                'left_at', m.left_at) order by m.joined_at, m.tenant_id)\n                            from tenant_members m join tenants te on te.id = m.tenant_id\n                            where m.user_id = u.id), '[]'::jsonb),\n                  u.created_at, now() + interval '1 year'\n           from users u\n           where u.id = $1 and u.deleted_at is null",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d308aaefb5f4d3fdaa4582a5a8fc9f9c4bd49ef60f1b25a95c4d601b5a811da2"
+}

@@ -10,7 +10,8 @@
 //! cada mapa), os pareamentos do suíço (`pairings`), os empates do fim da fase (`ties`), os chamados (`tickets`) e o TDM (`tdm`: modo e
 //! tamanho, formação, substituto, escolha simultânea), as travas que fazem
 //! as contagens valerem com transações simultâneas (`locks`). As de resultados e
-//! histórico ficam em `matches::schema`; as do registro de auditoria, em `audit`.
+//! histórico ficam em `matches::schema`; as do registro de auditoria, em `audit`;
+//! as do rastro que sobrevive à exclusão de conta, em `trace`.
 
 mod audit;
 mod checks;
@@ -31,6 +32,7 @@ mod tdm;
 mod teams;
 mod tickets;
 mod ties;
+mod trace;
 mod veto;
 mod withdrawal;
 

@@ -156,6 +156,7 @@ pub fn assemble(
                 theme: f.theme,
             })
             .collect(),
+        uploads: data.uploads,
         notifications: data.notifications,
         push_subscriptions: data.push_subscriptions,
         veto_rooms: data.veto_rooms,

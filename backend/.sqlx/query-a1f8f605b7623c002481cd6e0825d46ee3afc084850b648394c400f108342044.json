@@ -1,0 +1,131 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select kind, object_key as file, size, content_type, tenant_slug as community,\n                  tournament_slug as tournament, host(ip) as \"ip?\", user_agent as browser,\n                  created_at as at, released_at\n           from upload_records where user_id = $1\n           order by created_at, id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "upload_records",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "file",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "upload_records",
+            "name": "object_key"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "size",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "upload_records",
+            "name": "size"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "content_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "upload_records",
+            "name": "content_type"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "community",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "upload_records",
+            "name": "tenant_slug"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "tournament",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "upload_records",
+            "name": "tournament_slug"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "ip?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "browser",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "upload_records",
+            "name": "user_agent"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "upload_records",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "released_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "upload_records",
+            "name": "released_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      null,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "a1f8f605b7623c002481cd6e0825d46ee3afc084850b648394c400f108342044"
+}

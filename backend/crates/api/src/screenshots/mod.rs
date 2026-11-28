@@ -3,7 +3,8 @@
 //! direto ao bucket: pede a URL assinada (`POST .../games/{n}/screenshots`, que
 //! já grava a linha pendente e conta o pedido na hora da pessoa), faz o PUT
 //! (uma vez só por URL) e registra (`.../screenshots/{id}/attach`, que confere
-//! tipo e tamanho no bucket por HEAD, em `upload`). O screenshot vai num mapa
+//! tipo e tamanho no bucket por HEAD, em `upload`, e grava quem enviou, de
+//! onde, no rastro, `audit::record_uploads`). O screenshot vai num mapa
 //! enviado ou no próximo, antes do envio: com screenshot obrigatório no
 //! torneio, o envio do jogador exige um (a regra fica no envio, em `matches`).
 //! Quem anexa e quem remove, em `policy`; a partida (quem joga, os mapas) vem

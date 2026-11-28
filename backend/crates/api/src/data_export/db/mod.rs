@@ -14,7 +14,7 @@ pub use play::{CommunityRow, ScreenshotRow, TicketMessageRow};
 use super::types::{
     ExportAccountEvent, ExportAction, ExportGame, ExportMatch, ExportMatchEvent,
     ExportNotification, ExportProvider, ExportPushSubscription, ExportRatingChange, ExportTicket,
-    ExportTournament, ExportVetoChoice, ExportVetoRoom,
+    ExportTournament, ExportUpload, ExportVetoChoice, ExportVetoRoom,
 };
 
 /// Tudo o que o banco guarda sobre a conta, ainda com os nomes das imagens
@@ -35,6 +35,7 @@ pub struct Collected {
     pub tickets: Vec<ExportTicket>,
     pub ticket_messages: Vec<TicketMessageRow>,
     pub feedback: Vec<FeedbackRow>,
+    pub uploads: Vec<ExportUpload>,
     pub notifications: Vec<ExportNotification>,
     pub push_subscriptions: Vec<ExportPushSubscription>,
     pub veto_rooms: Vec<ExportVetoRoom>,
@@ -64,6 +65,7 @@ pub async fn collect(
         tickets: play::tickets(conn, user).await?,
         ticket_messages: play::ticket_messages(conn, user).await?,
         feedback: account::feedback(conn, user).await?,
+        uploads: account::uploads(conn, user).await?,
         notifications: account::notifications(conn, user).await?,
         push_subscriptions: account::push_subscriptions(conn, user).await?,
         veto_rooms: account::veto_rooms(conn, user).await?,

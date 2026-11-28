@@ -8,7 +8,7 @@ use axum::{
     http::{Request, StatusCode, header},
 };
 use http_body_util::BodyExt;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
 
@@ -202,4 +202,59 @@ async fn private_images_go_as_signed_links() {
     let file: Value = serde_json::from_str(&text).unwrap();
     assert_eq!(file["screenshots"], Value::Array(vec![]));
     assert!(file["private_links_valid_until"].is_null());
+}
+
+/// Quem enviou cada arquivo, de onde (o rastro que fica depois da exclusão):
+/// os da pessoa, com IP, navegador e a saída; os de outra conta, não.
+#[tokio::test]
+async fn the_file_has_who_sent_each_upload_and_from_where() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, bia) = quake_br(&db).await;
+    sqlx::query(
+        "insert into upload_records
+             (user_id, kind, object_key, content_type, size, ip, user_agent, tenant_id,
+              tenant_slug, created_at, released_at)
+         values ($1, 'logo', 'logos/quake-br/a.jpg', 'image/jpeg', 1000, '203.0.113.9',
+                 'Navegador/2', 1, 'quake-br', now() - interval '2 days', now() - interval '1 day'),
+                ($2, 'avatar', 'avatars/b.jpg', 'image/jpeg', 900, '198.51.100.1', null, null,
+                 null, now(), null)",
+    )
+    .bind(ana.id)
+    .bind(bia.id)
+    .execute(&db)
+    .await
+    .unwrap();
+    let (status, _, body) = export(&app, Some(&ana)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let file: Value = serde_json::from_str(&body).unwrap();
+    let uploads = file["uploads"].as_array().unwrap();
+    assert_eq!(uploads.len(), 1, "{uploads:?}");
+    let logo = &uploads[0];
+    assert_eq!(
+        (
+            &logo["kind"],
+            &logo["file"],
+            &logo["size"],
+            &logo["content_type"],
+            &logo["community"],
+            &logo["tournament"],
+            &logo["ip"],
+            &logo["browser"],
+        ),
+        (
+            &json!("logo"),
+            &json!("logos/quake-br/a.jpg"),
+            &json!(1000),
+            &json!("image/jpeg"),
+            &json!("quake-br"),
+            &Value::Null,
+            &json!("203.0.113.9"),
+            &json!("Navegador/2"),
+        )
+    );
+    assert!(
+        logo["at"].is_string() && logo["released_at"].is_string(),
+        "{logo}"
+    );
+    assert!(!body.contains("198.51.100.1"));
 }

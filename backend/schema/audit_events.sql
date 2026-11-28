@@ -15,6 +15,7 @@ create table audit_events (
     target_label text,
     details jsonb default '{}'::jsonb not null,
     changes jsonb default '{}'::jsonb not null,
+    -- De onde veio o pedido: só nos eventos de conta. Fica na conta excluída (o rastro), até a retenção de 1 ano.
     ip inet,
     user_agent text,
     created_at timestamp with time zone default now() not null,

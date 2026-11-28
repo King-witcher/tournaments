@@ -16,6 +16,7 @@ use super::{
 };
 use crate::{
     AppState,
+    auth::AccountAudit,
     shared::{ApiError, ErrorBody, ImageType, JsonBody, PathParams, Storage},
     tenants::{Organizer, TenantMember},
     tournaments::{TournamentPath, find_visible},
@@ -147,10 +148,11 @@ pub async fn list_tickets(
 pub async fn create_ticket(
     State(state): State<AppState>,
     member: TenantMember,
+    req: AccountAudit,
     PathParams(path): PathParams<TournamentPath>,
     JsonBody(body): JsonBody<NewTicket>,
 ) -> Result<(StatusCode, Json<TicketCreated>), ApiError> {
-    let new = Post::check(&body.body, &body.images, LIMITS)?;
+    let new = Post::check(&body.body, &body.images, req, LIMITS)?;
     let title = post::title(&body.title, LIMITS)?;
     let number = post::open(
         &state,
@@ -224,10 +226,11 @@ pub async fn get_ticket(
 pub async fn post_ticket_message(
     State(state): State<AppState>,
     member: TenantMember,
+    req: AccountAudit,
     PathParams(path): PathParams<TicketPath>,
     JsonBody(body): JsonBody<NewTicketMessage>,
 ) -> Result<StatusCode, ApiError> {
-    let new = Post::check(&body.body, &body.images, LIMITS)?;
+    let new = Post::check(&body.body, &body.images, req, LIMITS)?;
     post::reply(&state, &member, &path, new, LIMITS).await?;
     Ok(StatusCode::NO_CONTENT)
 }

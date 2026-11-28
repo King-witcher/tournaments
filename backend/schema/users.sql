@@ -34,7 +34,6 @@ CREATE INDEX users_deletion_due_idx ON users USING btree (deletion_due_at) WHERE
 
 CREATE TRIGGER users_avatar_released AFTER DELETE OR UPDATE OF avatar_key ON users FOR EACH ROW EXECUTE FUNCTION users_avatar_released();
 CREATE TRIGGER users_delete_guard BEFORE DELETE ON users FOR EACH ROW EXECUTE FUNCTION users_delete_guard();
-CREATE TRIGGER users_deleted_audit AFTER UPDATE OF deleted_at ON users FOR EACH ROW WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL) EXECUTE FUNCTION users_deleted_audit();
 CREATE CONSTRAINT TRIGGER users_deleted_clean AFTER UPDATE OF deleted_at ON users DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (new.deleted_at IS NOT NULL) EXECUTE FUNCTION users_deleted_clean();
 CREATE TRIGGER users_deleted_feedback AFTER UPDATE OF deleted_at ON users FOR EACH ROW WHEN (old.deleted_at IS NULL AND new.deleted_at IS NOT NULL) EXECUTE FUNCTION users_deleted_feedback();
 CREATE TRIGGER users_deleted_final BEFORE UPDATE OF deleted_at ON users FOR EACH ROW WHEN (old.deleted_at IS NOT NULL AND new.deleted_at IS DISTINCT FROM old.deleted_at) EXECUTE FUNCTION users_deleted_final();
@@ -69,17 +68,6 @@ begin
             using errcode = 'foreign_key_violation', constraint = 'users_participant_delete';
     end if;
     return old;
-end $function$;
-
-CREATE OR REPLACE FUNCTION users_deleted_audit()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-begin
-    update audit_events set ip = null, user_agent = null
-    where target_type = 'user' and target_id = new.id
-      and (ip is not null or user_agent is not null);
-    return null;
 end $function$;
 
 CREATE OR REPLACE FUNCTION users_deleted_clean()

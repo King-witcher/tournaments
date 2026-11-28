@@ -18,7 +18,8 @@ use super::{
 };
 use crate::{
     AppState,
-    audit::{self, Action},
+    audit::{self, Action, UploadKind},
+    auth::AccountAudit,
     matches::{self, MatchGames},
     shared::{ApiError, ErrorBody, JsonBody, PathParams, Storage},
     tenants::{Role, TenantMember},
@@ -240,6 +241,7 @@ pub async fn create_upload(
 pub async fn attach(
     State(state): State<AppState>,
     member: TenantMember,
+    req: AccountAudit,
     PathParams(path): PathParams<ScreenshotPath>,
 ) -> Result<Json<Screenshot>, ApiError> {
     let storage = storage(&state)?;
@@ -259,6 +261,16 @@ pub async fn attach(
     let actor = actor(&member);
     check_attach(&mut tx, &m, actor, path.game).await?;
     let attached_at = db::attach(&mut tx, pending.id).await?.ok_or(NOT_FOUND)?;
+    let upload = audit::Upload {
+        user_id: actor.user_id,
+        kind: UploadKind::Screenshot,
+        object_key: &pending.object_key,
+        content_type: pending.content_type.mime(),
+        size: pending.size,
+        tenant: Some(member.tenant.get()),
+        tournament: Some(m.tournament.id.get()),
+    };
+    audit::record_uploads(&mut tx, req.client(), &[upload]).await?;
     changes::changed(&mut tx, &member, &m).await?;
     tx.commit().await?;
     let slot = Slot::of(&m, path.game);

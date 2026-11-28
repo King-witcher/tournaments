@@ -1,20 +1,25 @@
 //! Os passos comuns ao logo, à capa, à foto de perfil e às imagens das regras:
-//! pedir a URL de upload (com o limite por pessoa, que vale para todos juntos) e conferir no
-//! bucket o upload que se quer registrar, antes da transação que o grava (o
-//! HEAD é uma ida à rede).
+//! pedir a URL de upload (com o limite por pessoa, que vale para todos juntos),
+//! conferir no bucket o upload que se quer registrar, antes da transação que o
+//! grava (o HEAD é uma ida à rede), e registrá-lo, com quem enviou e de onde no
+//! rastro (`trace`, antes de tudo, e `claim`).
 
 use std::time::Duration;
 
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 
 use super::{
     db::{self, NewUpload, PendingUpload, Scope},
     object::{self, Place},
     types::{ImageUpload, NewImageUpload},
 };
-use crate::shared::{ApiError, ImageType, Storage};
+use crate::{
+    audit::{self, UploadKind},
+    auth::AccountAudit,
+    shared::{ApiError, ImageType, Storage},
+};
 
 /// Tamanho máximo de um logo, de uma capa ou de uma foto (o mesmo check está
 /// na tabela).
@@ -119,4 +124,43 @@ pub async fn verify(
         return Err(ApiError::invalid("images.upload_invalid"));
     }
     Ok(pending)
+}
+
+/// Grava quem enviou o upload conferido, de onde, no rastro
+/// (`audit::record_uploads`): o primeiro passo da transação que o registra,
+/// antes de a imagem ser gravada e de o pendente sair, para nenhuma fila de
+/// exclusão alcançar o objeto antes do registro dele.
+pub async fn trace(
+    conn: &mut PgConnection,
+    req: &AccountAudit,
+    target: &Target<'_>,
+    pending: &PendingUpload,
+) -> Result<(), sqlx::Error> {
+    let kind = match target.scope {
+        Scope::Logo { .. } => UploadKind::Logo,
+        Scope::TenantCover { .. } => UploadKind::TenantCover,
+        Scope::TournamentCover { .. } => UploadKind::TournamentCover,
+        Scope::Avatar => UploadKind::Avatar,
+        Scope::Rules { .. } => UploadKind::Rules,
+    };
+    let upload = audit::Upload {
+        user_id: target.user,
+        kind,
+        object_key: &pending.object_key,
+        content_type: pending.content_type.mime(),
+        size: pending.size,
+        tenant: target.scope.tenant(),
+        tournament: target.scope.tournament(),
+    };
+    audit::record_uploads(conn, req.client(), &[upload]).await
+}
+
+/// Tira o pendente, depois de a imagem ser gravada (assim o objeto não vai
+/// para a fila). Erro: 404 `images.not_found` se outro pedido o registrou no
+/// meio.
+pub async fn claim(conn: &mut PgConnection, pending: &PendingUpload) -> Result<(), ApiError> {
+    if !db::delete_upload(conn, pending.id).await? {
+        return Err(NOT_FOUND);
+    }
+    Ok(())
 }

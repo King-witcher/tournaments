@@ -9,7 +9,8 @@
 //! manda o arquivo direto ao bucket: pede a URL assinada (`.../uploads`, que
 //! grava o upload pendente e conta os pedidos da pessoa, em `upload`), faz o
 //! PUT (uma vez só por URL, com o `Cache-Control` de um ano) e registra
-//! (`.../attach`, que confere tipo e tamanho por HEAD e grava o logo ou a
+//! (`.../attach`, que confere tipo e tamanho por HEAD, grava quem enviou, de
+//! onde, no rastro, `audit::record_uploads`, e grava o logo ou a
 //! capa). Nenhum objeto fica órfão: o banco põe na fila de exclusão todo
 //! objeto que deixa de ser usado (trocado, removido, de upload abandonado, da
 //! comunidade ou do torneio apagados), e a rotina diária (`sweep`, chamada

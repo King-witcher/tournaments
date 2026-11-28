@@ -226,7 +226,8 @@ async fn the_account_activity_is_only_the_persons_own() {
     let (status, _) = call(&app, Method::GET, "/me/activity", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 
-    // O superadmin vê, com o IP; anonimizar a conta apaga o IP e o navegador.
+    // O superadmin vê, com o IP; anonimizar a conta tira o nome, mas o IP e o
+    // navegador ficam (o rastro).
     let root = superadmin(&db, "Root").await;
     let person = format!("/admin/audit?person={}", rapha.id);
     let (_, page) = get(&app, &person, &root).await;
@@ -249,7 +250,7 @@ async fn the_account_activity_is_only_the_persons_own() {
     let item = &page["items"][1];
     assert_eq!(
         (&item["ip"], &item["user_agent"], &item["actor"]["name"]),
-        (&Value::Null, &Value::Null, &json!(""))
+        (&json!("203.0.113.7"), &json!("Firefox/140"), &json!(""))
     );
 }
 
@@ -560,7 +561,11 @@ async fn events_older_than_a_year_go_once_a_day() {
     insert(300).await;
     let now = Utc::now();
     let swept = api::audit::sweep_due(&db, now).await.unwrap();
-    assert_eq!(swept, Some(api::audit::Sweep { deleted: 1 }));
+    let one = api::audit::Sweep {
+        deleted: 1,
+        ..Default::default()
+    };
+    assert_eq!(swept, Some(one));
     insert(500).await;
     // Uma vez por dia: antes de um dia, nem olha.
     let swept = api::audit::sweep_due(&db, now + Duration::hours(23))

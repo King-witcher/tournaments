@@ -1,4 +1,7 @@
-//! A exclusão de conta que venceu, pelo agendador. A conta sai de cada
+//! A exclusão de conta que venceu, pelo agendador. Antes de tudo, quem a
+//! conta era vai para o registro selado (`audit::seal_account`: email,
+//! logins, nome e apelidos, por 1 ano, só para a administração do site). A
+//! conta sai de cada
 //! comunidade como quem sai sozinho (`departure::depart`: desiste dos
 //! torneios em andamento, com W.O. nas partidas dela, e sai das inscrições dos
 //! que não começaram), os apelidos dela viram o
@@ -41,6 +44,7 @@ async fn delete_account(
     if !auth::lock_due_account_deletion(&mut tx, user_id, now).await? {
         return Ok(false);
     }
+    audit::seal_account(&mut tx, user_id).await?;
     for (tenant, name) in db::active_tenants(&mut tx, user_id).await? {
         departure::depart(
             &mut tx,
@@ -59,8 +63,6 @@ async fn delete_account(
     }
     push::forget_user(&mut tx, user_id).await?;
     notifications::forget_user(&mut tx, user_id).await?;
-    // O registro antes de anonimizar: o trigger que tira IP e navegador dos
-    // eventos da conta passa também por este (que, do agendador, não tem).
     let deleted = Entry::system(Action::AccountDeleted).target(Target::user(user_id));
     audit::record(&mut tx, deleted).await?;
     audit::forget_account_values(&mut tx, user_id).await?;

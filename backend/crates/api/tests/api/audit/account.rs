@@ -634,8 +634,8 @@ async fn scheduling_cancelling_and_running_the_deletion() {
         .unwrap();
     assert_eq!(tick.deleted_accounts, 1);
 
-    // Do agendador, sem pessoa nem IP; os de antes perdem o IP, o navegador e
-    // os valores (o nome de antes).
+    // Do agendador, sem pessoa nem IP; os de antes perdem os valores (o nome
+    // de antes), mas ficam com o IP e o navegador (o rastro).
     let root = superadmin(&db, "Root").await;
     let (_, page) = get(&app, &format!("/admin/audit?person={}", rapha.id), &root).await;
     let items = page["items"].as_array().unwrap();
@@ -654,11 +654,10 @@ async fn scheduling_cancelling_and_running_the_deletion() {
             &Value::Null
         )
     );
-    for item in items {
-        assert_eq!(
-            (&item["ip"], &item["user_agent"]),
-            (&Value::Null, &Value::Null)
-        );
+    for item in &items[1..] {
+        let ip = item["ip"].as_str().unwrap_or_else(|| panic!("{item}"));
+        assert!(ip.starts_with(NETWORK), "{item}");
+        assert_eq!(item["user_agent"], AGENT, "{item}");
     }
     let renamed = items
         .iter()

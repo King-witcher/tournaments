@@ -38,6 +38,10 @@ pub struct DataExport {
     pub tickets: Vec<ExportTicket>,
     pub ticket_messages: Vec<ExportTicketMessage>,
     pub feedback: Vec<ExportFeedback>,
+    /// Cada arquivo que a pessoa enviou e o site registrou (foto, logo,
+    /// capas, imagens das regras, capturas, anexos): quando, de qual IP e
+    /// navegador e quando o arquivo saiu.
+    pub uploads: Vec<ExportUpload>,
     pub notifications: Vec<ExportNotification>,
     pub push_subscriptions: Vec<ExportPushSubscription>,
     pub veto_rooms: Vec<ExportVetoRoom>,
@@ -279,6 +283,26 @@ pub struct ExportFeedback {
     pub theme: String,
     /// Links privados das imagens, até `private_links_valid_until`.
     pub images: Vec<String>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ExportUpload {
+    /// `avatar`, `logo`, `tenant_cover`, `tournament_cover`, `rules`,
+    /// `screenshot`, `ticket` ou `feedback`.
+    pub kind: String,
+    /// O nome do arquivo no armazenamento.
+    pub file: String,
+    pub size: i32,
+    pub content_type: String,
+    /// O endereço da comunidade e do torneio quando foi enviado.
+    pub community: Option<String>,
+    pub tournament: Option<String>,
+    pub ip: Option<String>,
+    pub browser: Option<String>,
+    pub at: DateTime<Utc>,
+    /// Quando o arquivo deixou de ser usado e saiu do armazenamento; nulo:
+    /// ainda está lá.
+    pub released_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Serialize, ToSchema)]

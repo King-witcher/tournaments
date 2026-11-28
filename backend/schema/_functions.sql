@@ -394,6 +394,17 @@ AS $function$
         where t.id = tournament and t.status in ('in_progress', 'finished'))
 $function$;
 
+-- Marca released_at no registro do objeto que entrou na fila de exclusão.
+CREATE OR REPLACE FUNCTION upload_released()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+begin
+    update upload_records set released_at = now()
+    where object_key = new.object_key and released_at is null;
+    return null;
+end $function$;
+
 CREATE OR REPLACE FUNCTION veto_rooms_coherent()
  RETURNS trigger
  LANGUAGE plpgsql

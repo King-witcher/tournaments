@@ -11,11 +11,12 @@ use super::{
     handlers::{image, storage},
     object::Place,
     types::{ImageUpload, NewImageUpload, PublicImage, TenantUploadPath},
-    upload::{self, NOT_FOUND, Target},
+    upload::{self, Target},
 };
 use crate::{
     AppState,
     audit::{self, Action, Changes},
+    auth::AccountAudit,
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{self, Owner, TenantId, TenantMember},
 };
@@ -91,17 +92,18 @@ async fn attach(
     state: &AppState,
     owner: &TenantMember<Owner>,
     kind: TenantImage,
+    req: &AccountAudit,
     upload: i64,
 ) -> Result<Json<PublicImage>, ApiError> {
     let storage = storage(state)?;
-    let pending = upload::verify(&state.db, storage, &kind.target(owner), upload).await?;
+    let target = kind.target(owner);
+    let pending = upload::verify(&state.db, storage, &target, upload).await?;
     let mut tx = state.db.begin().await?;
+    upload::trace(&mut tx, req, &target, &pending).await?;
     // A imagem primeiro: o upload que sai já é dela e não vai para a fila.
     kind.set(&mut tx, owner.tenant, Some(&pending.object_key))
         .await?;
-    if !db::delete_upload(&mut tx, pending.id).await? {
-        return Err(NOT_FOUND);
-    }
+    upload::claim(&mut tx, &pending).await?;
     audit::record(&mut tx, kind.audit(owner)).await?;
     tenants::changed(&mut tx, owner.tenant).await?;
     tx.commit().await?;
@@ -168,9 +170,10 @@ pub async fn create_logo_upload(
 pub async fn attach_logo(
     State(state): State<AppState>,
     owner: TenantMember<Owner>,
+    req: AccountAudit,
     PathParams(path): PathParams<TenantUploadPath>,
 ) -> Result<Json<PublicImage>, ApiError> {
-    attach(&state, &owner, TenantImage::Logo, path.upload).await
+    attach(&state, &owner, TenantImage::Logo, &req, path.upload).await
 }
 
 #[utoipa::path(
@@ -239,9 +242,10 @@ pub async fn create_tenant_cover_upload(
 pub async fn attach_tenant_cover(
     State(state): State<AppState>,
     owner: TenantMember<Owner>,
+    req: AccountAudit,
     PathParams(path): PathParams<TenantUploadPath>,
 ) -> Result<Json<PublicImage>, ApiError> {
-    attach(&state, &owner, TenantImage::Cover, path.upload).await
+    attach(&state, &owner, TenantImage::Cover, &req, path.upload).await
 }
 
 #[utoipa::path(

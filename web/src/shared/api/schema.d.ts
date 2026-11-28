@@ -3175,6 +3175,12 @@ export interface components {
             ticket_messages: components["schemas"]["ExportTicketMessage"][];
             tickets: components["schemas"]["ExportTicket"][];
             tournaments: components["schemas"]["ExportTournament"][];
+            /**
+             * @description Cada arquivo que a pessoa enviou e o site registrou (foto, logo,
+             *     capas, imagens das regras, capturas, anexos): quando, de qual IP e
+             *     navegador e quando o arquivo saiu.
+             */
+            uploads: components["schemas"]["ExportUpload"][];
             veto_choices: components["schemas"]["ExportVetoChoice"][];
             veto_rooms: components["schemas"]["ExportVetoRoom"][];
         };
@@ -3590,6 +3596,31 @@ export interface components {
             url: string;
             /** Format: date-time */
             withdrawn_at?: string | null;
+        };
+        ExportUpload: {
+            /** Format: date-time */
+            at: string;
+            browser?: string | null;
+            /** @description O endereço da comunidade e do torneio quando foi enviado. */
+            community?: string | null;
+            content_type: string;
+            /** @description O nome do arquivo no armazenamento. */
+            file: string;
+            ip?: string | null;
+            /**
+             * @description `avatar`, `logo`, `tenant_cover`, `tournament_cover`, `rules`,
+             *     `screenshot`, `ticket` ou `feedback`.
+             */
+            kind: string;
+            /**
+             * Format: date-time
+             * @description Quando o arquivo deixou de ser usado e saiu do armazenamento; nulo:
+             *     ainda está lá.
+             */
+            released_at?: string | null;
+            /** Format: int32 */
+            size: number;
+            tournament?: string | null;
         };
         ExportVetoChoice: {
             /** Format: date-time */

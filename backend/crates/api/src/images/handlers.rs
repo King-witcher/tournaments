@@ -8,7 +8,7 @@ use super::{
         AvatarUploadPath, ImageSettings, ImageUpload, NewImageUpload, PublicImage,
         TournamentImagePath, TournamentUploadPath,
     },
-    upload::{self, CONTENT_TYPES, MAX_BYTES, NOT_FOUND, Target},
+    upload::{self, CONTENT_TYPES, MAX_BYTES, Target},
 };
 use crate::{
     AppState,
@@ -145,18 +145,19 @@ pub async fn create_tournament_cover_upload(
 pub async fn attach_tournament_cover(
     State(state): State<AppState>,
     member: TenantMember<Organizer>,
+    req: AccountAudit,
     PathParams(path): PathParams<TournamentUploadPath>,
 ) -> Result<Json<PublicImage>, ApiError> {
     let storage = storage(&state)?;
     let t = tournament(&state, &member, &path.tournament).await?;
-    let pending = upload::verify(&state.db, storage, &cover(&member, &t), path.upload).await?;
+    let target = cover(&member, &t);
+    let pending = upload::verify(&state.db, storage, &target, path.upload).await?;
     let mut tx = state.db.begin().await?;
+    upload::trace(&mut tx, &req, &target, &pending).await?;
     // A capa primeiro: o upload que sai já é dela e não vai para a fila.
     let changed =
         db::set_tournament_cover(&mut tx, member.tenant, t.id, Some(&pending.object_key)).await?;
-    if !db::delete_upload(&mut tx, pending.id).await? {
-        return Err(NOT_FOUND);
-    }
+    upload::claim(&mut tx, &pending).await?;
     if changed {
         audit::record(&mut tx, cover_changed(&member, &t)).await?;
     }
@@ -240,13 +241,13 @@ pub async fn attach_avatar(
     PathParams(path): PathParams<AvatarUploadPath>,
 ) -> Result<Json<PublicImage>, ApiError> {
     let storage = storage(&state)?;
-    let pending = upload::verify(&state.db, storage, &avatar(&user), path.upload).await?;
+    let target = avatar(&user);
+    let pending = upload::verify(&state.db, storage, &target, path.upload).await?;
     let mut tx = state.db.begin().await?;
+    upload::trace(&mut tx, &req, &target, &pending).await?;
     // A foto primeiro: o upload que sai já é dela e não vai para a fila.
     let changed = db::set_avatar(&mut tx, user.id, Some(&pending.object_key)).await?;
-    if !db::delete_upload(&mut tx, pending.id).await? {
-        return Err(NOT_FOUND);
-    }
+    upload::claim(&mut tx, &pending).await?;
     if changed {
         audit::record(&mut tx, avatar_changed(&req, &user)).await?;
     }

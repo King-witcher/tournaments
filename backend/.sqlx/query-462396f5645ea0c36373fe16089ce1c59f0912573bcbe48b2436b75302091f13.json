@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into upload_records\n               (user_id, kind, object_key, content_type, size, ip, user_agent,\n                tenant_id, tenant_slug, tournament_id, tournament_slug)\n           select u.user_id, u.kind, u.object_key, u.content_type, u.size,\n                  ($2::text)::inet, $3, u.tenant_id, te.slug, u.tournament_id, t.slug\n           from jsonb_to_recordset($1::jsonb)\n                as u(user_id bigint, kind text, object_key text, content_type text,\n                     size integer, tenant_id bigint, tournament_id bigint)\n           left join tenants te on te.id = u.tenant_id\n           left join tournaments t on t.id = u.tournament_id and t.tenant_id = u.tenant_id\n           on conflict (object_key) do nothing",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Jsonb",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "462396f5645ea0c36373fe16089ce1c59f0912573bcbe48b2436b75302091f13"
+}

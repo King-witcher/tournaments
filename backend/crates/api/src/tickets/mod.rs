@@ -12,7 +12,8 @@
 //! As imagens vão ao bucket privado como os screenshots: o navegador pede a
 //! URL assinada (`POST .../tickets/uploads`, que grava a linha pendente e conta
 //! o pedido na hora da pessoa), faz o PUT e manda os ids com a mensagem, que
-//! os confere no bucket por HEAD (`images`). A página lê cada imagem pela URL
+//! os confere no bucket por HEAD (`images`) e grava quem as enviou, de onde, no
+//! rastro (`audit::record_uploads`). A página lê cada imagem pela URL
 //! de leitura assinada (`view`). Nenhum objeto fica órfão: o banco põe na fila
 //! de exclusão o nome de toda imagem apagada (o torneio e a comunidade
 //! excluídos levam as deles), e a rotina diária (`sweep`, chamada pelo

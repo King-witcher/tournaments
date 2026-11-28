@@ -36,12 +36,13 @@ async fn tournament_id(db: &PgPool) -> i64 {
 }
 
 /// Quantas linhas cada tabela com `tournament_id` tem do torneio `id`, fora o
-/// registro de auditoria, que fica de propósito (sem chave estrangeira).
+/// registro de auditoria e o rastro dos uploads, que ficam de propósito (sem
+/// chave estrangeira).
 async fn rows_of(db: &PgPool, id: i64) -> Vec<(String, i64)> {
     let tables: Vec<String> = sqlx::query_scalar(
         "select table_name::text from information_schema.columns
          where table_schema = 'public' and column_name = 'tournament_id'
-           and table_name <> 'audit_events'
+           and table_name not in ('audit_events', 'upload_records')
          order by 1",
     )
     .fetch_all(db)
@@ -278,6 +279,15 @@ async fn a_started_duel_goes_with_everything() {
         count(&db, "select count(*) from tournaments where slug = 'liga'").await,
         1
     );
+    // Quem enviou fica no rastro, com a saída do arquivo.
+    let released: bool = sqlx::query_scalar(
+        "select released_at is not null from upload_records where object_key = $1",
+    )
+    .bind(&key)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert!(released);
     assert_eq!(queued(&db).await, [key]);
 
     // O agendador, o relógio do veto e o despachante passam sem tropeçar.

@@ -71,10 +71,10 @@
       "account": "<b>Account.</b> Display name, language, profile photo, email (if you give one) and the date you accepted the Terms of use.",
       "logins": "<b>Logins.</b> The password is kept only as a scrambled code (hash), which cannot be turned back into it. From Discord, we store the account identifier, the name and the avatar. From Google, the identifier and the name, with no email or photo.",
       "play": "<b>Participation.</b> Communities, nicknames, registrations, teams, matches, results, map and champion picks, and the rating.",
-      "uploads": "<b>What you send.</b> Result screenshots, images, rules, tickets and feedback messages. Feedback comes with the page you were on, the browser and the window size.",
+      "uploads": "<b>What you send.</b> Result screenshots, images, rules, tickets and feedback messages. For each file, we keep who sent it, when and from which IP address. Feedback comes with the page you were on, the browser and the window size.",
       "security": "<b>Security.</b> The open sessions, with the browser used, and a log of the account's actions (signing in, changing the password or the email), with the IP address and the browser. IP addresses that scan the site for vulnerabilities are blocked for 7 days.",
       "push": "<b>Notifications.</b> If you turn on browser notifications, the address the browser generates to receive them.",
-      "basis": "We use this data only to make the site work and to protect accounts. Under Brazil's data protection law (LGPD), that is performing the service you asked for and the legitimate interest in keeping it secure."
+      "basis": "We use this data only to make the site work, to protect accounts and to help investigate crimes. Under Brazil's data protection law (LGPD), that is performing the service you asked for and the legitimate interest in keeping it secure. Access logs follow what Brazil's Internet Civil Framework (Marco Civil da Internet, art. 15) asks of websites, so that court orders can be answered."
     },
     "seen": {
       "title": "Who sees what",
@@ -82,7 +82,7 @@
       "links": "Anyone with a community's invite link sees its owner's nickname. Anyone with the link to a veto room sees the names of the people in the room.",
       "organizers": "The community's organizers also see the log of the actions taken in it and the tournaments' tickets.",
       "discord": "If the community connected a Discord channel, tournament notices are posted there with your nickname. If you linked Discord, they may mention you.",
-      "admin": "The site's administration sees account data, including the email and the log with the IP, to give support and investigate abuse."
+      "admin": "The site's administration sees account data, including the email and the log with the IP, to give support and investigate abuse. Apart from each person, who gets their own in the data copy, only the administration sees who sent each file and the record of deleted accounts. That record is only handed to an authority with a court order or when the law requires it."
     },
     "browser": {
       "title": "Cookies and browser",
@@ -101,7 +101,7 @@
     "time": {
       "title": "For how long",
       "account": "The account data stays for as long as the account exists.",
-      "deleted": "Deleting the account is scheduled 7 days ahead, and signing in again cancels it. After that, the name, nicknames, email, photo, logins, sessions and notifications are erased, and the action log loses the IP and the browser. The results of the tournaments you played and the messages you sent stay, under \"Deleted account\", so that other people's history does not break.",
+      "deleted": "Deleting the account is scheduled 7 days ahead, and signing in again cancels it. After that, the name, nicknames, email, photo, logins, sessions and notifications are erased from the site. The results of the tournaments you played and the messages you sent stay, under \"Deleted account\", so that other people's history does not break. A record stays, seen only by the administration, to comply with the law and investigate crimes. The email, the login identifiers, the name, the nicknames and the action log with the IP are kept for 1 year. For each file you sent, who sent it, when and from which IP are kept while the file exists and for 1 more year after it is removed. The files themselves are removed on the usual schedule.",
       "activity": "The log of the account's actions is kept for 1 year.",
       "temporary": "Screenshots are removed 2 years after the tournament ends. Notifications and the session last 30 days. A sign-up that is not confirmed is gone in 1 hour.",
       "images": "An image you replace or remove leaves our storage within 1 day. Cached copies, in your browser or in the network that delivers the images, may last longer."
@@ -110,7 +110,7 @@
       "title": "Your rights",
       "see": "<b>See and correct.</b> <account>Account</account> has the name, the photo, the email and the <logins>logins</logins>, the open <sessions>sessions</sessions> and the account's <activity>activity</activity>.",
       "download": "<b>Download a copy.</b> In <data>Account › Your data</data>, the \"Download my data\" button instantly generates a file with everything we store about you.",
-      "delete": "<b>Delete.</b> In <account>Account</account>, \"Delete account\".",
+      "delete": "<b>Delete.</b> In <account>Account</account>, \"Delete account\". The record kept after deletion is not removed by the request, for the same reason: complying with the law and investigating crimes.",
       "ask": "<b>Everything else.</b> To exercise any other right under the LGPD, write to <mail></mail>. We answer within 15 days.",
       "anpd": "If you think your data was mishandled, you can also complain to Brazil's National Data Protection Authority (ANPD)."
     },

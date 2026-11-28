@@ -71,10 +71,10 @@
       "account": "<b>Conta.</b> Nome exibido, idioma, foto de perfil, email (se você informar) e a data em que você aceitou os Termos de uso.",
       "logins": "<b>Logins.</b> A senha fica só como um código embaralhado (hash), que não permite recuperá-la. Do Discord, guardamos o identificador da conta, o nome e o avatar. Do Google, o identificador e o nome, sem email nem foto.",
       "play": "<b>Participação.</b> Comunidades, apelidos, inscrições, times, séries, resultados, escolhas de mapa e de campeão e o rating.",
-      "uploads": "<b>O que você envia.</b> Capturas de tela dos resultados, imagens, regras, chamados e mensagens de feedback. O feedback vai com a página em que você estava, o navegador e o tamanho da janela.",
+      "uploads": "<b>O que você envia.</b> Capturas de tela dos resultados, imagens, regras, chamados e mensagens de feedback. De cada arquivo, guardamos quem enviou, quando e de qual endereço IP. O feedback vai com a página em que você estava, o navegador e o tamanho da janela.",
       "security": "<b>Segurança.</b> As sessões abertas, com o navegador usado, e um registro das ações da conta (entrar, trocar senha ou email), com o endereço IP e o navegador. Endereços IP que varrem o site atrás de falhas ficam bloqueados por 7 dias.",
       "push": "<b>Notificações.</b> Se você ativar as do navegador, o endereço que ele gera para recebê-las.",
-      "basis": "Usamos esses dados só para o site funcionar e para proteger as contas. Na LGPD, isso é a execução do serviço que você pediu e o legítimo interesse em mantê-lo seguro."
+      "basis": "Usamos esses dados só para o site funcionar, para proteger as contas e para ajudar a investigar crimes. Na LGPD, isso é a execução do serviço que você pediu e o legítimo interesse em mantê-lo seguro. Os registros de acesso seguem o que o Marco Civil da Internet (art. 15) pede aos sites, para atender a ordens judiciais."
     },
     "seen": {
       "title": "Quem vê o quê",
@@ -82,7 +82,7 @@
       "links": "Quem tem o link de convite de uma comunidade vê o apelido do dono dela. Quem tem o link de uma sala de veto vê os nomes de quem está na sala.",
       "organizers": "Quem organiza a comunidade vê também o registro das ações feitas nela e os chamados dos torneios.",
       "discord": "Se a comunidade ligou um canal do Discord, os avisos dos torneios saem lá com o seu apelido. Se você vinculou o Discord, eles podem mencionar você.",
-      "admin": "A administração do site vê os dados das contas, inclusive o email e o registro com o IP, para dar suporte e investigar abuso."
+      "admin": "A administração do site vê os dados das contas, inclusive o email e o registro com o IP, para dar suporte e investigar abuso. Fora a própria pessoa, que recebe os seus na cópia dos dados, só ela vê quem enviou cada arquivo e o registro das contas excluídas. Esse registro só é entregue a uma autoridade com ordem judicial ou quando a lei obrigar."
     },
     "browser": {
       "title": "Cookies e navegador",
@@ -101,7 +101,7 @@
     "time": {
       "title": "Por quanto tempo",
       "account": "Os dados da conta ficam enquanto ela existir.",
-      "deleted": "A exclusão da conta fica agendada por 7 dias, e entrar de novo cancela. Depois, nome, apelidos, email, foto, logins, sessões e notificações são apagados, e o registro de ações perde o IP e o navegador. Os resultados dos torneios que você jogou e as mensagens que você mandou continuam, em nome de \"Conta excluída\", para o histórico dos outros não quebrar.",
+      "deleted": "A exclusão da conta fica agendada por 7 dias, e entrar de novo cancela. Depois, nome, apelidos, email, foto, logins, sessões e notificações são apagados do site. Os resultados dos torneios que você jogou e as mensagens que você mandou continuam, em nome de \"Conta excluída\", para o histórico dos outros não quebrar. Fica um registro, visto só pela administração, para atender à lei e investigar crimes. O email, os identificadores dos logins, o nome, os apelidos e o registro de ações com o IP ficam 1 ano. De cada arquivo enviado, quem enviou, quando e de qual IP ficam enquanto o arquivo existir e por mais 1 ano depois que ele sair. Os arquivos em si saem nos prazos de sempre.",
       "activity": "O registro das ações da conta fica 1 ano.",
       "temporary": "As capturas de tela saem 2 anos depois do fim do torneio. As notificações e a sessão duram 30 dias. Um cadastro que não é confirmado some em 1 hora.",
       "images": "Uma imagem trocada ou apagada sai do nosso armazenamento em até 1 dia. Cópias em cache, no seu navegador ou na rede que entrega as imagens, podem durar mais."
@@ -110,7 +110,7 @@
       "title": "Seus direitos",
       "see": "<b>Ver e corrigir.</b> Em <account>Conta</account> ficam o nome, a foto, o email e os <logins>logins</logins>, as <sessions>sessões</sessions> abertas e a <activity>atividade</activity> da conta.",
       "download": "<b>Baixar uma cópia.</b> Em <data>Conta › Seus dados</data>, o botão \"Baixar meus dados\" gera na hora um arquivo com tudo o que guardamos sobre você.",
-      "delete": "<b>Excluir.</b> Em <account>Conta</account>, \"Excluir conta\".",
+      "delete": "<b>Excluir.</b> Em <account>Conta</account>, \"Excluir conta\". O registro que fica depois da exclusão não sai com o pedido, pelo mesmo motivo: atender à lei e investigar crimes.",
       "ask": "<b>O resto.</b> Para exercer qualquer outro direito da LGPD, escreva para <mail></mail>. Respondemos em até 15 dias.",
       "anpd": "Se achar que seus dados foram mal cuidados, você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD)."
     },

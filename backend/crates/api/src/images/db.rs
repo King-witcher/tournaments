@@ -42,7 +42,8 @@ pub enum Scope {
 }
 
 impl Scope {
-    fn tenant(self) -> Option<i64> {
+    /// A comunidade; `None`: a foto.
+    pub fn tenant(self) -> Option<i64> {
         match self {
             Self::Logo { tenant }
             | Self::TenantCover { tenant }

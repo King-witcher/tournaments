@@ -1,13 +1,20 @@
 //! O envio do feedback, depois de validado e conferido: o contexto que a API
 //! lê por conta própria (o user agent do cabeçalho, a janela dentro da faixa
 //! da tabela, a comunidade e o torneio do caminho) e a gravação do feedback
-//! com as imagens, numa transação.
+//! com as imagens, numa transação (com quem as enviou, de onde, no rastro).
 
 use axum::http::{HeaderMap, header::USER_AGENT};
 use sqlx::PgPool;
 
-use super::{context::Page, db, types::NewFeedback};
-use crate::shared::ApiError;
+use super::{
+    context::Page,
+    db::{self, PendingImage},
+    types::NewFeedback,
+};
+use crate::{
+    audit::{self, UploadKind},
+    shared::ApiError,
+};
 
 /// Caracteres do user agent guardados (o mesmo check está na tabela).
 const MAX_USER_AGENT: usize = 500;
@@ -40,9 +47,14 @@ pub struct Sending<'a> {
     pub page: &'a Page,
     pub user_agent: &'a str,
     pub body: &'a NewFeedback,
+    /// As imagens, já conferidas no bucket, na ordem.
+    pub images: &'a [PendingImage],
+    /// De onde veio o pedido, para o rastro das imagens.
+    pub from: audit::Client<'a>,
 }
 
-/// Grava o feedback e anexa as imagens (já conferidas no bucket), numa
+/// Grava o feedback e anexa as imagens (já conferidas no bucket), com quem as
+/// enviou e de onde no rastro (`audit::record_uploads`), numa
 /// transação. 404 `feedback.upload_not_found` se uma delas sumiu no meio
 /// (a rotina diária, outra aba).
 pub async fn store(db: &PgPool, s: &Sending<'_>) -> Result<i64, ApiError> {
@@ -62,10 +74,24 @@ pub async fn store(db: &PgPool, s: &Sending<'_>) -> Result<i64, ApiError> {
         tournament,
     };
     let id = db::insert(&mut tx, &row).await?;
-    let images = &s.body.images;
-    if db::attach_images(&mut tx, id, s.author, images).await? != images.len() as u64 {
+    let ids: Vec<i64> = s.images.iter().map(|i| i.id).collect();
+    if db::attach_images(&mut tx, id, s.author, &ids).await? != ids.len() as u64 {
         return Err(ApiError::not_found("feedback.upload_not_found"));
     }
+    let uploads: Vec<audit::Upload> = s
+        .images
+        .iter()
+        .map(|i| audit::Upload {
+            user_id: s.author,
+            kind: UploadKind::Feedback,
+            object_key: &i.object_key,
+            content_type: i.content_type.mime(),
+            size: i.size,
+            tenant,
+            tournament,
+        })
+        .collect();
+    audit::record_uploads(&mut tx, s.from, &uploads).await?;
     tx.commit().await?;
     Ok(id)
 }

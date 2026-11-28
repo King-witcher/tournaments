@@ -1,7 +1,8 @@
-//! O registro de auditoria da conta (`account.*`): de onde veio o pedido (o
-//! IP e o navegador, que só os eventos de conta guardam) e o evento sobre a
-//! própria conta. O alvo é sempre a conta; quem agiu é ela, menos na falha ao
-//! entrar, em que não se sabe quem tentou.
+//! De onde veio o pedido (o IP e o navegador): no registro de auditoria da
+//! conta (`account.*`, os únicos eventos que os guardam), com o evento sobre a
+//! própria conta, e no rastro dos uploads (`client`). O alvo do evento é
+//! sempre a conta; quem agiu é ela, menos na falha ao entrar, em que não se
+//! sabe quem tentou.
 
 use std::{convert::Infallible, net::IpAddr};
 
@@ -9,7 +10,7 @@ use axum::{extract::FromRequestParts, http::request::Parts};
 
 use super::session::user_agent;
 use crate::{
-    audit::{Action, Actor, Entry, Target},
+    audit::{self, Action, Actor, Entry, Target},
     shared::ClientIp,
 };
 
@@ -42,6 +43,15 @@ impl AccountAudit {
     pub fn sign_in_failed(&self, user_id: i64) -> Entry {
         let entry = Entry::new(Action::AccountSignInFailed, Actor::Unknown);
         self.on(entry, user_id).detail("method", "password")
+    }
+
+    /// De onde veio o pedido, para o rastro dos uploads
+    /// (`audit::record_uploads`).
+    pub fn client(&self) -> audit::Client<'_> {
+        audit::Client {
+            ip: self.ip,
+            user_agent: self.user_agent.as_deref(),
+        }
     }
 
     fn on(&self, entry: Entry, user_id: i64) -> Entry {
