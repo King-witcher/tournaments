@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/discord/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["discord_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/email": {
         parameters: {
             query?: never;
@@ -3088,6 +3104,18 @@ export interface components {
             /** @description Os avisos que existem, na ordem em que aparecem. */
             available: components["schemas"]["AvailableEvent"][];
             webhook?: components["schemas"]["WebhookSettings"] | null;
+        };
+        /**
+         * @description Se a API está sem chamar o Discord depois de um 429 (em produção, o IP de
+         *     saída bloqueado).
+         */
+        DiscordStatus: {
+            /**
+             * Format: int32
+             * @description Segundos até a API voltar a tentar; 0 quando `unstable` é falso.
+             */
+            retry_after_secs: number;
+            unstable: boolean;
         };
         /** @description Um time da formação salva. */
         DraftTeam: {
@@ -7663,6 +7691,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    discord_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Público e sem custo (lê a pausa da saída, em memória). `unstable`: o Discord respondeu 429 há pouco e a API não o chama até a pausa acabar, em `retry_after_secs`; entrar por ele falharia com auth.discord_rate_limited */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordStatus"];
                 };
             };
         };

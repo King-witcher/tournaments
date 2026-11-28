@@ -87,6 +87,14 @@ impl OutboundGate {
         self.pause_at(Instant::now(), duration);
     }
 
+    /// Quanto falta para a pausa acabar; `None` sem pausa em andamento. A fila
+    /// de ritmo (`Busy`) não conta: ela só diz que há gente na frente.
+    pub fn paused_for(&self) -> Option<Duration> {
+        let state = self.state.lock().expect("trava da saída");
+        let left = state.paused_until.saturating_duration_since(Instant::now());
+        (!left.is_zero()).then_some(left)
+    }
+
     fn pause_at(&self, now: Instant, duration: Duration) {
         let mut state = self.state.lock().expect("trava da saída");
         state.paused_until = state.paused_until.max(now + duration);
@@ -171,6 +179,20 @@ mod tests {
             })
         );
         assert_eq!(gate.reserve(now + 5 * SECOND), Ok(Duration::ZERO));
+    }
+
+    #[test]
+    fn paused_for_reports_only_a_pause_in_progress() {
+        let gate = gate();
+        assert_eq!(gate.paused_for(), None);
+        let now = Instant::now();
+        for _ in 0..4 {
+            gate.reserve(now).unwrap();
+        }
+        assert_eq!(gate.paused_for(), None, "a fila cheia não é pausa");
+        gate.pause(10 * SECOND);
+        let left = gate.paused_for().expect("pausada");
+        assert!(left > 9 * SECOND && left <= 10 * SECOND);
     }
 
     #[tokio::test]

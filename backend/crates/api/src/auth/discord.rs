@@ -88,6 +88,12 @@ pub trait DiscordApi: Send + Sync {
         redirect_uri: &str,
     ) -> anyhow::Result<String>;
     async fn fetch_user(&self, access_token: &str) -> anyhow::Result<DiscordUser>;
+
+    /// Quanto falta para a API voltar a chamar o Discord depois de um 429 (o
+    /// que o front mostra como "instável"); `None` sem pausa.
+    fn paused_for(&self) -> Option<Duration> {
+        None
+    }
 }
 
 pub struct HttpDiscord {
@@ -163,6 +169,10 @@ impl DiscordApi for HttpDiscord {
             .json()
             .await
             .context("resposta do usuário")
+    }
+
+    fn paused_for(&self) -> Option<Duration> {
+        self.gate.paused_for()
     }
 }
 

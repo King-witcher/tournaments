@@ -91,6 +91,13 @@ impl DiscordApi for GatedDiscord {
     async fn fetch_user(&self, _: &str) -> anyhow::Result<DiscordUser> {
         Err(self.0.into())
     }
+
+    fn paused_for(&self) -> Option<std::time::Duration> {
+        match self.0 {
+            Refused::Paused { retry_after } => Some(retry_after),
+            Refused::Busy { .. } => None,
+        }
+    }
 }
 
 #[async_trait]

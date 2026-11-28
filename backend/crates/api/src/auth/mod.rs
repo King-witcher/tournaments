@@ -5,7 +5,8 @@
 //! (o banco também confere). Os provedores (`provider.rs`)
 //! dividem o fluxo de `oauth.rs`, com PKCE gerado no navegador (o formato do
 //! state, do verifier e do challenge em `pkce.rs`); o que é de cada um fica em
-//! `discord.rs` e `google.rs`. O cadastro com senha exige email e só cria a
+//! `discord.rs` e `google.rs`. `GET /auth/discord/status` diz se a saída para o
+//! Discord está em pausa por um 429 (o botão de entrar avisa). O cadastro com senha exige email e só cria a
 //! conta quando o link é aberto ou o código do mesmo email é digitado
 //! (`signup.rs`); entrar por email e a troca de email (`email_change.rs`) também
 //! aceitam os dois, com os textos em `emails/`. Na conta que só entra pelo email,
@@ -77,6 +78,7 @@ pub use super_admin::SuperAdmin;
 
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
+        .routes(routes!(oauth::discord_status))
         .routes(routes!(oauth::discord_authorize))
         .routes(routes!(oauth::discord_login))
         .routes(routes!(oauth::discord_link))

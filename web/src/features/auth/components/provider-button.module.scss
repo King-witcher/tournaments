@@ -1,0 +1,18 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+// O alerta antes do texto, na cor do botão (o ícone usa `currentColor`).
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: spacing.$spacing-03;
+}
+
+// Embaixo do botão, na coluna estreita do `ActionWithNote`.
+.note {
+  @include type.type-style("helper-text-01");
+
+  max-inline-size: calc(#{spacing.$spacing-13} * 2);
+  color: theme.$text-secondary;
+}

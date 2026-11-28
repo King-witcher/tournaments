@@ -25,6 +25,15 @@ pub struct OAuthRedirect {
     pub url: String,
 }
 
+/// Se a API está sem chamar o Discord depois de um 429 (em produção, o IP de
+/// saída bloqueado).
+#[derive(Serialize, ToSchema)]
+pub struct DiscordStatus {
+    pub unstable: bool,
+    /// Segundos até a API voltar a tentar; 0 quando `unstable` é falso.
+    pub retry_after_secs: u32,
+}
+
 /// O code que o provedor mandou ao callback do front, com o verifier da aba.
 #[derive(Deserialize, ToSchema)]
 pub struct OAuthCode {

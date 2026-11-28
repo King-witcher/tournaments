@@ -32,7 +32,10 @@ use super::{
     notify::notify,
     pkce,
     provider::Provider,
-    types::{LoginMethods, OAuthCode, OAuthRedirect, OAuthSignedIn, OAuthStart, UnlinkLogin},
+    types::{
+        DiscordStatus, LoginMethods, OAuthCode, OAuthRedirect, OAuthSignedIn, OAuthStart,
+        UnlinkLogin,
+    },
 };
 use crate::{
     AppState,
@@ -52,6 +55,22 @@ const LINK_FLOW_SECS: u64 = 10 * 60;
 /// LAN inteira atrás do mesmo IP. A rota é anônima e chama o Discord.
 const DISCORD_LOGINS_PER_IP: u32 = 20;
 const DISCORD_LOGIN_WINDOW: Duration = Duration::from_secs(10 * 60);
+
+#[utoipa::path(
+    get,
+    path = "/auth/discord/status",
+    tag = "auth",
+    responses(
+        (status = OK, body = DiscordStatus, description = "Público e sem custo (lê a pausa da saída, em memória). `unstable`: o Discord respondeu 429 há pouco e a API não o chama até a pausa acabar, em `retry_after_secs`; entrar por ele falharia com auth.discord_rate_limited"),
+    )
+)]
+pub async fn discord_status(State(state): State<AppState>) -> Json<DiscordStatus> {
+    let left = state.discord.paused_for();
+    Json(DiscordStatus {
+        unstable: left.is_some(),
+        retry_after_secs: left.map_or(0, |wait| wait.as_secs_f64().ceil() as u32),
+    })
+}
 
 #[utoipa::path(
     post,

@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use api::shared::Refused;
 use axum::{
+    Router,
     body::Body,
     http::{Method, Request, StatusCode, header},
 };
@@ -60,6 +61,27 @@ async fn a_closed_exit_answers_without_going_to_discord() {
         let (got, body, _) = exchange(&app, "discord", "login", None, VERIFIER).await;
         assert_eq!((got, body), (status, err(code)));
     }
+}
+
+#[tokio::test]
+async fn the_status_says_whether_the_exit_is_paused() {
+    let (db, _lease) = crate::db::test_db().await;
+    let status = |app: Router| async move {
+        let res = send(&app, get("/auth/discord/status", None)).await;
+        assert_eq!(res.status(), StatusCode::OK);
+        serde_json::from_str::<serde_json::Value>(&body_text(res).await).unwrap()
+    };
+
+    let free = status(app(db.clone(), None, true)).await;
+    assert_eq!(free, json!({ "unstable": false, "retry_after_secs": 0 }));
+
+    let wait = Duration::from_millis(1500);
+    let paused = status(gated_app(db.clone(), Refused::Paused { retry_after: wait })).await;
+    assert_eq!(paused, json!({ "unstable": true, "retry_after_secs": 2 }));
+
+    // Fila cheia não é instabilidade.
+    let busy = status(gated_app(db.clone(), Refused::Busy { retry_after: wait })).await;
+    assert_eq!(busy, json!({ "unstable": false, "retry_after_secs": 0 }));
 }
 
 #[tokio::test]
