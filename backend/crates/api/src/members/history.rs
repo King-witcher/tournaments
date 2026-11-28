@@ -4,6 +4,7 @@
 //! situação, a colocação e o time dele (`my_tournaments::entries`, a mesma
 //! entrada de `/me/tournaments`: o time e a colocação nos encerrados lidos
 //! de todos os torneios de uma vez; a fase inteira, só nos em andamento).
+//! E os títulos de cada membro, para a lista de membros (`titles`).
 
 use std::{cmp::Reverse, collections::HashMap};
 
@@ -12,11 +13,12 @@ use sqlx::PgConnection;
 
 use super::types::MemberTournament;
 use crate::{
+    matches,
     my_tournaments::{self, Registered},
     participants,
     shared::ApiError,
     tenants::{Role, TenantId, TenantMember},
-    tournaments::{self, TournamentSummary},
+    tournaments::{self, TournamentStatus, TournamentSummary},
 };
 
 /// Os torneios em que `user_id` está inscrito, como `viewer` os vê, do mais
@@ -63,6 +65,23 @@ pub async fn of<R>(
             team: e.team,
         })
         .collect())
+}
+
+/// Quantos torneios encerrados da comunidade cada jogador venceu, entre os
+/// que `viewer` vê (a mesma lista de `of`): a coluna da lista de membros.
+/// Conta como `titles` da carreira (o 1º da classificação final), sem os
+/// torneios em andamento.
+pub async fn titles<R>(
+    conn: &mut PgConnection,
+    viewer: &TenantMember<R>,
+) -> Result<HashMap<i64, i32>, ApiError> {
+    let finished: Vec<_> = tournaments::list_in(conn, &[viewer.tenant], &[], viewer.user.id)
+        .await?
+        .into_iter()
+        .filter(|l| l.summary.status == TournamentStatus::Finished)
+        .map(|l| l.id)
+        .collect();
+    matches::final_titles(conn, &finished).await
 }
 
 /// Ordem crescente de recência: sem data de início (só rascunho) é o mais

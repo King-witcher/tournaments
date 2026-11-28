@@ -3947,6 +3947,15 @@ export interface components {
         LinkToken: {
             token: string;
         };
+        /** @description Um membro na lista da comunidade. */
+        ListedMember: components["schemas"]["Member"] & {
+            /**
+             * Format: int32
+             * @description Torneios encerrados da comunidade que ele venceu (1º lugar; no TDM, o
+             *     time dele), entre os que quem vê vê.
+             */
+            titles: number;
+        };
         /** @enum {string} */
         Locale: "pt" | "es" | "en";
         /**
@@ -12258,13 +12267,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Membros: owner, organizers e players, cada grupo por apelido */
+            /** @description Membros: owner, organizers e players, cada grupo por apelido, com os títulos de cada um */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Member"][];
+                    "application/json": components["schemas"]["ListedMember"][];
                 };
             };
             /** @description auth.unauthenticated */

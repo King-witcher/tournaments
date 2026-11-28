@@ -40,6 +40,7 @@
     "member": "Miembro",
     "role": "Rol",
     "since": "Desde",
+    "titles": "Títulos",
     "empty": "Todavía no hay nadie en la comunidad.",
     "actions": "Acciones de {name}",
     "makeOrganizer": "Hacer organizador",

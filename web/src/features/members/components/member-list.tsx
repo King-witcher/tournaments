@@ -20,7 +20,8 @@ function canRemove(viewer: Role, member: Role) {
 }
 
 /**
- * A aba Membros: a tabela (membro com avatar, papel, desde), com busca; a
+ * A aba Membros: a tabela (membro com avatar, papel, títulos, desde), com
+ * busca e os títulos ordenáveis (torneios encerrados que venceu); a
  * linha abre a página da pessoa. O owner edita apelidos, troca papéis e remove; o
  * organizador remove jogadores. O número de membros e "Convidar" ficam no
  * cabeçalho da seção (`MemberCount`, `MemberInviteAction`). Fica em
@@ -45,6 +46,12 @@ export async function MemberList({ slug }: { slug: string }) {
         columns={[
           { key: "member", header: t("member") },
           { key: "role", header: t("role") },
+          {
+            key: "titles",
+            header: t("titles"),
+            secondary: true,
+            sortable: true,
+          },
           { key: "since", header: t("since"), secondary: true },
         ]}
         rows={members.map((member) => {
@@ -58,8 +65,10 @@ export async function MemberList({ slug }: { slug: string }) {
             cells: {
               member: <MemberName member={member} />,
               role: tRoles(member.role),
+              titles: String(member.titles),
               since: <LocalDate value={member.joined_at} />,
             },
+            sort: { titles: member.titles },
             actions:
               changeRole || editNickname || remove ? (
                 <MemberActions

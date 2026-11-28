@@ -153,6 +153,20 @@ async fn career_has_series_maps_titles_and_the_streak() {
     assert_eq!(c["streak"], json!({ "won": false, "count": 1 }));
     assert_eq!((&c["titles"], &c["podiums"]), (&json!(0), &json!(1)));
     assert_eq!(c["best_placement"], json!({ "rank": 3, "tied": 2 }));
+
+    // A lista de membros conta os mesmos títulos.
+    let (status, list) = get(&app, "/tenants/quake-br/members", &bia).await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    let titles = |user: &User| {
+        list.as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["user_id"] == user.id)
+            .map(|m| m["titles"].clone())
+    };
+    assert_eq!(titles(&p[0]), Some(json!(1)));
+    assert_eq!(titles(&p[1]), Some(json!(0)));
+    assert_eq!(titles(&ana), Some(json!(0)));
 }
 
 /// Quantos mapas de `of` o filtro `query` acha, como `viewer` vê.

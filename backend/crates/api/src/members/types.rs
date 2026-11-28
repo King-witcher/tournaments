@@ -21,6 +21,16 @@ pub struct Member {
     pub joined_at: DateTime<Utc>,
 }
 
+/// Um membro na lista da comunidade.
+#[derive(Serialize, ToSchema)]
+pub struct ListedMember {
+    #[serde(flatten)]
+    pub member: Member,
+    /// Torneios encerrados da comunidade que ele venceu (1º lugar; no TDM, o
+    /// time dele), entre os que quem vê vê.
+    pub titles: i32,
+}
+
 /// Um torneio em que o membro se inscreveu.
 #[derive(Serialize, ToSchema)]
 pub struct MemberTournament {

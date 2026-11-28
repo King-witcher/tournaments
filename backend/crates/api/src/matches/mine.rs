@@ -1,7 +1,8 @@
 //! Onde quem vê está num torneio e qual é a próxima partida dele, para a
 //! lista dos torneios dele em todas as comunidades (`/me/tournaments`) e para
 //! a entrada de um torneio só; onde ele terminou nos encerrados, de vários de
-//! uma vez (`final_places`); e onde outro inscrito está, sem a próxima
+//! uma vez (`final_places`), e quantos cada um venceu (`final_titles`, a
+//! lista de membros); e onde outro inscrito está, sem a próxima
 //! partida, para o perfil do membro na comunidade (`place_of`).
 //!
 //! Com fases ligadas: na fase atual, a colocação dela só vale como a do
@@ -9,6 +10,8 @@
 //! começou), quem jogou a atual espera a seguinte, confirma presença ou é
 //! suplente (`chain::projection`); quem ficou numa fase anterior tem a
 //! posição da classificação final (`chain::standings`).
+
+use std::collections::HashMap;
 
 use chrono::Utc;
 use engine::{
@@ -134,6 +137,29 @@ pub async fn final_places(
             (!due).then_some((place, last.number))
         })
         .collect())
+}
+
+/// Quantos dos torneios encerrados de `finished` cada jogador venceu: o 1º da
+/// classificação final, como o `Place::Champion` de `final_places` (no TDM,
+/// conta para cada jogador do time). Pela chave como está, sem aplicar as
+/// confirmações por tempo vencidas. Duas idas ao banco para todos.
+pub async fn final_titles(
+    conn: &mut PgConnection,
+    finished: &[TournamentId],
+) -> Result<HashMap<i64, i32>, ApiError> {
+    let mut titles = HashMap::new();
+    for c in stage::brackets(conn, finished).await? {
+        if c.stages.is_empty() {
+            continue;
+        }
+        for p in chain::standings(&c).iter().filter(|p| p.rank == 1) {
+            let team = c.teams.iter().find(|t| t.id == p.participant.0);
+            for m in team.into_iter().flat_map(|t| &t.members) {
+                *titles.entry(m.user_id).or_insert(0) += 1;
+            }
+        }
+    }
+    Ok(titles)
 }
 
 /// Como `place`, para outro inscrito, `user_id`, no torneio `slug` como

@@ -2,8 +2,8 @@ use axum::{Json, extract::State, http::StatusCode};
 use sqlx::PgConnection;
 
 use super::{
-    db, departure,
-    types::{Member, MemberPath, SetNickname, SetRole, UpdateMyMembership},
+    db, departure, history,
+    types::{ListedMember, Member, MemberPath, SetNickname, SetRole, UpdateMyMembership},
 };
 use crate::{
     AppState,
@@ -184,7 +184,7 @@ pub async fn remove_member(
     tag = "tenants",
     params(("slug" = String, Path, description = "Slug do tenant")),
     responses(
-        (status = OK, body = Vec<Member>, description = "Membros: owner, organizers e players, cada grupo por apelido"),
+        (status = OK, body = Vec<ListedMember>, description = "Membros: owner, organizers e players, cada grupo por apelido, com os títulos de cada um"),
         (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
         (status = NOT_FOUND, body = ErrorBody, description = "tenant.not_found"),
     )
@@ -192,8 +192,19 @@ pub async fn remove_member(
 pub async fn list_members(
     State(state): State<AppState>,
     member: TenantMember,
-) -> Result<Json<Vec<Member>>, ApiError> {
-    db::list(&state.db, member.tenant, None).await.map(Json)
+) -> Result<Json<Vec<ListedMember>>, ApiError> {
+    let members = db::list(&state.db, member.tenant, None).await?;
+    let mut conn = state.db.acquire().await?;
+    let titles = history::titles(&mut conn, &member).await?;
+    Ok(Json(
+        members
+            .into_iter()
+            .map(|m| ListedMember {
+                titles: titles.get(&m.user_id).copied().unwrap_or(0),
+                member: m,
+            })
+            .collect(),
+    ))
 }
 
 #[utoipa::path(

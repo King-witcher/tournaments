@@ -102,7 +102,7 @@ pub use contest_notice::notify_contested;
 pub use due::{apply_due_confirmations, confirm_all_due};
 pub use finished::announce_finished;
 pub use key::MatchKey;
-pub use mine::{Place, final_places, place, place_from, place_of};
+pub use mine::{Place, final_places, final_titles, place, place_from, place_of};
 pub use result::Side;
 pub use slots::{MatchGames, games as match_games, lock_games as lock_match_games};
 pub use stage::{discard, discard_stage, start, start_stage};
