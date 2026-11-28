@@ -1364,6 +1364,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenants/{slug}/members/{user_id}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_member_statistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenants/{slug}/members/{user_id}/tournaments": {
         parameters: {
             query?: never;
@@ -1438,6 +1454,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["create_adjustment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenants/{slug}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenant_statistics"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2143,6 +2175,22 @@ export interface paths {
         put?: never;
         post: operations["start"];
         delete: operations["undo_start"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenants/{slug}/tournaments/{tournament}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tournament_statistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2878,6 +2926,27 @@ export interface components {
             no_repeat?: components["schemas"]["NoRepeatRule"] | null;
             /** @description Padrão falso. */
             same_team?: boolean;
+        };
+        /** @description Um campeão: escolhas nos mapas jogados, vitórias com ele e bans. */
+        ChampionStatistics: {
+            /**
+             * Format: int32
+             * @description Banido no draft (cada ban de cada lado).
+             */
+            banned: number;
+            name: string;
+            /**
+             * Format: int32
+             * @description Escolhas que foram jogadas (o pick de uma partida que não aconteceu
+             *     não conta); no TDM, uma por jogador.
+             */
+            picked: number;
+            slug: string;
+            /**
+             * Format: int32
+             * @description Dessas, as do lado que venceu o mapa.
+             */
+            wins: number;
         };
         ChangeEmail: {
             /** @description Senha atual: obrigatória se a conta tem senha. */
@@ -3811,6 +3880,57 @@ export interface components {
          * @enum {string}
          */
         FinalTie: "seed" | "organizer";
+        /** @description Um campeão do ponto de vista de um time ou de uma pessoa. */
+        FocusChampion: {
+            /**
+             * Format: int32
+             * @description Banido pelo lado dele.
+             */
+            banned: number;
+            /**
+             * Format: int32
+             * @description Banido pelo adversário, nas séries dele.
+             */
+            banned_against: number;
+            name: string;
+            /**
+             * Format: int32
+             * @description Jogado por ele (no time: por qualquer jogador do time; na pessoa: por ela).
+             */
+            picked: number;
+            slug: string;
+            /** Format: int32 */
+            wins: number;
+        };
+        /** @description Um mapa do ponto de vista de um time ou de uma pessoa. */
+        FocusMap: {
+            /**
+             * Format: int32
+             * @description Banido pelo lado dele.
+             */
+            banned: number;
+            /**
+             * Format: int32
+             * @description Banido pelo adversário, nas séries dele.
+             */
+            banned_against: number;
+            name: string;
+            /**
+             * Format: int32
+             * @description Escolhido pelo lado dele.
+             */
+            picked: number;
+            /** Format: int32 */
+            played: number;
+            slug: string;
+            /** Format: int32 */
+            wins: number;
+        };
+        /** @description Os mapas e campeões de um time ou de uma pessoa: do mais jogado ao menos. */
+        FocusStatistics: {
+            champions: components["schemas"]["FocusChampion"][];
+            maps: components["schemas"]["FocusMap"][];
+        };
         /**
          * @description A formação inteira, salva de uma vez: quem não aparece em nenhum time fica
          *     de reserva, e o time existente que não aparece (ou vem vazio) some.
@@ -4136,6 +4256,56 @@ export interface components {
             name: string;
             slug: string;
         };
+        /** @description Um mapa: o que foi jogado nele e o que o veto fez com ele. */
+        MapStatistics: {
+            /**
+             * Format: double
+             * @description Média de frags somados dos dois lados por mapa; `null` sem placar.
+             */
+            avg_frags?: number | null;
+            /**
+             * Format: double
+             * @description Média da diferença de frags por mapa; `null` sem placar.
+             */
+            avg_margin?: number | null;
+            /**
+             * Format: int32
+             * @description Banido no veto.
+             */
+            banned: number;
+            /**
+             * Format: int32
+             * @description Jogado como decisivo: o que sobrou do veto na série de número ímpar.
+             */
+            deciders: number;
+            name: string;
+            /**
+             * Format: int32
+             * @description Escolhido no veto (pick de um lado).
+             */
+            picked: number;
+            /**
+             * Format: int32
+             * @description Mapas jogados nele depois de um lado escolhê-lo...
+             */
+            picker_games: number;
+            /**
+             * Format: int32
+             * @description ...e quantos desses quem escolheu venceu.
+             */
+            picker_wins: number;
+            /**
+             * Format: int32
+             * @description Mapas confirmados nesta arena.
+             */
+            played: number;
+            slug: string;
+            /**
+             * Format: int32
+             * @description Séries com veto de mapas em que ele estava no pool: a base da taxa de ban.
+             */
+            veto_series: number;
+        };
         /**
          * @description As notificações lidas: até `up_to`, a mais recente que a pessoa tem à vista
          *     em "Marcar todas como lidas" (as que chegaram depois continuam não lidas),
@@ -4432,6 +4602,17 @@ export interface components {
              * @description Mapas vencidos pelo lado do membro; `null` no W.O.
              */
             wins?: number | null;
+        };
+        /** @description Os mapas e campeões de um membro numa modalidade. */
+        MemberStatistics: {
+            statistics: components["schemas"]["FocusStatistics"];
+            /**
+             * Format: int32
+             * @description A modalidade mostrada; `null` sem mapa jogado.
+             */
+            team_size?: number | null;
+            /** @description As modalidades em que ele jogou algum mapa, em ordem. */
+            team_sizes: number[];
         };
         /** @description Um torneio em que o membro se inscreveu. */
         MemberTournament: {
@@ -5376,6 +5557,8 @@ export interface components {
              * @description O rating depois do evento.
              */
             rating: number;
+            /** @description O slug do torneio do mapa; `null` no ajuste. */
+            tournament?: string | null;
             /** @description No mapa, se venceu; `null` no ajuste. */
             won?: boolean | null;
         };
@@ -5409,6 +5592,13 @@ export interface components {
              * @example 32
              */
             k_min: number;
+        };
+        /** @description Quantos de quantos ("3 de 8 séries foram ao último mapa"). */
+        Ratio: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            of: number;
         };
         /** @description Anular o último mapa para ser jogado de novo. */
         ReplayGame: {
@@ -5459,6 +5649,18 @@ export interface components {
         ScheduleAccountDeletion: {
             /** @description Senha atual: obrigatória se a conta tem senha. */
             current_password?: string | null;
+        };
+        /**
+         * @description Um placar de série (do vencedor e do perdedor; na série par empatada, os
+         *     dois iguais) e quantas séries terminaram nele.
+         */
+        ScoreCount: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            loser: number;
+            /** Format: int32 */
+            winner: number;
         };
         Screenshot: {
             /** Format: date-time */
@@ -5924,6 +6126,20 @@ export interface components {
             status: components["schemas"]["TournamentStatus"];
             tournament: components["schemas"]["PendingTournament"];
         };
+        /** @description Mapas, campeões e o resumo de um conjunto de torneios (ou de uma fase). */
+        Statistics: {
+            /**
+             * @description Do mais escolhido ao menos (no empate, o mais banido, depois o nome),
+             *     só os que foram escolhidos ou banidos. Vazio sem draft de campeões.
+             */
+            champions: components["schemas"]["ChampionStatistics"][];
+            /**
+             * @description Do mais jogado ao menos (no empate, o mais banido, depois o nome). Os
+             *     mapas do pool sem jogo nem veto entram com zero.
+             */
+            maps: components["schemas"]["MapStatistics"][];
+            summary: components["schemas"]["Summary"];
+        };
         /** @description A sequência atual: as últimas séries decididas com o mesmo resultado. */
         Streak: {
             /**
@@ -5954,6 +6170,49 @@ export interface components {
              *     inscrito, sem time.
              */
             out: number;
+        };
+        /** @description Os números das séries e dos mapas. */
+        Summary: {
+            /**
+             * Format: int32
+             * @description Séries com draft de campeões (algum ban ou pick de campeão).
+             */
+            champion_draft_series: number;
+            /**
+             * @description Das séries de 3 mapas ou mais decididas nos mapas, com vencedor, as
+             *     que o vencedor ganhou depois de perder o mapa 1.
+             */
+            comebacks: components["schemas"]["Ratio"];
+            /**
+             * @description Das séries de número ímpar de mapas (3 ou mais) decididas nos mapas,
+             *     as que foram ao último possível (2–1 na melhor de 3).
+             */
+            full_length: components["schemas"]["Ratio"];
+            /**
+             * Format: int32
+             * @description Mapas confirmados.
+             */
+            games: number;
+            /**
+             * Format: int32
+             * @description Séries com veto de mapas (algum ban ou pick de mapa).
+             */
+            map_veto_series: number;
+            /**
+             * @description Os placares das séries de 2 mapas ou mais decididas nos mapas, do
+             *     mais comum ao menos (no empate, o de mais mapas primeiro).
+             */
+            scores: components["schemas"]["ScoreCount"][];
+            /**
+             * Format: int32
+             * @description Séries decididas, W.O. inclusive.
+             */
+            series: number;
+            /**
+             * Format: int32
+             * @description Séries decididas por W.O. (do organizador ou por desistência), sem mapa.
+             */
+            walkovers: number;
         };
         /**
          * @description Critério de ordem da tabela: o saldo de séries (round robin) ou os pontos
@@ -6207,6 +6466,17 @@ export interface components {
         };
         TenantDeletionPreview: {
             effect: components["schemas"]["TenantDeletionEffect"];
+        };
+        /** @description As estatísticas da comunidade numa modalidade. */
+        TenantStatistics: {
+            statistics: components["schemas"]["Statistics"];
+            /**
+             * Format: int32
+             * @description A modalidade mostrada; `null` sem torneio iniciado.
+             */
+            team_size?: number | null;
+            /** @description As modalidades (jogadores por time) com torneio iniciado, em ordem. */
+            team_sizes: number[];
         };
         TestDiscord: {
             locale?: components["schemas"]["Locale"] | null;
@@ -6538,6 +6808,20 @@ export interface components {
              */
             started_at?: string | null;
             status: components["schemas"]["StageStatus"];
+        };
+        /** @description As estatísticas de um torneio. */
+        TournamentStatistics: {
+            /**
+             * Format: int32
+             * @description A fase mostrada; `null`: o torneio inteiro.
+             */
+            stage?: number | null;
+            /** @description As fases com algum mapa ou série decidida, em ordem. */
+            stages: number[];
+            statistics: components["schemas"]["Statistics"];
+            team?: components["schemas"]["FocusStatistics"] | null;
+            /** @description Os times que jogaram (algum mapa ou série decidida), para escolher um. */
+            teams: components["schemas"]["Team"][];
         };
         /**
          * @description rascunho → inscrição → check-in → em andamento → encerrado.
@@ -12498,6 +12782,61 @@ export interface operations {
             };
         };
     };
+    get_member_statistics: {
+        parameters: {
+            query?: {
+                /** @description Jogadores por time (1: duelo; 2 a 4: TDM). Sem ele, o de mais mapas. */
+                team_size?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Id do usuário membro */
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os mapas e campeões do membro nos torneios da comunidade numa modalidade (a pedida, se ele jogou nela; senão, a de mais mapas dele): mapas confirmados em que estava na escalação, o que o lado dele escolheu e baniu nessas séries, o que o adversário baniu e os campeões que ele jogou */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberStatistics"];
+                };
+            };
+            /** @description request.invalid_path, request.invalid_query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, member.not_found (não é membro ativo) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_member_tournaments: {
         parameters: {
             query?: never;
@@ -12812,6 +13151,59 @@ export interface operations {
             };
             /** @description rating.delta_invalid {max} (zero ou além de ±max), rating.reason_invalid {max}, request.invalid_body */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tenant_statistics: {
+        parameters: {
+            query?: {
+                /** @description Jogadores por time (1: duelo; 2 a 4: TDM). Sem ele, o de mais mapas. */
+                team_size?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mapas, campeões e o resumo dos torneios iniciados da comunidade numa modalidade (a pedida, se houver torneio nela; senão, a de mais mapas): só mapas confirmados e séries decididas, com o veto contado pelo que valeu (o desfeito não conta) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantStatistics"];
+                };
+            };
+            /** @description request.invalid_query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16636,6 +17028,63 @@ export interface operations {
             };
             /** @description tournament.not_in_progress */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tournament_statistics: {
+        parameters: {
+            query?: {
+                /** @description Só esta fase (a posição, de 1 em diante). Sem ela, o torneio inteiro. */
+                stage?: number;
+                /** @description O time (ou, no duelo, o jogador) de `teams` a detalhar. */
+                team?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mapas, campeões e o resumo do torneio (ou de uma fase), ao vivo e iguais para todos, os times que jogaram e, com `team`, os mapas e campeões dele */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TournamentStatistics"];
+                };
+            };
+            /** @description request.invalid_path, request.invalid_query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

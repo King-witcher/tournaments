@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select stage as \"stage!\" from match_games where tournament_id = $1 and status = 'confirmed'\n           union\n           select stage from match_results where tournament_id = $1 and status = 'confirmed'\n           order by 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "stage!",
+        "type_info": "Int2",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "cda99b4015f6ef955f13f092368ab06f0da3398be4f48702bfeed8e34f845f78"
+}

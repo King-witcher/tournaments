@@ -2,46 +2,48 @@
 
 import type { LineChartOptions, ScaleTypes } from "@carbon/charts-react";
 import dynamic from "next/dynamic";
-import { useLocale, useTranslations } from "next-intl";
-import { useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 
-import { useTheme } from "@/shared/hooks/use-theme";
+import { useChartBase } from "@/shared/hooks/use-chart-base";
 import styles from "./line-chart.module.scss";
 
-/** Um ponto da série: a data (ISO) e o valor. */
-export type LineChartPoint = {
+type Point = {
   /** O nome da série; com uma série só, o que o valor é ("Rating"). */
   group: string;
-  date: string;
   value: number;
 };
 
+/** Um ponto no eixo do tempo: a data (ISO) e o valor. */
+export type LineChartTimePoint = Point & { date: string };
+/** Um ponto no eixo de contagem: o número inteiro (a rodada, o mapa 3). */
+export type LineChartIndexPoint = Point & { key: number };
+/** Um ponto no eixo de nomes: a categoria, na ordem da lista. */
+export type LineChartLabelPoint = Point & { key: string };
+/** Um ponto da série: `date` no eixo do tempo, `key` nos outros. */
+export type LineChartPoint =
+  | LineChartTimePoint
+  | LineChartIndexPoint
+  | LineChartLabelPoint;
+
+/** O que o eixo X é: o tempo (o padrão), uma contagem ou nomes, com o título. */
+export type LineChartAxis =
+  | { kind: "time" }
+  | { kind: "index"; title: string }
+  | { kind: "labels"; title: string };
+
 type Props = {
-  points: LineChartPoint[];
   /** O que o gráfico mostra, para leitor de tela ("Rating ao longo do tempo"). */
   label: string;
   /** O título do eixo do valor ("Rating"). */
   valueTitle: string;
-};
+} & (
+  | { axis?: { kind: "time" }; points: LineChartTimePoint[] }
+  | { axis: { kind: "index"; title: string }; points: LineChartIndexPoint[] }
+  | { axis: { kind: "labels"; title: string }; points: LineChartLabelPoint[] }
+);
 
-const DARK = "(prefers-color-scheme: dark)";
-
-function subscribeDark(onChange: () => void) {
-  const query = window.matchMedia(DARK);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-/** O tema escuro está valendo: o escolhido ou, sem escolha, o do navegador. */
-function useDark() {
-  const { theme } = useTheme();
-  const systemDark = useSyncExternalStore(
-    subscribeDark,
-    () => window.matchMedia(DARK).matches,
-    () => false,
-  );
-  return theme === "dark" || (theme === "system" && systemDark);
-}
+/** Até 10 de distância, uma marca por inteiro; acima, as do d3, já inteiras. */
+const DENSE_TICKS = 10;
 
 /** O gráfico carregando, na altura dele (também para o esqueleto da página). */
 export function LineChartSkeleton() {
@@ -54,38 +56,87 @@ const Canvas = dynamic(() => import("./line-chart-canvas"), {
 });
 
 /**
- * Gráfico de linha no tempo (`LineChart` do Carbon Charts), para como um
- * número mudou ao longo do tempo (a evolução do rating). Vai dentro de um
- * `Panel`: o tema do gráfico segue o do site (`white` no claro, `g90`, a
+ * As opções do eixo X (`bottom`): o tempo pela `date`, a contagem e os nomes
+ * pela `key`. A contagem não começa no zero (a rodada 1 é a primeira) e só
+ * marca inteiros; os nomes seguem a ordem em que aparecem na lista.
+ */
+function bottomAxis(
+  axis: LineChartAxis,
+  points: LineChartPoint[],
+  dateTitle: string,
+  locale: string,
+): NonNullable<LineChartOptions["axes"]>["bottom"] {
+  if (axis.kind === "time") {
+    return {
+      mapsTo: "date",
+      scaleType: "time" as ScaleTypes,
+      title: dateTitle,
+    };
+  }
+  const keys = points.map((p) => ("key" in p ? p.key : ""));
+  if (axis.kind === "labels") {
+    return {
+      mapsTo: "key",
+      scaleType: "labels" as ScaleTypes,
+      title: axis.title,
+      domain: [...new Set(keys)],
+    };
+  }
+  const numbers = keys.filter((k): k is number => typeof k === "number");
+  const min = Math.min(...numbers);
+  const max = Math.max(...numbers);
+  const dense = numbers.length > 0 && max - min <= DENSE_TICKS;
+  return {
+    mapsTo: "key",
+    scaleType: "linear" as ScaleTypes,
+    title: axis.title,
+    includeZero: false,
+    ticks: {
+      ...(dense && {
+        values: Array.from({ length: max - min + 1 }, (_, i) => min + i),
+      }),
+      formatter: (tick: number | Date) =>
+        typeof tick === "number" && Number.isInteger(tick)
+          ? tick.toLocaleString(locale)
+          : "",
+    },
+  };
+}
+
+/**
+ * Gráfico de linha (`LineChart` do Carbon Charts), para como um número mudou
+ * ao longo de algo: o tempo (a evolução do rating, o padrão), uma contagem
+ * (`axis={{ kind: "index", title }}`, pontos com `key` inteiro: a rodada) ou
+ * nomes em ordem (`kind: "labels"`, `key` de texto: as fases). Vai dentro de
+ * um `Panel`: o tema do gráfico segue o do site (`white` no claro, `g90`, a
  * camada do `Panel`, no escuro) e muda junto com ele. O pacote do gráfico e o
  * CSS dele só carregam no navegador e só na página que o usa; enquanto
- * chegam, o esqueleto na altura do gráfico. Sem legenda (uma série só: o
- * título da seção diz o que é), sem a barra de ferramentas (a alternativa em
- * tabela é a lista que a página já tem) e com o tooltip do Carbon, com a data
- * e o valor no idioma da página. O eixo do valor não começa no zero: a
- * variação é pequena perto do valor.
+ * chegam, o esqueleto na altura do gráfico. Sem legenda com uma série só (o
+ * título da seção diz o que é; com mais de uma, a legenda aparece), sem a
+ * barra de ferramentas (a alternativa em tabela é a lista que a página já
+ * tem) e com o tooltip do Carbon, com a data e o valor no idioma da página. O
+ * eixo do valor não começa no zero: a variação é pequena perto do valor.
  *
  * ```tsx
  * <LineChart points={[{ group: "Rating", date, value: 1540 }]} label="Rating ao longo do tempo" valueTitle="Rating" />
+ * <LineChart axis={{ kind: "index", title: "Rodada" }} points={[{ group: "Pontos", key: 1, value: 3 }]} label="Pontos por rodada" valueTitle="Pontos" />
  * ```
  */
-export function LineChart({ points, label, valueTitle }: Props) {
-  const locale = useLocale();
-  const dark = useDark();
+export function LineChart({
+  points,
+  label,
+  valueTitle,
+  axis = { kind: "time" },
+}: Props) {
+  const { base, locale } = useChartBase(label);
   const t = useTranslations("Common.chart");
+  const groups = new Set(points.map((p) => p.group));
   const options: LineChartOptions = {
-    theme: dark ? "g90" : "white",
+    ...base,
     height: "100%",
-    animations: false,
-    legend: { enabled: false },
-    toolbar: { enabled: false },
-    accessibility: { svgAriaLabel: label },
+    legend: { enabled: groups.size > 1 },
     axes: {
-      bottom: {
-        mapsTo: "date",
-        scaleType: "time" as ScaleTypes,
-        title: t("date"),
-      },
+      bottom: bottomAxis(axis, points, t("date"), locale),
       left: {
         mapsTo: "value",
         scaleType: "linear" as ScaleTypes,
@@ -95,15 +146,6 @@ export function LineChart({ points, label, valueTitle }: Props) {
     },
     points: { radius: 3 },
     curve: "curveLinear",
-    locale: {
-      code: locale,
-      number: (value, language) => value.toLocaleString(language),
-      date: (value, language, format) =>
-        value.toLocaleDateString(language, format),
-      time: (value, language, format) =>
-        value.toLocaleTimeString(language, format),
-      translations: { group: t("group") },
-    },
   };
   return (
     <div className={styles.chart}>

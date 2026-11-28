@@ -42,7 +42,8 @@
     "overview": "Resumen",
     "games": "Partidas",
     "tournaments": "Torneos",
-    "opponents": "Enfrentamientos"
+    "opponents": "Enfrentamientos",
+    "statistics": "Estadísticas"
   },
   "loadingTab": {
     "overview": "Cargando el resumen…",
@@ -75,7 +76,12 @@
   "evolution": {
     "title": "Evolución del rating",
     "label": "Rating a lo largo del tiempo",
-    "value": "Rating"
+    "value": "Rating",
+    "axis": "Mostrar por",
+    "game": "Partida",
+    "tournament": "Torneo",
+    "date": "Fecha",
+    "now": "Ahora"
   },
   "recent": {
     "title": "Últimas series",

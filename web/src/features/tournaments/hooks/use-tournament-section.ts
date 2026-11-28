@@ -7,6 +7,7 @@ import type { TournamentTabKey } from "../lib/tabs";
 const SECTIONS: readonly string[] = [
   "bracket",
   "standings",
+  "statistics",
   "participants",
   "teams",
   "seeding",

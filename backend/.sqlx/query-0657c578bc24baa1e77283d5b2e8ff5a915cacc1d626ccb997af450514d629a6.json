@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select t.team_size, count(g.id) as \"games!\"\n           from tournaments t\n           left join match_games g on g.tournament_id = t.id and g.status = 'confirmed'\n           where t.tenant_id = $1 and t.status in ('in_progress', 'finished')\n           group by t.team_size\n           order by t.team_size",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "team_size",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "team_size"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "games!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "0657c578bc24baa1e77283d5b2e8ff5a915cacc1d626ccb997af450514d629a6"
+}

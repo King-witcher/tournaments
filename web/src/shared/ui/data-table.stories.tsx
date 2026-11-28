@@ -295,3 +295,57 @@ export const ExternalFilter: Story = {
     filterEmpty: "Ninguém desistiu.",
   },
 };
+
+const MAPS = [
+  { name: "Blood Covenant", played: 14, banned: 3, pickWins: 0.64 },
+  { name: "Awoken", played: 11, banned: 6, pickWins: 0.45 },
+  { name: "Ruins of Sarnath", played: 11, banned: 1, pickWins: 0.55 },
+  { name: "Corrupted Keep", played: 8, banned: 9, pickWins: 0.5 },
+  { name: "Vale of Pnath", played: 5, banned: 2 },
+  { name: "Église de Lumière", played: 2, banned: 12, pickWins: 1 },
+];
+
+/**
+ * Ordenável: `sortable` na coluna e o valor no `sort` da linha; o clique no
+ * cabeçalho vai de crescente a decrescente e a sem ordem. Abre pelos mais
+ * jogados (`defaultSort`); o mapa sem "Vitória de quem escolhe" vai para o
+ * fim nos dois sentidos, e o nome compara no idioma ("Église" junto do "E").
+ */
+export const Sortable: Story = {
+  args: {
+    title: "Mapas",
+    description: undefined,
+    label: "Mapas do torneio",
+    searchable: false,
+    defaultSort: { key: "played", direction: "DESC" },
+    columns: [
+      { key: "map", header: "Mapa", sortable: true },
+      { key: "played", header: "Jogado", sortable: true },
+      { key: "banned", header: "Banido", sortable: true },
+      {
+        key: "pickWins",
+        header: "Vitória de quem escolhe",
+        sortable: true,
+        secondary: true,
+      },
+    ],
+    rows: MAPS.map((map) => ({
+      id: map.name,
+      cells: {
+        map: map.name,
+        played: map.played,
+        banned: map.banned,
+        pickWins:
+          map.pickWins === undefined
+            ? "—"
+            : `${Math.round(map.pickWins * 100)}%`,
+      },
+      sort: {
+        map: map.name,
+        played: map.played,
+        banned: map.banned,
+        ...(map.pickWins !== undefined && { pickWins: map.pickWins }),
+      },
+    })),
+  },
+};

@@ -1,0 +1,125 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select tournament_id, stage, match_key, best_of, winner, a_wins, b_wins, side_a, side_b\n           from match_results\n           where tournament_id = any($1) and ($2::smallint is null or stage = $2)\n             and status = 'confirmed'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tournament_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "tournament_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "stage",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "stage"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "match_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "match_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "best_of",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "best_of"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "winner",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "winner"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "a_wins",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "a_wins"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "b_wins",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "b_wins"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "side_a",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "side_a"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "side_b",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "side_b"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "3782bdcba5c96d05ce39970ceb14258d55203646f8dde85591689d8841667cf7"
+}

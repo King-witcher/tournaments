@@ -116,6 +116,7 @@ export async function MemberShell({ tenant, user, children }: Props) {
           { href: `${base}/games`, label: t("tabs.games") },
           { href: `${base}/tournaments`, label: t("tabs.tournaments") },
           { href: `${base}/opponents`, label: t("tabs.opponents") },
+          { href: `${base}/statistics`, label: t("tabs.statistics") },
         ]}
       >
         {children}

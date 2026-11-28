@@ -90,6 +90,8 @@ pub struct RatingPoint {
     pub delta: i32,
     /// No mapa, se venceu; `null` no ajuste.
     pub won: Option<bool>,
+    /// O slug do torneio do mapa; `null` no ajuste.
+    pub tournament: Option<String>,
 }
 
 /// Um ajuste manual.

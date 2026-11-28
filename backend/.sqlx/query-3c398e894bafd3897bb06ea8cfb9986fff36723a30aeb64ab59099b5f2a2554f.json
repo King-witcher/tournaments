@@ -1,0 +1,149 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select tournament_id, stage, match_key, side_a, side_b, kind, side, map_id,\n                  champion_id, pick_game, player_id\n           from match_veto_events\n           where tournament_id = any($1) and ($2::smallint is null or stage = $2)\n             and kind in ('begin', 'game', 'ban', 'pick', 'vote', 'undo')\n           order by id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tournament_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "tournament_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "stage",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "stage"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "match_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "match_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "side_a",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "side_a"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "side_b",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "side_b"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "side",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "side"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "map_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "map_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "champion_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "champion_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "pick_game",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "pick_game"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "player_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "player_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "3c398e894bafd3897bb06ea8cfb9986fff36723a30aeb64ab59099b5f2a2554f"
+}

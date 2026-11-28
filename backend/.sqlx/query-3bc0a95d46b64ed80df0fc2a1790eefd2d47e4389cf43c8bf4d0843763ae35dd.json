@@ -1,0 +1,156 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select g.id, g.tournament_id, g.stage, g.match_key, g.number, g.side_a, g.side_b,\n                  g.winner, g.map_id, g.a_frags, g.b_frags,\n                  coalesce(r.best_of, s.best_of) as \"best_of!\"\n           from match_games g\n           join tournament_stages s on s.tournament_id = g.tournament_id and s.position = g.stage\n           left join match_results r\n                  on r.tournament_id = g.tournament_id and r.stage = g.stage\n                 and r.match_key = g.match_key\n           where g.tournament_id = any($1) and ($2::smallint is null or g.stage = $2)\n             and g.status = 'confirmed'\n           order by g.tournament_id, g.stage, g.match_key, g.number",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tournament_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "tournament_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "stage",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "stage"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "match_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "match_key"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "number",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "side_a",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "side_a"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "side_b",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "side_b"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "winner",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "winner"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "map_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "map_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "a_frags",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "a_frags"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "b_frags",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "b_frags"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "best_of!",
+        "type_info": "Int2",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "3bc0a95d46b64ed80df0fc2a1790eefd2d47e4389cf43c8bf4d0843763ae35dd"
+}

@@ -29,6 +29,7 @@ mod scanners;
 mod schema;
 mod screenshots;
 mod stages;
+mod statistics;
 mod teams;
 mod tenants;
 mod tickets;

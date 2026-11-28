@@ -19,6 +19,7 @@ export type TournamentTabKey =
   | "overview"
   | "bracket"
   | "standings"
+  | "statistics"
   | "participants"
   | "teams"
   | "seeding"
@@ -31,7 +32,8 @@ export type TournamentTab = { key: TournamentTabKey; href: string };
 
 /**
  * As seções do torneio, uma coisa por seção: Visão geral, Chave (a partir do
- * início), Classificação (quando `standings`), Inscritos, Times (no torneio
+ * início), Classificação (quando `standings`), Estatísticas (a partir do
+ * início, para todos: mapas e campeões), Inscritos, Times (no torneio
  * de times, para todos) e Ordem da chave (só para a organização; depois de
  * iniciar, para consulta), as três depois de publicar, porque o rascunho não
  * tem inscritos; Regras e Chamados (sempre: o jogador vê os que abriu, a
@@ -60,6 +62,7 @@ export function tournamentTabs(
     tab("overview", ""),
     ...(hasStarted(status) ? [tab("bracket")] : []),
     ...(standings ? [tab("standings")] : []),
+    ...(hasStarted(status) ? [tab("statistics")] : []),
     ...(status === "draft"
       ? []
       : [

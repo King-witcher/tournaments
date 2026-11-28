@@ -29,6 +29,7 @@ pub mod scanners;
 pub mod screenshots;
 pub mod shared;
 mod stages;
+mod statistics;
 mod teams;
 mod tenants;
 pub mod tickets;
@@ -132,6 +133,7 @@ pub fn app(state: AppState, web_origin: HeaderValue) -> Router {
         .merge(data_export::router())
         .merge(push::router())
         .merge(ratings::router())
+        .merge(statistics::router())
         .merge(veto_rooms::router())
         .merge(realtime::router())
         .merge(scanners::router())

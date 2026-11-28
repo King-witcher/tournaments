@@ -119,10 +119,13 @@ pub async fn history(
 ) -> Result<Vec<RatingPoint>, sqlx::Error> {
     sqlx::query_as!(
         RatingPoint,
-        r#"select at, rating_after as rating, delta, won
-           from rating_history
-           where tenant_id = $1 and user_id = $2
-           order by seq"#,
+        r#"select h.at, h.rating_after as rating, h.delta, h.won,
+                  t.slug as "tournament?"
+           from rating_history h
+           left join match_games g on g.id = h.game_id
+           left join tournaments t on t.id = g.tournament_id
+           where h.tenant_id = $1 and h.user_id = $2
+           order by h.seq"#,
         tenant.get(),
         user
     )

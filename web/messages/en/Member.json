@@ -42,7 +42,8 @@
     "overview": "Overview",
     "games": "Games",
     "tournaments": "Tournaments",
-    "opponents": "Head-to-head"
+    "opponents": "Head-to-head",
+    "statistics": "Statistics"
   },
   "loadingTab": {
     "overview": "Loading the overview…",
@@ -75,7 +76,12 @@
   "evolution": {
     "title": "Rating over time",
     "label": "Rating over time",
-    "value": "Rating"
+    "value": "Rating",
+    "axis": "Show by",
+    "game": "Game",
+    "tournament": "Tournament",
+    "date": "Date",
+    "now": "Now"
   },
   "recent": {
     "title": "Recent matches",

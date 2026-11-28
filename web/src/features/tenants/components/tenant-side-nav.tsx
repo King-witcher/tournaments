@@ -5,16 +5,18 @@ import { AppSideNav } from "@/shared/ui/app-side-nav";
 import { AppSideNavLink } from "@/shared/ui/app-side-nav-link";
 import { AppSideNavTitle } from "@/shared/ui/app-side-nav-title";
 import { Avatar } from "@/shared/ui/avatar";
+import { SideNavDivider } from "@/shared/ui/carbon/ui-shell";
 import { getTenant } from "../server";
 import { TenantSettingsMenu } from "./tenant-settings-menu";
 
 /**
  * O menu lateral da comunidade: no topo, "Comunidade", o logo, o nome e o
- * papel de quem vê; as seções (Torneios, Ranking, Membros, Seu perfil e, para
- * a organização, Auditoria e Configurações, com o segundo nível para o owner; o
- * organizer, com a exclusão agendada, não tem o que configurar). Dentro de um
- * torneio, o menu é o dele (`TournamentsSideNav`). Sem sessão ou sem acesso,
- * nada (a página diz o porquê). Fica em `<Suspense>`.
+ * papel de quem vê; as seções (Torneios, Ranking, Estatísticas, Membros, Seu
+ * perfil e, para a organização, depois de um divisor, Auditoria e
+ * Configurações, com o segundo nível para o owner; o organizer, com a exclusão
+ * agendada, não tem o que configurar). O jogador, sem essas, fica sem o
+ * divisor. Dentro de um torneio, o menu é o dele (`TournamentsSideNav`). Sem
+ * sessão ou sem acesso, nada (a página diz o porquê). Fica em `<Suspense>`.
  */
 export async function TenantSideNav({ slug }: { slug: string }) {
   const [loaded, me, t, tRoles, tAudit] = await Promise.all([
@@ -53,13 +55,18 @@ export async function TenantSideNav({ slug }: { slug: string }) {
       <AppSideNavLink href={`/${slug}/ranking`}>
         {t("tabs.ranking")}
       </AppSideNavLink>
+      <AppSideNavLink href={`/${slug}/statistics`}>
+        {t("tabs.statistics")}
+      </AppSideNavLink>
       <AppSideNavLink href={`/${slug}/members`} except={profile}>
         {t("tabs.members")}
       </AppSideNavLink>
       {profile && (
         <AppSideNavLink href={profile}>{t("tabs.profile")}</AppSideNavLink>
       )}
-      {/* A auditoria também com a exclusão agendada: é leitura. */}
+      {/* As ferramentas da organização, depois do divisor. A auditoria também
+          com a exclusão agendada: é leitura. */}
+      {tenant.role !== "player" && <SideNavDivider />}
       {tenant.role !== "player" && (
         <AppSideNavLink href={`/${slug}/audit`}>
           {tAudit("title")}

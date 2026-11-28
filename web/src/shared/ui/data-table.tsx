@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Fragment,
   type MouseEvent,
@@ -40,6 +40,18 @@ export type DataTableColumn = {
   header: ReactNode;
   /** Some no celular (até `md`). Deixe sem para a principal e a de estado. */
   secondary?: boolean;
+  /**
+   * O cabeçalho ordena a tabela pelo `sort` de cada linha nesta coluna (o
+   * clique vai de crescente a decrescente e a sem ordem, o ciclo do Carbon).
+   * Sem efeito com `paging`: a ordem seria só a da página.
+   */
+  sortable?: boolean;
+};
+
+/** A coluna e o sentido da ordem (`NONE`: a ordem de `rows`). */
+export type DataTableSort = {
+  key: string;
+  direction: "ASC" | "DESC" | "NONE";
 };
 
 export type DataTableRow = {
@@ -48,6 +60,12 @@ export type DataTableRow = {
   cells: Record<string, ReactNode>;
   /** Texto em que a busca procura (nome, apelido…); sem ele, a linha não é filtrada. */
   search?: string;
+  /**
+   * O valor de cada coluna `sortable` para ordenar, pela `key` (o número da
+   * célula, o nome sem a tag): número compara como número, texto no idioma
+   * da página. Sem o da coluna, a linha vai para o fim, nos dois sentidos.
+   */
+  sort?: Record<string, number | string>;
   /** A linha abre esta página: a célula principal vira link. */
   href?: Href;
   /**
@@ -89,6 +107,11 @@ type Props = {
   filter?: (row: DataTableRow) => boolean;
   /** O que diz a tabela vazia pelo `filter`, sem busca ("Nenhum chamado aberto."). */
   filterEmpty?: ReactNode;
+  /**
+   * A ordem ao abrir, numa coluna `sortable` (os mais jogados primeiro:
+   * `{ key: "played", direction: "DESC" }`); sem ela, a ordem de `rows`.
+   */
+  defaultSort?: { key: string; direction: "ASC" | "DESC" };
   /** Sem nenhuma linha: o que falta e o próximo passo (a ação da barra, se houver, continua nela). Sem ele, só a barra aparece (quando a ação dela basta). */
   empty?: { text: ReactNode; action?: ReactNode };
   size?: "sm" | "md" | "lg";
@@ -126,6 +149,45 @@ function normalize(text: string) {
     .toLowerCase();
 }
 
+/** O próximo sentido ao clicar no cabeçalho: o ciclo do `DataTable` do Carbon. */
+function nextSort(current: DataTableSort, key: string): DataTableSort {
+  if (current.key !== key) return { key, direction: "ASC" };
+  const direction =
+    current.direction === "NONE"
+      ? "ASC"
+      : current.direction === "ASC"
+        ? "DESC"
+        : "NONE";
+  return { key, direction };
+}
+
+/**
+ * As linhas na ordem de `sort` (estável: empate mantém a de `rows`); as sem
+ * valor na coluna, no fim. Texto pelo idioma da página, com os números dentro
+ * dele em ordem de número ("Rodada 2" antes de "Rodada 10").
+ */
+function sortRows(
+  rows: DataTableRow[],
+  sort: DataTableSort,
+  locale: string,
+): DataTableRow[] {
+  if (sort.direction === "NONE") return rows;
+  const collator = new Intl.Collator(locale, { numeric: true });
+  const sign = sort.direction === "ASC" ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const x = a.sort?.[sort.key];
+    const y = b.sort?.[sort.key];
+    if (x === undefined || y === undefined) {
+      return x === y ? 0 : x === undefined ? 1 : -1;
+    }
+    const order =
+      typeof x === "number" && typeof y === "number"
+        ? x - y
+        : collator.compare(String(x), String(y));
+    return sign * order;
+  });
+}
+
 /**
  * Lista grande (inscritos, membros, torneios da comunidade):
  * `DataTable` do Carbon com busca na barra, paginação no cliente (25, 50 ou
@@ -138,6 +200,28 @@ function normalize(text: string) {
  * expande não abre página pelo clique). Clique direito: `contextMenu` na
  * linha. Botão, campo ou menu numa célula não abrem a linha, nem o clique
  * num Modal aberto por ela (a confirmação do ⋯). Carregando: `TableSkeleton`.
+ *
+ * Ordenação: `sortable` na coluna e o valor dela no `sort` de cada linha (a
+ * célula é um nó, então o valor de ordenar vem à parte); `defaultSort` para
+ * abrir já ordenada. Ordena o que a busca e o `filter` deixaram, antes da
+ * paginação, e volta à primeira página a cada troca.
+ *
+ * ```tsx
+ * <DataTable
+ *   label="Mapas"
+ *   searchable={false}
+ *   defaultSort={{ key: "played", direction: "DESC" }}
+ *   columns={[
+ *     { key: "map", header: "Mapa", sortable: true },
+ *     { key: "played", header: "Jogado", sortable: true },
+ *   ]}
+ *   rows={maps.map((m) => ({
+ *     id: m.slug,
+ *     cells: { map: m.name, played: m.played },
+ *     sort: { map: m.name, played: m.played },
+ *   }))}
+ * />
+ * ```
  */
 export function DataTable({
   columns,
@@ -150,14 +234,19 @@ export function DataTable({
   empty,
   filter,
   filterEmpty,
+  defaultSort,
   size = "md",
   searchable = true,
   paginated = true,
   paging,
 }: Props) {
   const t = useTranslations("Common.table");
+  const locale = useLocale();
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<DataTableSort>(
+    defaultSort ?? { key: "", direction: "NONE" },
+  );
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
@@ -186,7 +275,11 @@ export function DataTable({
           row.search === undefined || normalize(row.search).includes(needle),
       )
     : rows;
-  const filtered = filter ? searched.filter(filter) : searched;
+  const filtered = sortRows(
+    filter ? searched.filter(filter) : searched,
+    sort,
+    locale,
+  );
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, lastPage);
   const visible = paging
@@ -251,14 +344,42 @@ export function DataTable({
           <TableHead>
             <TableRow>
               {expandable && <TableExpandHeader aria-label={t("details")} />}
-              {columns.map((column) => (
-                <TableHeader
-                  key={column.key}
-                  className={cn(column.secondary && styles.secondary)}
-                >
-                  {column.header}
-                </TableHeader>
-              ))}
+              {columns.map((column) => {
+                const className = cn(column.secondary && styles.secondary);
+                if (!column.sortable || paging) {
+                  return (
+                    <TableHeader key={column.key} className={className}>
+                      {column.header}
+                    </TableHeader>
+                  );
+                }
+                const active = sort.key === column.key;
+                return (
+                  <TableHeader
+                    key={column.key}
+                    className={className}
+                    isSortable
+                    isSortHeader={active}
+                    sortDirection={active ? sort.direction : "NONE"}
+                    // O que o próximo clique faz, para o leitor de tela.
+                    translateWithId={(_, args) =>
+                      t(
+                        !args?.isSortHeader || args.sortDirection === "NONE"
+                          ? "sortAscending"
+                          : args.sortDirection === "ASC"
+                            ? "sortDescending"
+                            : "sortNone",
+                      )
+                    }
+                    onClick={() => {
+                      setSort(nextSort(sort, column.key));
+                      setPage(1);
+                    }}
+                  >
+                    {column.header}
+                  </TableHeader>
+                );
+              })}
               {hasActions && (
                 <TableHeader className={styles.actions}>
                   <span className={styles.visuallyHidden}>{t("actions")}</span>

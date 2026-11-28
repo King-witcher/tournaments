@@ -1,0 +1,42 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/utilities/skeleton" as *;
+
+// A altura vem das faixas (uma por categoria, `.band`) mais o espaço do eixo
+// do valor, embaixo, e da legenda; o gráfico e o esqueleto ocupam o bloco por
+// cima delas (`height: 100%`). Assim a altura sai do número de categorias sem
+// medida no código, e o esqueleto tem a mesma do gráfico. O mínimo (240px)
+// evita barras soltas num gráfico achatado com uma ou duas categorias.
+.chart {
+  position: relative;
+  inline-size: 100%;
+  min-block-size: calc(spacing.$spacing-13 + spacing.$spacing-11);
+  // O eixo do valor: as marcas e o título.
+  padding-block-end: spacing.$spacing-10;
+}
+
+// 32px por categoria numa série: a barra e o rótulo do mapa legíveis.
+.band {
+  block-size: spacing.$spacing-07;
+}
+
+// Duas séries ou mais: as barras lado a lado pedem 40px por categoria, e a
+// legenda, em cima, mais uma linha.
+.grouped {
+  padding-block-end: spacing.$spacing-11;
+
+  .band {
+    block-size: spacing.$spacing-08;
+  }
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.skeleton {
+  @include skeleton;
+
+  inline-size: 100%;
+  block-size: 100%;
+}

@@ -7,7 +7,9 @@
 //! e a situação de `my_tournaments`), a carreira e o confronto direto
 //! (`career`, montados das séries e mapas que `db::record` lê direto no
 //! banco) e os mapas paginados, com o efeito no rating (lê `rating_history`
-//! depois de `ratings::fresh`). Por isso o domínio fica acima de todos esses.
+//! depois de `ratings::fresh`) e as estatísticas de mapas e campeões
+//! (contadas por `statistics::member`). Por isso o domínio fica acima de
+//! todos esses.
 //! A exclusão de conta vencida (`account_deletion`, chamada pelo agendador)
 //! tira a conta de todas as comunidades do mesmo jeito e pede a `auth` que a
 //! anonimize.
@@ -41,4 +43,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(record::get_member_career))
         .routes(routes!(record::list_member_games))
         .routes(routes!(record::list_member_opponents))
+        .routes(routes!(record::get_member_statistics))
 }

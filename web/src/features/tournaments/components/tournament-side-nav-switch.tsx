@@ -26,13 +26,14 @@ type Props = {
 };
 
 const SETTINGS = /\/settings$/;
+const AUDIT = /\/audit$/;
 
 /**
  * Troca o menu da comunidade pelo do torneio quando o endereço é de um (a
- * seção dele ou a partida). As seções são as da
- * página, quando ela já disse quais são; senão, as da lista. Configurações,
- * só da organização, fica depois de um divisor e se desdobra nas seções dela (o segundo nível do menu), aberta quando o
- * endereço é de uma.
+ * seção dele ou a partida). As seções são as da página, quando ela já disse
+ * quais são; senão, as da lista. As ferramentas da organização (Auditoria e
+ * Configurações) ficam depois de um divisor, e Configurações se desdobra nas
+ * seções dela (o segundo nível do menu), aberta quando o endereço é de uma.
  */
 export function TournamentSideNavSwitch({
   tenant,
@@ -62,7 +63,10 @@ export function TournamentSideNavSwitch({
       {tab.label}
     </AppSideNavLink>
   );
-  const main = tabs.filter((tab) => !SETTINGS.test(tab.href));
+  const main = tabs.filter(
+    (tab) => !SETTINGS.test(tab.href) && !AUDIT.test(tab.href),
+  );
+  const audit = tabs.find((tab) => AUDIT.test(tab.href));
   const settings = tabs.find((tab) => SETTINGS.test(tab.href));
   const inSettings =
     settings !== undefined &&
@@ -71,7 +75,8 @@ export function TournamentSideNavSwitch({
   return (
     <AppSideNav label={label} back={back} header={item.header}>
       {main.map(link)}
-      {settings && <SideNavDivider />}
+      {(audit || settings) && <SideNavDivider />}
+      {audit && link(audit)}
       {settings && (
         <SideNavMenu
           // Outro torneio, outro menu: abre de novo conforme o endereço.

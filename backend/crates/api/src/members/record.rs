@@ -17,6 +17,7 @@ use super::{
 use crate::{
     AppState, ratings,
     shared::{ApiError, ErrorBody, PathParams, QueryParams},
+    statistics::{self, MemberStatistics, ModalityQuery},
     teams,
     tenants::{TenantId, TenantMember},
 };
@@ -201,4 +202,32 @@ pub async fn list_member_opponents(
     Ok(Json(MemberOpponents {
         opponents: career::opponents(&series, &games, people),
     }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/tenants/{slug}/members/{user_id}/statistics",
+    tag = "tenants",
+    params(
+        ("slug" = String, Path, description = "Slug do tenant"),
+        ("user_id" = i64, Path, description = "Id do usuário membro"),
+        ModalityQuery,
+    ),
+    responses(
+        (status = OK, body = MemberStatistics, description = "Os mapas e campeões do membro nos torneios da comunidade numa modalidade (a pedida, se ele jogou nela; senão, a de mais mapas dele): mapas confirmados em que estava na escalação, o que o lado dele escolheu e baniu nessas séries, o que o adversário baniu e os campeões que ele jogou"),
+        (status = BAD_REQUEST, body = ErrorBody, description = "request.invalid_path, request.invalid_query"),
+        (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
+        (status = NOT_FOUND, body = ErrorBody, description = "tenant.not_found, member.not_found (não é membro ativo)"),
+    )
+)]
+pub async fn get_member_statistics(
+    State(state): State<AppState>,
+    member: TenantMember,
+    PathParams(path): PathParams<MemberPath>,
+    QueryParams(query): QueryParams<ModalityQuery>,
+) -> Result<Json<MemberStatistics>, ApiError> {
+    active_member(&mut *state.db.acquire().await?, member.tenant, path.user_id).await?;
+    Ok(Json(
+        statistics::member(&state.db, member.tenant, path.user_id, query.team_size).await?,
+    ))
 }

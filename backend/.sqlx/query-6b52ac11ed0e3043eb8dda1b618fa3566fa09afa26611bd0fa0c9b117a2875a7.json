@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select at, rating_after as rating, delta, won\n           from rating_history\n           where tenant_id = $1 and user_id = $2\n           order by seq",
+  "query": "select h.at, h.rating_after as rating, h.delta, h.won,\n                  t.slug as \"tournament?\"\n           from rating_history h\n           left join match_games g on g.id = h.game_id\n           left join tournaments t on t.id = g.tournament_id\n           where h.tenant_id = $1 and h.user_id = $2\n           order by h.seq",
   "describe": {
     "columns": [
       {
@@ -46,6 +46,17 @@
             "name": "won"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "tournament?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "slug"
+          }
+        }
       }
     ],
     "parameters": {
@@ -58,8 +69,9 @@
       false,
       false,
       false,
+      true,
       true
     ]
   },
-  "hash": "26d1f57c8b725ca59a3035d12f19f945e9015342e2b43876070b5bbc535f193b"
+  "hash": "6b52ac11ed0e3043eb8dda1b618fa3566fa09afa26611bd0fa0c9b117a2875a7"
 }
