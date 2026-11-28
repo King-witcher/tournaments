@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update tenant_members t set nickname = $3\n           from (select nickname from tenant_members\n                 where tenant_id = $1 and user_id = $2 for update) old\n           where t.tenant_id = $1 and t.user_id = $2\n           returning old.nickname as \"before!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "before!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "nickname"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "20fb3b244798f5ef300bda3e95a77ce0b00940964d761e3a434cbbcff7c27850"
+}

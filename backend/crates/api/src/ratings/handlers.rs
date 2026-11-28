@@ -9,6 +9,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Changes, Target},
     shared::{ApiError, ErrorBody, JsonBody, PathParams, text::clean_text},
     tenants::{self, Organizer, Owner, Role, TenantMember},
 };
@@ -134,6 +135,12 @@ pub async fn create_adjustment(
         member.user.id,
     )
     .await?;
+    let entry = member
+        .audit(Action::RatingAdjusted)
+        .target(Target::user(user))
+        .detail("delta", body.delta)
+        .detail("reason", &reason);
+    audit::record(&mut tx, entry).await?;
     refresh(&mut tx, member.tenant).await?;
     tx.commit().await?;
 
@@ -185,10 +192,19 @@ pub async fn put_settings(
 ) -> Result<Json<RatingSettings>, ApiError> {
     let config = settings::check(&body)?;
     let mut tx = state.db.begin().await?;
-    db::put_settings(&mut tx, owner.tenant, &config, owner.user.id).await?;
+    let before = db::put_settings(&mut tx, owner.tenant, &config, owner.user.id)
+        .await?
+        .unwrap_or_default();
+    let before = RatingSettings::from(before);
+    let after = RatingSettings::from(config);
+    let changes = Changes::of(&before, &after);
+    if !changes.is_empty() {
+        let entry = owner.audit(Action::RatingSettingsChanged).changes(changes);
+        audit::record(&mut tx, entry).await?;
+    }
     refresh(&mut tx, owner.tenant).await?;
     tx.commit().await?;
-    Ok(Json(config.into()))
+    Ok(Json(after))
 }
 
 /// 404 `member.not_found` se `user` não é membro ativo do tenant.

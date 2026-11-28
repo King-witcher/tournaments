@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
 
-use super::{actions, recorded};
+use super::{actions, clear, recorded};
 use crate::common::*;
 use crate::feedback::superadmin;
 
@@ -57,6 +57,10 @@ async fn the_organization_sees_the_community_and_only_it() {
     let (db, _lease) = crate::db::test_db().await;
     let (app, ana, bia) = quake_br(&db).await;
     let caio = organizer(&app, &db, &ana, "Caio").await;
+    sqlx::query("delete from audit_events where action <> 'member.role_changed'")
+        .execute(&db)
+        .await
+        .unwrap();
     let root = superadmin(&db, "Root").await;
     let outsider = user(&db, "Zé").await;
     // O nome é lido na hora, pelo apelido na comunidade.
@@ -161,6 +165,7 @@ async fn the_account_activity_is_only_the_persons_own() {
     // enquanto).
     let rapha = crate::auth::signup(&app, &db, "Rapha", PASSWORD).await;
     join(&app, &rapha, &invite(&app, &ana, "quake-br").await).await;
+    clear(&db).await;
     assert_eq!(
         login(&app, "rapha@example.com", "senha errada 1").await,
         StatusCode::UNAUTHORIZED
@@ -232,7 +237,7 @@ async fn the_account_activity_is_only_the_persons_own() {
         .unwrap()
         .unwrap();
     assert_eq!(tick.deleted_accounts, 1);
-    let (_, page) = get(&app, &person, &root).await;
+    let (_, page) = get(&app, &format!("{person}&action=account"), &root).await;
     let item = &page["items"][0];
     assert_eq!(
         (&item["ip"], &item["user_agent"], &item["actor"]["name"]),
@@ -246,6 +251,7 @@ async fn filters_and_pages() {
     let (app, ana, bia) = quake_br(&db).await;
     create_tournament(&app, &ana, duel("copa")).await;
     let tenant = tenant_id(&db, "quake-br").await;
+    clear(&db).await;
     let copa = tournament_id(&db, "copa").await;
     // 30 eventos, dois a dois na mesma hora (o id desempata): um terço de
     // torneio, um de membro (o alvo é Bia) e um de convite.
@@ -361,6 +367,7 @@ async fn events_older_than_a_year_go_once_a_day() {
     let state = state(db.clone());
     let (app, ana, _bia) = quake_br(&db).await;
     let tenant = tenant_id(&db, "quake-br").await;
+    clear(&db).await;
     let insert = |days: i32| {
         let db = db.clone();
         async move {

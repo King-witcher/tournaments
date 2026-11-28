@@ -9,6 +9,7 @@ use sqlx::{PgConnection, PgPool, types::Json};
 
 use super::{MyTenant, Role, TenantId};
 use crate::{
+    audit,
     auth::{CurrentUser, UserRow},
     shared::{ApiError, public_url, token},
 };
@@ -249,6 +250,14 @@ pub async fn create_with_owner(
     )
     .execute(&mut *tx)
     .await?;
+    let entry = audit::Entry::by(audit::Action::TenantCreated, owner_id)
+        .tenant(tenant_id, name)
+        .target(audit::Target::new(
+            audit::TargetType::Tenant,
+            Some(tenant_id),
+            name,
+        ));
+    audit::record(&mut tx, entry).await?;
     tx.commit().await?;
     Ok(())
 }

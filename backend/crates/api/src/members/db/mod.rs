@@ -134,34 +134,39 @@ pub async fn set_nickname(
     tenant: TenantId,
     user_id: i64,
     nickname: &str,
-) -> Result<(), sqlx::Error> {
-    sqlx::query!(
-        "update tenant_members set nickname = $3 where tenant_id = $1 and user_id = $2",
+) -> Result<Option<String>, sqlx::Error> {
+    // O de antes, travado: dois pedidos juntos registram cada um o seu.
+    sqlx::query_scalar!(
+        r#"update tenant_members t set nickname = $3
+           from (select nickname from tenant_members
+                 where tenant_id = $1 and user_id = $2 for update) old
+           where t.tenant_id = $1 and t.user_id = $2
+           returning old.nickname as "before!""#,
         tenant.get(),
         user_id,
         nickname
     )
-    .execute(conn)
-    .await?;
-    Ok(())
+    .fetch_optional(conn)
+    .await
 }
 
-/// Comunidades em que `user_id` é membro ativo, para a exclusão da conta (o
-/// agendador age pelo sistema).
+/// Comunidades em que `user_id` é membro ativo, com o nome (para o registro
+/// de auditoria), para a exclusão da conta (o agendador age pelo sistema).
 pub async fn active_tenants(
     conn: &mut PgConnection,
     user_id: i64,
-) -> Result<Vec<TenantId>, sqlx::Error> {
-    Ok(sqlx::query_scalar!(
-        r#"select tenant_id from tenant_members
-           where user_id = $1 and left_at is null
-           order by tenant_id"#,
+) -> Result<Vec<(TenantId, String)>, sqlx::Error> {
+    Ok(sqlx::query!(
+        r#"select m.tenant_id, t.name from tenant_members m
+           join tenants t on t.id = m.tenant_id
+           where m.user_id = $1 and m.left_at is null
+           order by m.tenant_id"#,
         user_id
     )
     .fetch_all(conn)
     .await?
     .into_iter()
-    .map(TenantId::new)
+    .map(|r| (TenantId::new(r.tenant_id), r.name))
     .collect())
 }
 

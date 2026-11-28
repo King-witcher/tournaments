@@ -127,13 +127,14 @@ pub async fn find_by_token(
 
 /// Entra no tenant como player; quem já é membro mantém papel e apelido, e
 /// quem tinha saído volta (a mesma linha, com o apelido de antes) como player.
+/// `true` quando entrou (ou voltou) agora.
 pub async fn join_as_player(
     conn: &mut PgConnection,
     tenant: TenantId,
     user_id: i64,
     nickname: &str,
-) -> Result<(), sqlx::Error> {
-    sqlx::query!(
+) -> Result<bool, sqlx::Error> {
+    let done = sqlx::query!(
         r#"insert into tenant_members (tenant_id, user_id, role, nickname)
            values ($1, $2, 'player', $3)
            on conflict (tenant_id, user_id) do update
@@ -145,5 +146,5 @@ pub async fn join_as_player(
     )
     .execute(conn)
     .await?;
-    Ok(())
+    Ok(done.rows_affected() > 0)
 }

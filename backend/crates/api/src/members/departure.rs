@@ -7,6 +7,7 @@ use sqlx::PgConnection;
 
 use super::db;
 use crate::{
+    audit::{self, Action, Actor, Entry, Target},
     lifecycle,
     shared::ApiError,
     tenants::{self, Role, TenantId},
@@ -33,13 +34,17 @@ pub fn check_leave(role: Role) -> Result<(), ApiError> {
 }
 
 /// `user_id` deixa o tenant (`by`: quem removeu; `None`, saiu sozinho), numa
-/// transação que quem chama abre. `allowed` confere o papel dele, lido com a
-/// linha travada. 404 `member.not_found` se ele não é membro ativo.
+/// transação que quem chama abre. `actor` é quem agiu no registro de
+/// auditoria (a própria pessoa, quem removeu ou o agendador, na exclusão da
+/// conta), e `tenant_name` o nome da comunidade nele. `allowed` confere o
+/// papel dele, lido com a linha travada. 404 `member.not_found` se ele não é membro ativo.
 pub async fn depart(
     conn: &mut PgConnection,
     tenant: TenantId,
+    tenant_name: &str,
     user_id: i64,
     by: Option<i64>,
+    actor: Actor,
     allowed: impl FnOnce(Role) -> Result<(), ApiError>,
 ) -> Result<(), ApiError> {
     let role = db::lock_role(conn, tenant, user_id)
@@ -49,6 +54,15 @@ pub async fn depart(
     lifecycle::leave_tournaments(conn, tenant, user_id, by).await?;
     db::deactivate(conn, tenant, user_id, by).await?;
     tenants::access_lost(conn, tenant, user_id).await?;
+    let action = if by.is_some() {
+        Action::MemberRemoved
+    } else {
+        Action::MemberLeft
+    };
+    let entry = Entry::new(action, actor)
+        .tenant(tenant.get(), tenant_name)
+        .target(Target::user(user_id));
+    audit::record(conn, entry).await?;
     Ok(())
 }
 

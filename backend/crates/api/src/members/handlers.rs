@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     AppState,
-    audit::{self, Action, Changes, Target},
+    audit::{self, Action, Actor, Changes, Target},
     outbox::{self, Event},
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{
@@ -34,7 +34,14 @@ pub async fn update_my_membership(
 ) -> Result<Json<MyTenant>, ApiError> {
     let nickname = validate_nickname(&body.nickname)?;
     let mut tx = state.db.begin().await?;
-    db::set_nickname(&mut tx, member.tenant, member.user.id, &nickname).await?;
+    let before = db::set_nickname(&mut tx, member.tenant, member.user.id, &nickname).await?;
+    if before.as_deref() != Some(nickname.as_str()) {
+        let entry = member
+            .audit(Action::MemberNicknameChanged)
+            .target(Target::user(member.user.id))
+            .changes(Changes::new().set("nickname", before, &nickname));
+        audit::record(&mut tx, entry).await?;
+    }
     tenants::changed(&mut tx, member.tenant).await?;
     tx.commit().await?;
     Ok(Json(MyTenant {
@@ -63,8 +70,10 @@ pub async fn leave_tenant(
     departure::depart(
         &mut tx,
         member.tenant,
+        &member.name,
         member.user.id,
         None,
+        Actor::User(member.user.id),
         departure::check_leave,
     )
     .await?;
@@ -102,8 +111,10 @@ pub async fn remove_member(
     departure::depart(
         &mut tx,
         member.tenant,
+        &member.name,
         path.user_id,
         Some(member.user.id),
+        Actor::User(member.user.id),
         |target| departure::check_removal(by, target),
     )
     .await?;

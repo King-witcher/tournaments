@@ -26,13 +26,37 @@ pub async fn settings<'e>(
     .await
 }
 
-/// Grava o Elo do tenant, com quem mudou.
+/// Grava o Elo do tenant, com quem mudou, e devolve o de antes (`None`: não
+/// havia configuração gravada, valia o padrão).
 pub async fn put_settings(
     conn: &mut PgConnection,
     tenant: TenantId,
     config: &EloConfig,
     by: i64,
-) -> Result<(), sqlx::Error> {
+) -> Result<Option<EloConfig>, sqlx::Error> {
+    // O caso comum é mudar o que existe: o de antes sai travado, na mesma ida.
+    let before = sqlx::query_as!(
+        EloConfig,
+        r#"update rating_settings r
+           set initial = $2, k_min = $3, k_max = $4, k_decay = $5, updated_by = $6,
+               updated_at = now()
+           from (select initial, k_min, k_max, k_decay from rating_settings
+                 where tenant_id = $1 for update) old
+           where r.tenant_id = $1
+           returning old.initial as "initial!", old.k_min as "k_min!", old.k_max as "k_max!",
+                     old.k_decay as "k_decay!""#,
+        tenant.get(),
+        config.initial,
+        config.k_min,
+        config.k_max,
+        config.k_decay,
+        by
+    )
+    .fetch_optional(&mut *conn)
+    .await?;
+    if before.is_some() {
+        return Ok(before);
+    }
     sqlx::query!(
         r#"insert into rating_settings (tenant_id, initial, k_min, k_max, k_decay, updated_by)
            values ($1, $2, $3, $4, $5, $6)
@@ -48,7 +72,7 @@ pub async fn put_settings(
     )
     .execute(conn)
     .await?;
-    Ok(())
+    Ok(None)
 }
 
 /// O ranking: os membros ativos com rating, do maior para o menor, com os

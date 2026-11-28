@@ -168,20 +168,19 @@ pub async fn due_deletions(db: &PgPool, now: DateTime<Utc>) -> Result<Vec<Tenant
 }
 
 /// Trava o tenant até o fim da transação, se a exclusão dele ainda vence em
-/// `now` (o owner não cancelou desde a busca).
+/// `now` (o owner não cancelou desde a busca), e devolve o nome dele.
 pub async fn lock_due_deletion(
     conn: &mut PgConnection,
     tenant: TenantId,
     now: DateTime<Utc>,
-) -> Result<bool, sqlx::Error> {
-    Ok(sqlx::query_scalar!(
-        "select id from tenants where id = $1 and deletion_due_at <= $2 for update",
+) -> Result<Option<String>, sqlx::Error> {
+    sqlx::query_scalar!(
+        "select name from tenants where id = $1 and deletion_due_at <= $2 for update",
         tenant.get(),
         now
     )
     .fetch_optional(conn)
-    .await?
-    .is_some())
+    .await
 }
 
 /// Membros ativos do tenant, que perdem o acesso quando ele é excluído.

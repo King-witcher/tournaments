@@ -14,6 +14,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Entry, Target, TargetType},
     auth::SuperAdmin,
     shared::{ApiError, ErrorBody, JsonBody, PathParams, QueryParams, text::clean_long_text},
 };
@@ -244,8 +245,19 @@ pub async fn release_feedback(
 )]
 pub async fn delete_feedback(
     State(state): State<AppState>,
-    _admin: SuperAdmin,
+    admin: SuperAdmin,
     PathParams(path): PathParams<FeedbackPath>,
 ) -> Result<StatusCode, ApiError> {
-    found(db::delete(&state.db, path.id).await?)
+    let mut tx = state.db.begin().await?;
+    let deleted = db::delete(&mut tx, path.id).await?;
+    if deleted {
+        let entry = Entry::by(Action::FeedbackDeleted, admin.0.id).target(Target::new(
+            TargetType::Feedback,
+            Some(path.id),
+            format!("#{}", path.id),
+        ));
+        audit::record(&mut tx, entry).await?;
+    }
+    tx.commit().await?;
+    found(deleted)
 }

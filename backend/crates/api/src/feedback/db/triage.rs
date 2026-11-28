@@ -216,9 +216,9 @@ pub async fn release(db: &PgPool, id: i64) -> Result<bool, sqlx::Error> {
 
 /// Apaga o feedback (as imagens vão junto, para a fila do bucket). Falso sem
 /// ele.
-pub async fn delete(db: &PgPool, id: i64) -> Result<bool, sqlx::Error> {
+pub async fn delete(conn: &mut PgConnection, id: i64) -> Result<bool, sqlx::Error> {
     let done = sqlx::query!("delete from feedback where id = $1", id)
-        .execute(db)
+        .execute(conn)
         .await?;
     Ok(done.rows_affected() == 1)
 }

@@ -10,6 +10,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Entry, Target, TargetType},
     auth::{self, SuperAdmin},
     shared::{ApiError, ErrorBody, JsonBody, PathParams, QueryParams},
 };
@@ -175,10 +176,18 @@ pub async fn list_scanner_bans(
 )]
 pub async fn unban_scanner(
     State(state): State<AppState>,
-    _admin: SuperAdmin,
+    admin: SuperAdmin,
     JsonBody(body): JsonBody<UnbanBody>,
 ) -> Result<StatusCode, ApiError> {
-    if state.bans.unban_bucket(body.ip.trim()).await? {
+    let bucket = body.ip.trim();
+    if state.bans.unban_bucket(bucket).await? {
+        // O ban mora na memória e no Redis, fora da transação do banco.
+        let entry = Entry::by(Action::ScannerUnbanned, admin.0.id).target(Target::new(
+            TargetType::Scanner,
+            None,
+            bucket,
+        ));
+        audit::record(&mut *state.db.acquire().await?, entry).await?;
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::not_found("scanners.not_banned"))

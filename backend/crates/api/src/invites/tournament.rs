@@ -7,6 +7,7 @@ use axum::{Json, extract::State};
 use super::{db, types::InviteLink};
 use crate::{
     AppState,
+    audit::{self, Action, Target, TargetType},
     shared::{ApiError, ErrorBody, PathParams},
     tenants::{self, Organizer, TenantMember},
     tournaments::{self, StoredTournament, TournamentPath},
@@ -65,6 +66,15 @@ pub async fn rotate_tournament_invite_link(
     let mut tx = state.db.begin().await?;
     let token = tenants::free_invite_code(&mut tx).await?;
     db::set_tournament_token(&mut tx, member.tenant, found.id, &token).await?;
+    let entry = member
+        .audit(Action::InviteRotated)
+        .tournament(found.id.get(), &found.texts.name)
+        .target(Target::new(
+            TargetType::Tournament,
+            Some(found.id.get()),
+            &found.texts.name,
+        ));
+    audit::record(&mut tx, entry).await?;
     tournaments::changed(&mut tx, found.id).await?;
     tx.commit().await?;
     Ok(Json(InviteLink { token }))

@@ -9,7 +9,7 @@
 use chrono::{DateTime, Utc};
 
 use super::{db, departure};
-use crate::{AppState, auth, notifications, push, shared::ApiError, tenants};
+use crate::{AppState, audit::Actor, auth, notifications, push, shared::ApiError, tenants};
 
 /// Executa as exclusões de conta vencidas em `now` e devolve quantas fez.
 pub async fn delete_due_accounts(state: &AppState, now: DateTime<Utc>) -> Result<usize, ApiError> {
@@ -34,8 +34,17 @@ async fn delete_account(
     if !auth::lock_due_account_deletion(&mut tx, user_id, now).await? {
         return Ok(false);
     }
-    for tenant in db::active_tenants(&mut tx, user_id).await? {
-        departure::depart(&mut tx, tenant, user_id, None, departure::check_leave).await?;
+    for (tenant, name) in db::active_tenants(&mut tx, user_id).await? {
+        departure::depart(
+            &mut tx,
+            tenant,
+            &name,
+            user_id,
+            None,
+            Actor::System,
+            departure::check_leave,
+        )
+        .await?;
     }
     // Também onde já tinha saído: os torneios de lá mostram o nome.
     for tenant in db::forget_nicknames(&mut tx, user_id).await? {

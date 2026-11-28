@@ -41,7 +41,7 @@ pub struct DiscordSettings {
     pub webhook: Option<WebhookSettings>,
 }
 
-#[derive(Deserialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct PutDiscord {
     /// `https://discord.com/api/webhooks/{id}/{token}` (também `discordapp.com`,
     /// `ptb.` e `canary.`). Sem ele, mantém o webhook atual e muda só o resto;

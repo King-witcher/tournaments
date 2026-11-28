@@ -5,7 +5,7 @@ use chrono::Utc;
 
 use super::{
     catalog::{CATALOG, find},
-    db::{self, Choices, Config},
+    db::{self, Choices, Config, Previous},
     render,
     sender::Outcome,
     types::{AvailableEvent, DiscordSettings, PutDiscord, TestDiscord, WebhookSettings},
@@ -13,6 +13,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Changes},
     shared::{ApiError, ErrorBody, JsonBody, Locale},
     tenants::{Owner, TenantMember},
 };
@@ -67,16 +68,25 @@ pub async fn put_discord(
         mention_players: body.mention_players,
         locale: body.locale,
     };
-    match body.url.as_deref() {
+    let url = match body.url.as_deref() {
         Some(text) => {
-            let url = WebhookUrl::parse(text).ok_or(ApiError::invalid("discord.url_invalid"))?;
-            db::put_with_url(&state.db, owner.tenant, &url, choices).await?;
+            Some(WebhookUrl::parse(text).ok_or(ApiError::invalid("discord.url_invalid"))?)
         }
-        None if !db::update(&state.db, owner.tenant, choices).await? => {
-            return Err(ApiError::invalid("discord.url_required"));
-        }
-        None => {}
+        None => None,
+    };
+    let mut tx = state.db.begin().await?;
+    let previous = match &url {
+        Some(url) => db::put_with_url(&mut tx, owner.tenant, url, choices).await?,
+        None => Some(
+            db::update(&mut tx, owner.tenant, choices)
+                .await?
+                .ok_or(ApiError::invalid("discord.url_required"))?,
+        ),
+    };
+    if let Some(entry) = webhook_audit(&owner, previous, &body, &events) {
+        audit::record(&mut tx, entry).await?;
     }
+    tx.commit().await?;
     let config = db::get(&state.db, owner.tenant).await?;
     Ok(Json(settings(config)))
 }
@@ -97,9 +107,17 @@ pub async fn delete_discord(
     State(state): State<AppState>,
     owner: TenantMember<Owner>,
 ) -> Result<StatusCode, ApiError> {
-    db::delete(&state.db, owner.tenant).await?;
+    let mut tx = state.db.begin().await?;
+    if db::delete(&mut tx, owner.tenant).await? {
+        let entry = owner
+            .audit(Action::DiscordWebhookChanged)
+            .detail("state", "removed");
+        audit::record(&mut tx, entry).await?;
+    }
+    tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
+
 #[utoipa::path(
     post,
     path = "/tenants/{slug}/discord/test",
@@ -181,6 +199,42 @@ pub async fn test_discord(
             ))
         }
     }
+}
+
+/// O registro da configuração gravada, nunca com o endereço: `set` sem webhook
+/// antes, `replaced` com outro endereço, `updated` com o mesmo (ou sem ele) e
+/// algo mudado; sem nada mudado, nada.
+fn webhook_audit(
+    owner: &TenantMember<Owner>,
+    previous: Option<Previous>,
+    body: &PutDiscord,
+    events: &[String],
+) -> Option<audit::Entry> {
+    let entry = owner.audit(Action::DiscordWebhookChanged);
+    let Some(previous) = previous else {
+        return Some(entry.detail("state", "set"));
+    };
+    let before = PutDiscord {
+        url: None,
+        events: previous.events,
+        locale: previous.locale,
+        mention_players: previous.mention_players,
+    };
+    let after = PutDiscord {
+        url: body.url.clone(),
+        events: events.to_vec(),
+        locale: body.locale,
+        mention_players: body.mention_players,
+    };
+    let changes = Changes::of(&before, &after).without(&["url"]);
+    let state = if !previous.same_url {
+        "replaced"
+    } else if !changes.is_empty() {
+        "updated"
+    } else {
+        return None;
+    };
+    Some(entry.detail("state", state).changes(changes))
 }
 
 /// Os avisos pedidos, sem repetir e na ordem do catálogo. Código que não

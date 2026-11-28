@@ -8,6 +8,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Changes, Target, TargetType},
     auth::CurrentUser,
     outbox::{self, Event},
     shared::{
@@ -140,6 +141,27 @@ pub async fn update_tenant(
     };
     let mut tx = state.db.begin().await?;
     db::update_details(&mut tx, owner.tenant, &name, description.as_deref()).await?;
+    // Os campos do `UpdateTenant`, como ficam gravados.
+    let fields = |name: &str, description: Option<&str>, slug: &str| serde_json::json!({ "name": name, "description": description, "slug": slug });
+    let changes = Changes::between(
+        &fields(&owner.name, owner.description.as_deref(), &owner.slug),
+        &fields(
+            &name,
+            description.as_deref(),
+            moved_to.as_deref().unwrap_or(&owner.slug),
+        ),
+    );
+    if !changes.is_empty() {
+        let entry = owner
+            .audit(Action::TenantSettingsChanged)
+            .target(Target::new(
+                TargetType::Tenant,
+                Some(owner.tenant.get()),
+                &name,
+            ))
+            .changes(changes);
+        audit::record(&mut tx, entry).await?;
+    }
     if let Some(slug) = &moved_to {
         db::rename(&mut tx, owner.tenant, slug).await?;
         changes::moved(&mut tx, owner.tenant, &owner.slug, slug).await?;
@@ -189,6 +211,10 @@ pub async fn transfer_ownership(
         MAX_OWNED_TENANTS,
     )
     .await?;
+    let entry = owner
+        .audit(Action::TenantOwnershipTransferred)
+        .target(Target::user(body.user_id));
+    audit::record(&mut tx, entry).await?;
     changes::changed(&mut tx, owner.tenant).await?;
     // A home do novo owner muda: o papel em "Suas comunidades" e, se era
     // player, o que espera a organização.

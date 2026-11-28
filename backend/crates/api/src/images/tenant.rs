@@ -15,6 +15,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Changes},
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{self, Owner, TenantId, TenantMember},
 };
@@ -40,6 +41,26 @@ impl TenantImage {
             user: owner.user.id,
             place,
         }
+    }
+
+    /// O campo no registro de auditoria (o valor nunca entra).
+    const fn field(self) -> &'static str {
+        match self {
+            Self::Logo => "logo",
+            Self::Cover => "cover",
+        }
+    }
+
+    /// O registro de que a imagem mudou, no escopo da comunidade.
+    fn audit(self, owner: &TenantMember<Owner>) -> audit::Entry {
+        owner
+            .audit(Action::TenantSettingsChanged)
+            .target(audit::Target::new(
+                audit::TargetType::Tenant,
+                Some(owner.tenant.get()),
+                &owner.name,
+            ))
+            .changes(Changes::new().mark(self.field()))
     }
 
     async fn set(
@@ -81,6 +102,7 @@ async fn attach(
     if !db::delete_upload(&mut tx, pending.id).await? {
         return Err(NOT_FOUND);
     }
+    audit::record(&mut tx, kind.audit(owner)).await?;
     tenants::changed(&mut tx, owner.tenant).await?;
     tx.commit().await?;
     image(&pending)
@@ -93,6 +115,7 @@ async fn remove(
 ) -> Result<StatusCode, ApiError> {
     let mut tx = state.db.begin().await?;
     if kind.set(&mut tx, owner.tenant, None).await? {
+        audit::record(&mut tx, kind.audit(owner)).await?;
         tenants::changed(&mut tx, owner.tenant).await?;
     }
     tx.commit().await?;

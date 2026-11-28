@@ -186,7 +186,7 @@ async fn the_record_outlives_the_community_and_the_account() {
     exec(&db, &format!("delete from users where id = {}", bia.id))
         .await
         .unwrap();
-    assert_eq!(count(&db, "select count(*) from audit_events").await, 2);
+    assert_eq!(count(&db, "select count(*) from audit_events").await, 3);
     assert_eq!(
         count(
             &db,

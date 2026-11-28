@@ -11,6 +11,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Target, TargetType},
     auth::CurrentUser,
     participants::{self, Entry},
     shared::{ApiError, ClientIp, ErrorBody, PathParams, public_url},
@@ -58,6 +59,12 @@ pub async fn rotate_invite_link(
     let mut tx = state.db.begin().await?;
     let token = tenants::free_invite_code(&mut tx).await?;
     db::set_tenant_token(&mut tx, member.tenant, &token).await?;
+    let entry = member.audit(Action::InviteRotated).target(Target::new(
+        TargetType::Tenant,
+        Some(member.tenant.get()),
+        &member.name,
+    ));
+    audit::record(&mut tx, entry).await?;
     tenants::changed(&mut tx, member.tenant).await?;
     tx.commit().await?;
     Ok(Json(InviteLink { token }))
@@ -161,7 +168,13 @@ pub async fn accept_invite(
         None => None,
     };
     let nickname = default_nickname(&user.display_name);
-    db::join_as_player(&mut tx, invite.tenant, user.id, &nickname).await?;
+    let joined = db::join_as_player(&mut tx, invite.tenant, user.id, &nickname).await?;
+    if joined {
+        let entry = audit::Entry::by(Action::MemberJoined, user.id)
+            .tenant(invite.tenant.get(), &invite.tenant_name)
+            .target(Target::user(user.id));
+        audit::record(&mut tx, entry).await?;
+    }
     tenants::changed(&mut tx, invite.tenant).await?;
     if let Some(t) = &tournament {
         participants::register(&mut tx, invite.tenant, t, user.id, Entry::Invite).await?;

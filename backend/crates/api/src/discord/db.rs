@@ -53,14 +53,54 @@ pub async fn get(db: &PgPool, tenant: TenantId) -> Result<Option<Config>, ApiErr
     .transpose()
 }
 
+/// A configuração de antes de uma escrita, para o registro de auditoria.
+pub struct Previous {
+    /// O webhook gravado é o do endereço que veio (sem endereço, sempre).
+    pub same_url: bool,
+    pub events: Vec<String>,
+    pub mention_players: bool,
+    pub locale: Locale,
+}
+
 /// Grava o webhook novo com o resto da configuração; a marca de quebrado e a
-/// espera de ritmo do anterior saem.
+/// espera de ritmo do anterior saem. Devolve a configuração de antes (`None`:
+/// não havia webhook).
 pub async fn put_with_url(
-    db: &PgPool,
+    conn: &mut PgConnection,
     tenant: TenantId,
     url: &WebhookUrl,
     choices: Choices<'_>,
-) -> Result<(), sqlx::Error> {
+) -> Result<Option<Previous>, ApiError> {
+    // O caso comum é trocar o que existe: a linha de antes sai travada, na
+    // mesma ida.
+    let row = sqlx::query!(
+        r#"update discord_webhooks w
+           set webhook_id = $2, token = $3, events = $4, mention_players = $5,
+               locale = $6, broken_at = null, retry_at = null, updated_at = now()
+           from (select webhook_id, token, events, mention_players, locale
+                 from discord_webhooks where tenant_id = $1 for update) old
+           where w.tenant_id = $1
+           returning old.webhook_id = $2 and old.token = $3 as "same_url!",
+                     old.events as "events!", old.mention_players as "mention_players!",
+                     old.locale as "locale!""#,
+        tenant.get(),
+        url.id,
+        url.token,
+        choices.events,
+        choices.mention_players,
+        choices.locale.as_str()
+    )
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(r) = row {
+        return Ok(Some(Previous {
+            same_url: r.same_url,
+            events: r.events,
+            mention_players: r.mention_players,
+            locale: Locale::from_db(&r.locale)?,
+        }));
+    }
+    // Não havia: o primeiro (quem chegar junto troca o do outro).
     sqlx::query!(
         r#"insert into discord_webhooks (tenant_id, webhook_id, token, events, mention_players, locale)
            values ($1, $2, $3, $4, $5, $6)
@@ -76,40 +116,53 @@ pub async fn put_with_url(
         choices.mention_players,
         choices.locale.as_str()
     )
-    .execute(db)
+    .execute(conn)
     .await?;
-    Ok(())
+    Ok(None)
 }
 
-/// Muda só a configuração do webhook que já existe. `false`: não há webhook.
+/// Muda só a configuração do webhook que já existe e devolve a de antes.
+/// `None`: não há webhook.
 pub async fn update(
-    db: &PgPool,
+    conn: &mut PgConnection,
     tenant: TenantId,
     choices: Choices<'_>,
-) -> Result<bool, sqlx::Error> {
-    let done = sqlx::query!(
-        r#"update discord_webhooks
+) -> Result<Option<Previous>, ApiError> {
+    let row = sqlx::query!(
+        r#"update discord_webhooks w
            set events = $2, mention_players = $3, locale = $4, updated_at = now()
-           where tenant_id = $1"#,
+           from (select events, mention_players, locale
+                 from discord_webhooks where tenant_id = $1 for update) old
+           where w.tenant_id = $1
+           returning old.events as "events!", old.mention_players as "mention_players!",
+                     old.locale as "locale!""#,
         tenant.get(),
         choices.events,
         choices.mention_players,
         choices.locale.as_str()
     )
-    .execute(db)
+    .fetch_optional(conn)
     .await?;
-    Ok(done.rows_affected() == 1)
+    row.map(|r| {
+        Ok(Previous {
+            same_url: true,
+            events: r.events,
+            mention_players: r.mention_players,
+            locale: Locale::from_db(&r.locale)?,
+        })
+    })
+    .transpose()
 }
 
-/// Tira o webhook e a fila dele.
-pub async fn delete(db: &PgPool, tenant: TenantId) -> Result<(), sqlx::Error> {
-    sqlx::query!(
+/// Tira o webhook e a fila dele. `true`: havia um.
+pub async fn delete(conn: &mut PgConnection, tenant: TenantId) -> Result<bool, sqlx::Error> {
+    let done = sqlx::query!(
         "delete from discord_webhooks where tenant_id = $1",
         tenant.get()
     )
-    .execute(db)
+    .execute(conn)
     .await?;
-    Ok(())
+    Ok(done.rows_affected() > 0)
 }
 
 /// O Discord disse que o webhook não existe mais: marca, e a fila dele não

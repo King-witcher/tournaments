@@ -28,3 +28,12 @@ pub async fn recorded(db: &PgPool) -> Vec<(String, Value, Value)> {
         .await
         .unwrap()
 }
+
+/// Esvazia o registro: os testes da base partem do que só eles gravam, sem o
+/// que o preparo (criar a comunidade, entrar) já registrou.
+pub async fn clear(db: &PgPool) {
+    sqlx::query("delete from audit_events")
+        .execute(db)
+        .await
+        .unwrap();
+}

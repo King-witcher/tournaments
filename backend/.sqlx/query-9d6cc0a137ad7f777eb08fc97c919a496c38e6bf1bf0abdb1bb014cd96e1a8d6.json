@@ -1,0 +1,55 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update discord_webhooks w\n           set events = $2, mention_players = $3, locale = $4, updated_at = now()\n           from (select events, mention_players, locale\n                 from discord_webhooks where tenant_id = $1 for update) old\n           where w.tenant_id = $1\n           returning old.events as \"events!\", old.mention_players as \"mention_players!\",\n                     old.locale as \"locale!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "events!",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "discord_webhooks",
+            "name": "events"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "mention_players!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "discord_webhooks",
+            "name": "mention_players"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "locale!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "discord_webhooks",
+            "name": "locale"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "TextArray",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9d6cc0a137ad7f777eb08fc97c919a496c38e6bf1bf0abdb1bb014cd96e1a8d6"
+}

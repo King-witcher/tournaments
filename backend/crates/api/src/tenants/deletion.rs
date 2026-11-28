@@ -19,6 +19,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Entry, Target, TargetType},
     outbox::{self, Event, Notice, NoticeKind},
     shared::{ApiError, ErrorBody, JsonBody},
 };
@@ -84,11 +85,26 @@ pub async fn request_tenant_deletion(
     let outcome = if started {
         let due =
             db::schedule_deletion(&mut tx, owner.tenant, owner.user.id, DELETION_DAYS).await?;
+        let entry = owner
+            .audit(Action::TenantDeletionScheduled)
+            .target(Target::new(
+                TargetType::Tenant,
+                Some(owner.tenant.get()),
+                &owner.name,
+            ))
+            .detail("deletes_at", due);
+        audit::record(&mut tx, entry).await?;
         changes::changed(&mut tx, owner.tenant).await?;
         TenantDeletionOutcome::Scheduled {
             deletion_scheduled_for: due,
         }
     } else {
+        let entry = owner.audit(Action::TenantDeleted).target(Target::new(
+            TargetType::Tenant,
+            Some(owner.tenant.get()),
+            &owner.name,
+        ));
+        audit::record(&mut tx, entry).await?;
         remove(&mut tx, owner.tenant).await?;
         TenantDeletionOutcome::Deleted
     };
@@ -117,6 +133,14 @@ pub async fn cancel_tenant_deletion(
     if !db::cancel_deletion(&mut tx, owner.tenant).await? {
         return Err(ApiError::conflict("tenant.deletion_not_scheduled"));
     }
+    let entry = owner
+        .audit(Action::TenantDeletionCancelled)
+        .target(Target::new(
+            TargetType::Tenant,
+            Some(owner.tenant.get()),
+            &owner.name,
+        ));
+    audit::record(&mut tx, entry).await?;
     changes::changed(&mut tx, owner.tenant).await?;
     tx.commit().await?;
     Ok(Json(MyTenant {
@@ -182,9 +206,13 @@ async fn delete_tenant(
     now: DateTime<Utc>,
 ) -> Result<bool, sqlx::Error> {
     let mut tx = db.begin().await?;
-    if !db::lock_due_deletion(&mut tx, tenant, now).await? {
+    let Some(name) = db::lock_due_deletion(&mut tx, tenant, now).await? else {
         return Ok(false);
-    }
+    };
+    let entry = Entry::system(Action::TenantDeleted)
+        .tenant(tenant.get(), &name)
+        .target(Target::new(TargetType::Tenant, Some(tenant.get()), &name));
+    audit::record(&mut tx, entry).await?;
     remove(&mut tx, tenant).await?;
     tx.commit().await?;
     Ok(true)
