@@ -5,8 +5,9 @@ import styles from "./task-notice-list.module.scss";
 /**
  * Tarefas seguidas (`TaskNotice`), uma por linha, numa região nomeada para o
  * leitor de tela: sem título visível, porque cada aviso já diz o que falta.
- * `stacked`: numa coluna estreita (o painel do cabeçalho), o botão de cada
- * aviso fica embaixo do texto também no computador.
+ * `stacked`: numa coluna estreita (o painel do cabeçalho), cada aviso cabe na
+ * largura dela (sem os 288px mínimos do Carbon) e o botão fica embaixo do
+ * texto também no computador.
  */
 export function TaskNoticeList({
   label,

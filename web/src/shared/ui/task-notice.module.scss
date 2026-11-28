@@ -23,8 +23,13 @@
 }
 
 // Numa coluna estreita (o painel do cabeçalho, 256px) o botão desce para
-// baixo do texto em qualquer tela, como no celular. A classe vai na lista
-// (`TaskNoticeList stacked`).
+// baixo do texto em qualquer tela, como no celular, e o aviso cabe na coluna:
+// o Carbon o faz ter pelo menos 288px, e no painel ele passava da borda,
+// embaixo da barra de rolagem. A classe vai na lista (`TaskNoticeList stacked`).
+.stacked .notice {
+  min-inline-size: 0;
+}
+
 .stacked .row {
   display: block;
 }
