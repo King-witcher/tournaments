@@ -95,7 +95,7 @@ Campos de torneio (as seções da aba Configurações, a criação curta e a sal
 
 ## Princípios de interface
 
-Utilidade antes de enfeite: cada estilo precisa de um motivo de uso (hierarquia, affordance, legibilidade, toque, foco, leitura no celular); "fica bonito" não é motivo. Nada de gradiente, sombra decorativa, ícone enfeitando card ou emoji; ícone só onde o Carbon usa (ação só com ícone, sempre com `label`).
+Utilidade antes de enfeite: cada estilo precisa de um motivo de uso (hierarquia, affordance, legibilidade, toque, foco, leitura no celular); "fica bonito" não é motivo. Nada de gradiente, sombra decorativa ou emoji. Ícone quando ajuda a achar ou a distinguir: ação só com ícone (sempre com `label`), estado (`IconIndicator`) e item do primeiro nível do menu lateral (todos os do nível, pelo `icon` do `AppSideNavLink`); nunca em título, card ou tile, onde só repete o texto ao lado.
 
 - **Carregamento**: toda rota que busca dado tem `loading.tsx` com os esqueletos na forma dela, e a parte lenta fica em `<Suspense>` com o esqueleto do mesmo tamanho, nunca `fallback={null}` onde vai aparecer conteúdo (sem isso o clique parece não ter funcionado, e a página pula).
 - **Pending**: botão que chama a API recebe `pending` (de `useApiAction` ou `useActionState`); `Button`, `ConfirmButton`, `FormActions`, `OverflowActions` e `UserPanel` já tratam (ignora o clique duplo e o indicador mostra o andamento, sem tirar o foco).

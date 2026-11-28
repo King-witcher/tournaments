@@ -22,19 +22,21 @@ export async function AdminSideNav() {
         label={t("nav")}
         header={<AppSideNavTitle kind={t("kind")} name={tNav("brand")} />}
       >
-        <AppSideNavLink href="/admin/feedback">
+        <AppSideNavLink href="/admin/feedback" icon="feedback">
           {t("sections.feedback")}
         </AppSideNavLink>
-        <AppSideNavLink href="/admin/tenants">
+        <AppSideNavLink href="/admin/tenants" icon="communities">
           {t("sections.tenants")}
         </AppSideNavLink>
-        <AppSideNavLink href="/admin/accounts">
+        <AppSideNavLink href="/admin/accounts" icon="accounts">
           {t("sections.accounts")}
         </AppSideNavLink>
-        <AppSideNavLink href="/admin/scanners">
+        <AppSideNavLink href="/admin/scanners" icon="security">
           {t("sections.scanners")}
         </AppSideNavLink>
-        <AppSideNavLink href="/admin/audit">{tAudit("title")}</AppSideNavLink>
+        <AppSideNavLink href="/admin/audit" icon="history">
+          {tAudit("title")}
+        </AppSideNavLink>
       </AppSideNav>
     </AdminSideNavSwitch>
   );

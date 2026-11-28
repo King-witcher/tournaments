@@ -3,6 +3,7 @@
 import type { ComponentType, ReactNode } from "react";
 
 import { type Href, Link as IntlLink, usePathname } from "@/i18n/navigation";
+import { type AppSideNavIcon, SIDE_NAV_ICONS } from "./app-side-nav-icons";
 import { SideNavLink, SideNavMenuItem } from "./carbon/ui-shell";
 
 type Props = {
@@ -21,6 +22,12 @@ type Props = {
    * perfil, que é "Seu perfil").
    */
   except?: string;
+  /**
+   * O ícone, pelo nome (`SIDE_NAV_ICONS`). Todo item do primeiro nível de um
+   * menu leva o seu, ou nenhum leva, para os textos ficarem alinhados (regra
+   * do Carbon); o do segundo nível (`inMenu`) não leva.
+   */
+  icon?: AppSideNavIcon;
   /** Dentro de um `SideNavMenu` (o segundo nível). */
   inMenu?: boolean;
 };
@@ -37,6 +44,7 @@ export function AppSideNavLink({
   children,
   match = "prefix",
   except,
+  icon,
   inMenu = false,
 }: Props) {
   const pathname = usePathname();
@@ -55,6 +63,8 @@ export function AppSideNavLink({
   return inMenu ? (
     <SideNavMenuItem {...props}>{children}</SideNavMenuItem>
   ) : (
-    <SideNavLink {...props}>{children}</SideNavLink>
+    <SideNavLink {...props} renderIcon={icon && SIDE_NAV_ICONS[icon]}>
+      {children}
+    </SideNavLink>
   );
 }

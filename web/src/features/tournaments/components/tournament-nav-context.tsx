@@ -8,7 +8,9 @@ import {
   useState,
 } from "react";
 
-export type NavTab = { href: string; label: string };
+import type { TournamentTabKey } from "../lib/tabs";
+
+export type NavTab = { key: TournamentTabKey; href: string; label: string };
 export type RegisteredTournamentNav = { slug: string; tabs: NavTab[] };
 
 type State = {

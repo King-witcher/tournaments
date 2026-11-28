@@ -37,7 +37,11 @@ export function TournamentTabs({
     standings,
     organizer,
     teams: tournament.mode === "tdm",
-  }).map((tab) => ({ href: tab.href, label: t(`tabs.${tab.key}`) }));
+  }).map((tab) => ({
+    key: tab.key,
+    href: tab.href,
+    label: t(`tabs.${tab.key}`),
+  }));
 
   return (
     <>

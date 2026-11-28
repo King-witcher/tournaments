@@ -1,5 +1,6 @@
 "use client";
 
+import { Settings } from "@carbon/icons-react";
 import { useTranslations } from "next-intl";
 
 import { usePathname } from "@/i18n/navigation";
@@ -23,6 +24,7 @@ export function TenantSettingsMenu({ slug }: { slug: string }) {
     <SideNavMenu
       key={String(open)}
       title={t("tabs.settings")}
+      renderIcon={Settings}
       defaultExpanded={open}
     >
       {/* Geral é o endereço das Configurações, prefixo das outras. */}

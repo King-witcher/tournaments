@@ -56,7 +56,11 @@ export async function TournamentsSideNav({ tenant, children }: Props) {
       standings: hasStarted(x.status),
       organizer,
       teams: x.mode === "tdm",
-    }).map((tab) => ({ href: tab.href, label: t(`tabs.${tab.key}`) })),
+    }).map((tab) => ({
+      key: tab.key,
+      href: tab.href,
+      label: t(`tabs.${tab.key}`),
+    })),
   }));
 
   return (

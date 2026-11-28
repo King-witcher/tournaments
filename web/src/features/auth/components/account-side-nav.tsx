@@ -42,22 +42,24 @@ export async function AccountSideNav() {
         }
       >
         {/* O Perfil é o início da conta, prefixo de todo endereço dela. */}
-        <AppSideNavLink href="/account" match="exact">
+        <AppSideNavLink href="/account" match="exact" icon="profile">
           {t("tabs.profile")}
         </AppSideNavLink>
-        <AppSideNavLink href="/account/logins">
+        <AppSideNavLink href="/account/logins" icon="logins">
           {t("tabs.logins")}
         </AppSideNavLink>
-        <AppSideNavLink href="/account/sessions">
+        <AppSideNavLink href="/account/sessions" icon="sessions">
           {t("tabs.sessions")}
         </AppSideNavLink>
-        <AppSideNavLink href="/account/activity">
+        <AppSideNavLink href="/account/activity" icon="history">
           {tAudit("activityTitle")}
         </AppSideNavLink>
-        <AppSideNavLink href="/account/notifications">
+        <AppSideNavLink href="/account/notifications" icon="notifications">
           {t("tabs.notifications")}
         </AppSideNavLink>
-        <AppSideNavLink href="/account/data">{tData("title")}</AppSideNavLink>
+        <AppSideNavLink href="/account/data" icon="data">
+          {tData("title")}
+        </AppSideNavLink>
       </AppSideNav>
     </AccountSideNavSwitch>
   );

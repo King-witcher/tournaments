@@ -49,32 +49,34 @@ export async function TenantSideNav({ slug }: { slug: string }) {
       }
     >
       {/* O início da comunidade é prefixo de todo endereço dela. */}
-      <AppSideNavLink href={`/${slug}`} match="exact">
+      <AppSideNavLink href={`/${slug}`} match="exact" icon="tournaments">
         {t("tabs.tournaments")}
       </AppSideNavLink>
-      <AppSideNavLink href={`/${slug}/ranking`}>
+      <AppSideNavLink href={`/${slug}/ranking`} icon="ranking">
         {t("tabs.ranking")}
       </AppSideNavLink>
-      <AppSideNavLink href={`/${slug}/statistics`}>
+      <AppSideNavLink href={`/${slug}/statistics`} icon="statistics">
         {t("tabs.statistics")}
       </AppSideNavLink>
-      <AppSideNavLink href={`/${slug}/members`} except={profile}>
+      <AppSideNavLink href={`/${slug}/members`} except={profile} icon="people">
         {t("tabs.members")}
       </AppSideNavLink>
       {profile && (
-        <AppSideNavLink href={profile}>{t("tabs.profile")}</AppSideNavLink>
+        <AppSideNavLink href={profile} icon="profile">
+          {t("tabs.profile")}
+        </AppSideNavLink>
       )}
       {/* As ferramentas da organização, depois do divisor. A auditoria também
           com a exclusão agendada: é leitura. */}
       {tenant.role !== "player" && <SideNavDivider />}
       {tenant.role !== "player" && (
-        <AppSideNavLink href={`/${slug}/audit`}>
+        <AppSideNavLink href={`/${slug}/audit`} icon="history">
           {tAudit("title")}
         </AppSideNavLink>
       )}
       {tenant.role === "owner" && <TenantSettingsMenu slug={slug} />}
       {tenant.role === "organizer" && !tenant.deletion_scheduled_for && (
-        <AppSideNavLink href={`/${slug}/settings`}>
+        <AppSideNavLink href={`/${slug}/settings`} icon="settings">
           {t("tabs.settings")}
         </AppSideNavLink>
       )}

@@ -1,3 +1,4 @@
+import { Settings } from "@carbon/icons-react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { AppHeader } from "./app-header";
@@ -43,12 +44,16 @@ export const Area: Story = {
     ),
     children: (
       <>
-        <AppSideNavLink href="/arena-sul" match="exact">
+        <AppSideNavLink href="/arena-sul" match="exact" icon="tournaments">
           Torneios
         </AppSideNavLink>
-        <AppSideNavLink href="/arena-sul/ranking">Ranking</AppSideNavLink>
-        <AppSideNavLink href="/arena-sul/members">Membros</AppSideNavLink>
-        <AppSideNavLink href="/arena-sul/settings">
+        <AppSideNavLink href="/arena-sul/ranking" icon="ranking">
+          Ranking
+        </AppSideNavLink>
+        <AppSideNavLink href="/arena-sul/members" icon="people">
+          Membros
+        </AppSideNavLink>
+        <AppSideNavLink href="/arena-sul/settings" icon="settings">
           Configurações
         </AppSideNavLink>
       </>
@@ -71,13 +76,19 @@ export const Except: Story = {
     ),
     children: (
       <>
-        <AppSideNavLink href="/arena-sul" match="exact">
+        <AppSideNavLink href="/arena-sul" match="exact" icon="tournaments">
           Torneios
         </AppSideNavLink>
-        <AppSideNavLink href="/arena-sul/members" except="/arena-sul/members/7">
+        <AppSideNavLink
+          href="/arena-sul/members"
+          except="/arena-sul/members/7"
+          icon="people"
+        >
           Membros
         </AppSideNavLink>
-        <AppSideNavLink href="/arena-sul/members/7">Seu perfil</AppSideNavLink>
+        <AppSideNavLink href="/arena-sul/members/7" icon="profile">
+          Seu perfil
+        </AppSideNavLink>
       </>
     ),
   },
@@ -100,15 +111,21 @@ export const Item: Story = {
     ),
     children: (
       <>
-        <AppSideNavLink href="/arena-sul/copa" match="exact">
+        <AppSideNavLink href="/arena-sul/copa" match="exact" icon="overview">
           Visão geral
         </AppSideNavLink>
-        <AppSideNavLink href="/arena-sul/copa/bracket">Chave</AppSideNavLink>
-        <AppSideNavLink href="/arena-sul/copa/participants">
+        <AppSideNavLink href="/arena-sul/copa/bracket" icon="bracket">
+          Chave
+        </AppSideNavLink>
+        <AppSideNavLink href="/arena-sul/copa/participants" icon="people">
           Inscritos
         </AppSideNavLink>
         <SideNavDivider />
-        <SideNavMenu title="Configurações" defaultExpanded>
+        <SideNavMenu
+          title="Configurações"
+          renderIcon={Settings}
+          defaultExpanded
+        >
           <AppSideNavLink href="/arena-sul/copa/settings" match="exact" inMenu>
             Geral
           </AppSideNavLink>

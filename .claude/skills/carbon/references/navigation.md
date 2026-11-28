@@ -30,6 +30,8 @@ As abas seguem a metáfora do arquivo de pastas: duas abas não guardam a mesma 
 
 **Teclado**: Tab entra na aba ativa; as setas andam entre as abas. Ativação automática (a seta já troca o painel) quando o conteúdo abre rápido; manual (a seta só move o foco, Enter ou Espaço troca) quando abrir custa.
 
+Menu lateral (UI Shell left panel): ícone opcional no `SideNavLink` e no `SideNavMenu` (`renderIcon`); usado, vai em todos os itens do primeiro nível, para os textos alinharem, e nunca no segundo. No side rail (o menu recolhido, só com os ícones) ele é obrigatório. Rende em menu longo e visitado sempre (a pessoa acha pela forma); em menu curto e raro, quase nada.
+
 No projeto: o menu lateral é a navegação de cada área (`docs/decisions/interface.md`, "Menu lateral" e "Conta com menu lateral"); `PageTabs` para abas que são sub-rotas onde não há menu; `Tabs` com o `TabList` de `shared/ui` (sem as setas de rolagem no celular) para conteúdo da mesma página, como as fases na Chave e na Classificação.
 
 ## Content switcher

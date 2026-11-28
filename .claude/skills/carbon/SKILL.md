@@ -36,7 +36,7 @@ Resumo; a fonte é `web/CLAUDE.md` e `docs/decisions/interface.md`.
 
 - Tema `g10` no claro e `g100` no escuro; a casca é branca no claro e `g90` no escuro (`shared/ui/_shell-zone.scss`). Conteúdo de leitura num `Panel` (já traz o `Layer`); tabela, chave e lista de tiles ficam soltas.
 - Nada de `@carbon/react` pelo índice, `@carbon/ibm-products`, `@carbon/labs`, estilo inline, px ou cor soltos, `!important` ou classe `cds--` escrita à mão. CSS próprio só com tokens, num `.module.scss`.
-- Utilitarismo: cada estilo tem um motivo de uso; sem gradiente, sombra decorativa, ícone enfeitando ou pictograma. Ícone só onde o Carbon usa.
+- Utilitarismo: cada estilo tem um motivo de uso; sem gradiente, sombra decorativa ou pictograma. Ícone quando ajuda a achar ou a distinguir (ação só com ícone, estado, primeiro nível do menu lateral), nunca em título, card ou tile.
 - `StatusTag` só para a exceção e para achar quem vê numa lista; o esperado é texto; o que pede cuidado sem ser erro é `IconIndicator` `caution-minor`.
 - `Callout` para o que carrega com a página; `InlineNotification` para erro e sucesso de uma ação (os dois pelo `Notice`); toast só para "copiado" e avisos que chegam sozinhos.
 - Uma ação primária por página; formulário de página com o primário à esquerda; Modal com o primário à direita.

@@ -1,5 +1,6 @@
 "use client";
 
+import { Settings } from "@carbon/icons-react";
 import type { ReactNode } from "react";
 
 import { usePathname } from "@/i18n/navigation";
@@ -7,7 +8,7 @@ import { AppSideNav } from "@/shared/ui/app-side-nav";
 import { AppSideNavLink } from "@/shared/ui/app-side-nav-link";
 import { SideNavDivider, SideNavMenu } from "@/shared/ui/carbon/ui-shell";
 import type { SettingsSection } from "../lib/settings-sections";
-import { settingsHref } from "../lib/tabs";
+import { settingsHref, TAB_ICONS } from "../lib/tabs";
 import { type NavTab, useTournamentNav } from "./tournament-nav-context";
 
 type Item = { slug: string; header: ReactNode; tabs: NavTab[] };
@@ -59,6 +60,7 @@ export function TournamentSideNavSwitch({
       href={tab.href}
       // A Visão geral é o endereço do torneio, prefixo das outras.
       match={tab.href === base ? "exact" : "prefix"}
+      icon={TAB_ICONS[tab.key]}
     >
       {tab.label}
     </AppSideNavLink>
@@ -82,6 +84,7 @@ export function TournamentSideNavSwitch({
           // Outro torneio, outro menu: abre de novo conforme o endereço.
           key={item.slug}
           title={settings.label}
+          renderIcon={Settings}
           defaultExpanded={inSettings}
         >
           {settingsSections.map(({ section, label: sectionLabel }) => {

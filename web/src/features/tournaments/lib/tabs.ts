@@ -1,4 +1,5 @@
 import type { components } from "@/shared/api/schema";
+import type { AppSideNavIcon } from "@/shared/ui/app-side-nav-icons";
 import type { SettingsSection } from "./settings-sections";
 import { hasStarted } from "./status";
 
@@ -29,6 +30,21 @@ export type TournamentTabKey =
   | "settings";
 
 export type TournamentTab = { key: TournamentTabKey; href: string };
+
+/** O ícone de cada seção no menu lateral. */
+export const TAB_ICONS: Record<TournamentTabKey, AppSideNavIcon> = {
+  overview: "overview",
+  bracket: "bracket",
+  standings: "ranking",
+  statistics: "statistics",
+  participants: "people",
+  teams: "teams",
+  seeding: "seeding",
+  rules: "rules",
+  tickets: "tickets",
+  audit: "history",
+  settings: "settings",
+};
 
 /**
  * As seções do torneio, uma coisa por seção: Visão geral, Chave (a partir do
