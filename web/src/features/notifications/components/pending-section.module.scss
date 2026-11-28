@@ -1,0 +1,19 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+// Os avisos com a margem dos tiles das notificações, e a linha embaixo
+// separa o que falta fazer do histórico.
+.section {
+  padding: spacing.$spacing-03 spacing.$spacing-05 spacing.$spacing-05;
+  border-block-end: 1px solid theme.$border-subtle-01;
+}
+
+// Como o título das notificações (`notification-list-header`).
+.title {
+  @include type.type-style("heading-compact-02");
+
+  padding-block: spacing.$spacing-03;
+  margin-block-end: spacing.$spacing-03;
+  color: theme.$text-primary;
+}

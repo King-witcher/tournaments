@@ -23,7 +23,9 @@ use sqlx::PgConnection;
 
 use super::start_rating;
 use crate::{
-    matches, participants,
+    matches,
+    notifications::{self, ActionNotice, Resolved},
+    participants,
     shared::ApiError,
     teams, tenants,
     tournaments::{self, StoredTournament, TournamentStatus},
@@ -129,6 +131,13 @@ pub async fn apply(
     };
     if organizing {
         tenants::organizing_changed(conn, tournament.tenant).await?;
+    }
+    // O check-in fechou (voltou à inscrição ou o torneio começou): o aviso de
+    // check-in aberto não pede mais nada de quem não o fez.
+    if matches!(transition, Transition::CloseCheckIn | Transition::Start) {
+        let path = tournament.address().path();
+        let resolved = [Resolved::at(path, &[ActionNotice::CheckInOpened])];
+        notifications::resolve(conn, &resolved).await?;
     }
     Ok(())
 }

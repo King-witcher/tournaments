@@ -33,6 +33,7 @@ use super::{
 use crate::{
     AppState,
     audit::{self, Action},
+    notifications::{self, ActionNotice, Resolved},
     outbox::{self, Event, Notice, NoticeKind},
     shared::{ApiError, ErrorBody, JsonBody, PathParams, text::clean_text},
     tenants::{self, Organizer, TenantMember},
@@ -93,6 +94,11 @@ pub async fn sync(
         }
     } else {
         db::clear_pending(conn, tournament.id, stage.number).await?;
+        // Decidido (por qualquer um da organização) ou desfeito: o aviso não
+        // espera mais ninguém.
+        let path = standings_path(tournament);
+        let resolved = [Resolved::at(path, &[ActionNotice::TiePending])];
+        notifications::resolve(conn, &resolved).await?;
     }
     tenants::organizing_changed(conn, tournament.tenant).await?;
     Ok(())
@@ -106,10 +112,15 @@ async fn notify(conn: &mut PgConnection, tournament: &StoredTournament) -> Resul
         kind: NoticeKind::TiePending {
             tournament: audience.name.clone(),
         },
-        path: format!("{}/standings", audience.path()),
+        path: standings_path(tournament),
     };
     outbox::emit(conn, Event::notice(staff, notice)).await?;
     Ok(())
+}
+
+/// A aba Classificação do torneio, aonde leva o aviso do empate.
+fn standings_path(tournament: &StoredTournament) -> String {
+    format!("{}/standings", tournament.address().path())
 }
 
 /// O grupo pendente com exatamente os times de `order`. 409

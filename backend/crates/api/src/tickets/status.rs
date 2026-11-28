@@ -65,13 +65,9 @@ pub async fn assign<R>(
             .with_text_param("name", name.unwrap_or_default()));
     }
     let address = t.address();
-    changes::changed(
-        &mut tx,
-        &ticket.changed(member.tenant, &address),
-        None,
-        None,
-    )
-    .await?;
+    let changed = ticket.changed(member.tenant, &address);
+    changes::answered(&mut tx, &changed).await?;
+    changes::changed(&mut tx, &changed, None, None).await?;
     tx.commit().await?;
     Ok(())
 }
@@ -151,13 +147,11 @@ pub async fn set_open(
     };
     let notice = what.map(|what| (what, actor.user_id, member.nickname.as_str()));
     let address = t.address();
-    changes::changed(
-        &mut tx,
-        &ticket.changed(member.tenant, &address),
-        notice,
-        ticket.assignee_id,
-    )
-    .await?;
+    let changed = ticket.changed(member.tenant, &address);
+    if !open {
+        changes::answered(&mut tx, &changed).await?;
+    }
+    changes::changed(&mut tx, &changed, notice, ticket.assignee_id).await?;
     tx.commit().await?;
     Ok(())
 }

@@ -247,6 +247,9 @@ pub async fn reply(
     };
     let address = t.address();
     let changed = ticket.changed(member.tenant, &address);
+    if !by_author {
+        changes::answered(&mut tx, &changed).await?;
+    }
     let notice = Some((what, actor.user_id, member.nickname.as_str()));
     changes::changed(&mut tx, &changed, notice, ticket.assignee_id).await?;
     tx.commit().await?;

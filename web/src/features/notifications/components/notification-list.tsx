@@ -1,7 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type RefObject, useId } from "react";
+import type { RefObject } from "react";
+
+import type { PendingNotice } from "@/features/organizing/lib/pending-notices";
 
 import { useInfiniteScroll } from "@/shared/hooks/use-infinite-scroll";
 import { focusIfLost } from "@/shared/lib/focus";
@@ -18,24 +20,29 @@ import { MarkAllReadButton } from "./mark-all-read-button";
 import styles from "./notification-list.module.scss";
 import { NotificationListHeader } from "./notification-list-header";
 import { NotificationTile } from "./notification-tile";
+import { PendingSection } from "./pending-section";
 
 /**
- * O conteúdo do sininho, montado a cada abertura: as não lidas e, um nível
- * abaixo, as lidas, em páginas que chegam ao rolar perto do fim. O título e
+ * O conteúdo do sininho, montado a cada abertura: no topo das não lidas, as
+ * pendências (`pending`, do estado, que só saem com a ação feita); depois as
+ * não lidas e, um nível abaixo, as lidas, em páginas que chegam ao rolar perto do fim. O título e
  * a troca de vista não esperam a busca, então as lidas estão ao alcance também
  * sem nada não lido. O leitor de tela ouve quantas há a cada troca de vista e
  * página; depois de "Marcar todas", que some, o foco vai para o título.
  */
 export function NotificationList({
   saved,
+  pending,
+  titleId,
 }: {
   saved: RefObject<NotificationLists>;
+  pending?: PendingNotice[];
+  /** O id do título das notificações: também o alvo do foco do check-in feito numa pendência. */
+  titleId: string;
 }) {
   const t = useTranslations("Notifications.bell");
   const { view, show, lists, failed, clearUnread, ...more } =
     useNotificationLists(saved);
-  const id = useId();
-  const titleId = `${id}-title`;
   const list = lists[view];
   const empty = t(view === "read" ? "emptyRead" : "emptyUnread");
   const marker = useInfiniteScroll(
@@ -45,6 +52,7 @@ export function NotificationList({
 
   return (
     <>
+      {view === "unread" && pending && <PendingSection notices={pending} />}
       <NotificationListHeader view={view} onShow={show} titleId={titleId} />
       <p role="status" className={styles.announce}>
         {list &&

@@ -142,6 +142,7 @@
   },
   "bell": {
     "label": "Notificações",
+    "pending": "Esperando você",
     "title": "Notificações",
     "titleRead": "Notificações lidas",
     "showRead": "Ver lidas",

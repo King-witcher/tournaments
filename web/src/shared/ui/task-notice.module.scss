@@ -22,6 +22,13 @@
   }
 }
 
+// Numa coluna estreita (o painel do cabeçalho, 256px) o botão desce para
+// baixo do texto em qualquer tela, como no celular. A classe vai na lista
+// (`TaskNoticeList stacked`).
+.stacked .row {
+  display: block;
+}
+
 .text {
   padding-block: spacing.$spacing-03;
   overflow-wrap: anywhere;

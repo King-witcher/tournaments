@@ -194,14 +194,16 @@ export async function loadMessages(
  */
 export const SERVER_ONLY_MESSAGES = [
   "Admission",
-  "Home",
+  // O resto da home (as pendências de "Esperando você" e os avisos da
+  // organização, `Organizing`) também aparece no sininho, no cliente.
+  "Home.open",
+  "Home.tenants",
   "Landing",
   // Os Termos de uso e a Política de privacidade: longos, e só o servidor
   // lê (as páginas, o rodapé e o PDF).
   "Legal",
   "Metadata",
   "NotFound",
-  "Organizing",
   // O artigo do rating: longo e só de Server Components.
   "RatingGuide",
   // As regras por extenso (Regras e Visão geral): o maior bloco que o

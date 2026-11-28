@@ -2,6 +2,9 @@
 //! o filtro entre lidas e não lidas, as páginas, o que abrir a página de um aviso (pelo
 //! caminho) ou "Marcar todas como lidas" (até a mais recente da lista) marca e
 //! o prazo de 30 dias. A contagem pelo WebSocket fica em `realtime::socket`.
+//! Os avisos que deixaram de valer sem a pessoa agir: `resolved`.
+
+mod resolved;
 
 use api::realtime;
 use axum::{

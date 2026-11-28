@@ -13,6 +13,7 @@ use sqlx::PgConnection;
 
 use super::db;
 use crate::{
+    notifications::{self, ActionNotice, Resolved},
     outbox::{self, Event, Notice, NoticeKind},
     tenants::{self, TenantId},
     tournaments::Address,
@@ -93,6 +94,14 @@ impl Changed<'_> {
             path: self.path(),
         }
     }
+}
+
+/// A organização atendeu o chamado (assumiu, respondeu ou fechou; fechar
+/// também vale para quem abriu): os avisos dele para a organização (aberto,
+/// mensagem ou reabertura de quem abriu) não esperam mais ninguém.
+pub async fn answered(conn: &mut PgConnection, ticket: &Changed<'_>) -> Result<(), sqlx::Error> {
+    let resolved = [Resolved::at(ticket.path(), ActionNotice::TICKET)];
+    notifications::resolve(conn, &resolved).await
 }
 
 /// O chamado mudou: recarrega a organização e quem abriu. `notice`: o aviso

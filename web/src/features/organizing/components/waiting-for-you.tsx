@@ -1,33 +1,20 @@
 import { getTranslations } from "next-intl/server";
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 
 import { getMyTenants } from "@/features/tenants/server";
-import { MyTaskNotice } from "@/features/tournaments/components/my-task-notice";
-import {
-  byUrgency,
-  playerTask,
-  waitsForViewer,
-} from "@/features/tournaments/lib/my-tournaments";
 import { getMyTournaments } from "@/features/tournaments/server";
 import { serverApi } from "@/shared/api/server";
 import { TaskNoticeList } from "@/shared/ui/task-notice-list";
-import { type Severity, severity, warningsFirst } from "../lib/severity";
-import { ContestedGameNotice } from "./contested-game-notice";
-import { PendingTiesNotice } from "./pending-ties-notice";
-import { StageDueNotice } from "./stage-due-notice";
-import { StartDueNotice } from "./start-due-notice";
-import { TicketNotice } from "./ticket-notice";
+import { pendingNotices } from "../lib/pending-notices";
 
 /**
- * O topo da home: o que só anda se quem vê agir, em todas as comunidades. Um
- * aviso por pendência, as exceções primeiro (`warningsFirst`) e, dentro de
- * cada grupo, o que ele tem de fazer como jogador, que corre contra o relógio,
- * e depois o que espera a organização (os mapas contestados, em que há uma
- * partida parada, os torneios na hora de iniciar, os com uma fase pronta para
- * iniciar, os que esperam a decisão de um empate na classificação e os
- * chamados sem ninguém assumido ou com resposta de quem abriu). Nada
+ * O topo da home: o que só anda se quem vê agir, em todas as comunidades
+ * (`pendingNotices`: as exceções primeiro e, dentro de cada grupo, o que ele
+ * tem de fazer como jogador e depois o que espera a organização). Nada
  * esperando, nada aparece: o aviso com som e o push já chamam quando chega
- * algo, e a home recarrega sozinha pelo canal da pessoa. Fica em `<Suspense>`.
+ * algo, e a home recarrega sozinha pelo canal da pessoa. As mesmas
+ * pendências ficam no topo do sininho, em qualquer página. Fica em
+ * `<Suspense>`.
  *
  * `focusAfter`: o alvo do foco quando o check-in feito aqui some da lista.
  * `tenant`: só o desta comunidade (o início dela). Os avisos não dizem o
@@ -45,12 +32,11 @@ export async function WaitingForYou({
     getMyTournaments(),
   ]);
   if (!tenants) return null;
-  // Só quem organiza pergunta à API: na home de quem só joga, a rota
-  // custaria mais uma leitura da sessão (Redis) a cada recarga.
+  // Só quem organiza pergunta à API: quem só joga receberia as listas vazias.
   const api = await serverApi();
-  const here = (slug: string) => tenant === undefined || slug === tenant;
   const organizing = tenants.some(
-    (item) => here(item.slug) && item.role !== "player",
+    (item) =>
+      (tenant === undefined || item.slug === tenant) && item.role !== "player",
   )
     ? await api
         .GET("/me/organizing")
@@ -58,65 +44,7 @@ export async function WaitingForYou({
         .catch(() => undefined)
     : undefined;
 
-  const tasks = (mine?.registered ?? [])
-    .filter((entry) => here(entry.tenant_slug) && waitsForViewer(entry))
-    .toSorted(byUrgency);
-  const ofHere = <T extends { tournament: { tenant_slug: string } }>(
-    items: T[] | undefined,
-  ) => (items ?? []).filter((item) => here(item.tournament.tenant_slug));
-
-  const notice = (
-    kind: Severity,
-    key: string,
-    render: (kind: Severity) => ReactNode,
-  ) => ({ kind, key, node: render(kind) });
-
-  const notices = warningsFirst([
-    ...tasks.map((entry) =>
-      notice(
-        severity(playerTask(entry) ?? "check_in"),
-        `${entry.tenant_slug}/${entry.tournament.slug}`,
-        (kind) => (
-          <MyTaskNotice kind={kind} entry={entry} focusAfter={focusAfter} />
-        ),
-      ),
-    ),
-    ...ofHere(organizing?.contested).map((item) =>
-      notice(
-        severity("resolve"),
-        `${item.tournament.tenant_slug}/${item.tournament.slug}/${item.key}/${item.game}`,
-        (kind) => <ContestedGameNotice kind={kind} item={item} />,
-      ),
-    ),
-    ...ofHere(organizing?.start_due).map((item) =>
-      notice(
-        severity("start_due"),
-        `${item.tournament.tenant_slug}/${item.tournament.slug}`,
-        (kind) => <StartDueNotice kind={kind} item={item} />,
-      ),
-    ),
-    ...ofHere(organizing?.stage_due).map((item) =>
-      notice(
-        severity("stage_due"),
-        `${item.tournament.tenant_slug}/${item.tournament.slug}/${item.stage}`,
-        (kind) => <StageDueNotice kind={kind} item={item} />,
-      ),
-    ),
-    ...ofHere(organizing?.pending_ties).map((item) =>
-      notice(
-        severity("pending_ties"),
-        `${item.tournament.tenant_slug}/${item.tournament.slug}/ties`,
-        (kind) => <PendingTiesNotice kind={kind} item={item} />,
-      ),
-    ),
-    ...ofHere(organizing?.tickets).map((item) =>
-      notice(
-        severity("ticket"),
-        `${item.tournament.tenant_slug}/${item.tournament.slug}/tickets/${item.number}`,
-        (kind) => <TicketNotice kind={kind} item={item} />,
-      ),
-    ),
-  ]);
+  const notices = pendingNotices({ mine, organizing, tenant, focusAfter });
   if (notices.length === 0) return null;
   const t = await getTranslations("Home.waiting");
 

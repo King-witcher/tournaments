@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "with marked as (\n               update notifications n set read_at = now()\n               from unnest($1::text[], $2::text[], $3::text[], $4::bigint[], $5::bigint[])\n                    as r(path, code, key, value, uid)\n               where n.read_at is null\n                 and n.notice ->> 'path' = r.path\n                 and n.notice ->> 'code' = r.code\n                 and (r.key is null or (n.notice -> 'params' ->> r.key)::bigint = r.value)\n                 and (r.uid is null or n.user_id = r.uid)\n               returning n.id, n.user_id\n           )\n           select m.user_id as \"user!\",\n                  (select count(*) from notifications n\n                   where n.user_id = m.user_id and n.read_at is null)\n                  - count(distinct m.id) as \"count!\"\n           from marked m\n           group by m.user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "notifications",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Int8Array",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "d820e7e17a80221370d79307e37b42258828e8b2952607129cd2b93df657e090"
+}

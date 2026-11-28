@@ -254,7 +254,9 @@ async fn what_reporting_and_confirming_cost() {
         confirmed.1 = Some(cost);
     }
     check("POST envio", &sent.1.unwrap(), sent.0, 13);
-    check("POST confirmação", &confirmed.1.unwrap(), confirmed.0, 11);
+    // A confirmação tira o mapa de "enviado": marca como lido o aviso dele
+    // (`notifications::resolve`, uma query com a contagem nova).
+    check("POST confirmação", &confirmed.1.unwrap(), confirmed.0, 12);
 }
 
 /// Um torneio `slug` de dois (md1) jogado até o fim: `winner` vence `loser`.

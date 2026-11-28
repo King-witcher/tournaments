@@ -7,7 +7,10 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 use sqlx::{PgConnection, PgExecutor, PgPool, types::Json};
 
-use super::types::{Notification, NotificationPage};
+use super::{
+    resolve::Rows,
+    types::{Notification, NotificationPage},
+};
 use crate::{
     outbox::{self, Event, Notice},
     tenants::TenantId,
@@ -133,6 +136,46 @@ pub async fn mark_read_at_path(
     .execute(conn)
     .await?;
     Ok(done.rows_affected())
+}
+
+/// Marca como lidas as não lidas que casam com uma linha de `rows` (caminho,
+/// código e, quando há, o parâmetro e a pessoa) e diz a quem mudou quantas
+/// ainda faltam (`Event::Unread`), numa query só: está no caminho do clique
+/// (a confirmação de um mapa). A contagem de fora do `update` vê as linhas
+/// como estavam antes dele, por isso desconta as marcadas. O índice parcial
+/// `notifications_unread_path` acha as do caminho.
+pub(super) async fn mark_resolved(conn: &mut PgConnection, rows: &Rows) -> Result<(), sqlx::Error> {
+    let counts = sqlx::query!(
+        r#"with marked as (
+               update notifications n set read_at = now()
+               from unnest($1::text[], $2::text[], $3::text[], $4::bigint[], $5::bigint[])
+                    as r(path, code, key, value, uid)
+               where n.read_at is null
+                 and n.notice ->> 'path' = r.path
+                 and n.notice ->> 'code' = r.code
+                 and (r.key is null or (n.notice -> 'params' ->> r.key)::bigint = r.value)
+                 and (r.uid is null or n.user_id = r.uid)
+               returning n.id, n.user_id
+           )
+           select m.user_id as "user!",
+                  (select count(*) from notifications n
+                   where n.user_id = m.user_id and n.read_at is null)
+                  - count(distinct m.id) as "count!"
+           from marked m
+           group by m.user_id"#,
+        &rows.path,
+        &rows.code,
+        &rows.key as &[Option<String>],
+        &rows.value as &[Option<i64>],
+        &rows.user as &[Option<i64>],
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    let events = counts.into_iter().map(|r| Event::Unread {
+        user: r.user,
+        count: r.count,
+    });
+    outbox::emit_all(conn, events).await
 }
 
 /// Quem da comunidade `tenant` tem notificação não vista que leva a `root` (o

@@ -21,7 +21,9 @@
 //! que foi escolhido) sai daqui, porque ela abre por qualquer caminho (o último
 //! ban, o tempo esgotado, o jogo seguinte, o desfazer). O aviso que pede ação vai
 //! só para quem pode agir pela regra do torneio (`acting`); `match.ready` só diz
-//! que a série está pronta, e vai para o time.
+//! que a série está pronta, e vai para o time. O aviso que pedia uma ação e
+//! deixou de valer na mudança (mapa confirmado ou resolvido, veto começado ou
+//! acabado, série decidida) vira lido (`Mark::resolved`, `notifications::resolve`).
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -42,6 +44,7 @@ use super::{
     stage::Stage,
 };
 use crate::{
+    notifications::{self, ActionNotice, Resolved},
     outbox::{self, Event, Notice, NoticeKind},
     shared::ApiError,
     teams::StoredTeam,
@@ -101,14 +104,25 @@ fn contested(stage: &Stage) -> BTreeSet<i64> {
 }
 
 /// O que se vê de uma partida: estado na chave, mapas, série decidida e o
-/// veto (quantos eventos e o último, e o jogo com os picks por jogador abertos).
+/// veto (quantos eventos e o último, até onde foi e o jogo com os picks por
+/// jogador abertos).
 #[derive(PartialEq)]
 struct Mark {
     state: MatchState,
     games: Vec<GameMark>,
     result: Option<ResultMark>,
     veto: (usize, Option<i64>),
+    veto_phase: Option<VetoPhase>,
     team_pick: Option<u8>,
+}
+
+/// Até onde foi o veto da partida: os avisos de "Pronto" deixam de valer
+/// quando ele começa, e o de "o veto começou", quando ele acaba.
+#[derive(PartialEq, Eq, PartialOrd, Ord, Clone, Copy)]
+enum VetoPhase {
+    NotBegun,
+    Begun,
+    Done,
 }
 
 type GameMark = (
@@ -148,13 +162,60 @@ impl Mark {
                 } => Some(game),
                 _ => None,
             });
+        let veto_phase = stage.veto_of(m.id).map(|v| match v.state.turn() {
+            Turn::NotBegun => VetoPhase::NotBegun,
+            Turn::Done { .. } => VetoPhase::Done,
+            _ => VetoPhase::Begun,
+        });
         Self {
             state: m.state,
             games,
             result,
             veto,
+            veto_phase,
             team_pick,
         }
+    }
+
+    /// Os avisos da série em `path` que pediam uma ação e deixaram de valer de
+    /// `was` para `self`: decidida, nenhum; o mapa que saiu de "enviado" ou de
+    /// "contestado" (confirmado, contestado, aceito, resolvido, anulado); o
+    /// veto que começou ou acabou; os picks por jogador que fecharam.
+    fn resolved(&self, was: &Self, path: &str) -> Vec<Resolved> {
+        let completed = |m: &Self| matches!(m.state, MatchState::Completed { .. });
+        if completed(self) && !completed(was) {
+            return vec![Resolved::at(path, ActionNotice::SERIES)];
+        }
+        let mut out = Vec::new();
+        let left = |status: GameStatus| {
+            was.games
+                .iter()
+                .filter(move |g| g.2 == status)
+                .filter(move |g| !self.games.iter().any(|n| n.1 == g.1 && n.2 == status))
+                .map(|g| g.1)
+        };
+        for game in left(GameStatus::Pending) {
+            out.push(Resolved::at(path, &[ActionNotice::GameReported]).with("game", game));
+        }
+        for game in left(GameStatus::Contested) {
+            let codes = &[ActionNotice::ContestReceived, ActionNotice::GameContested];
+            out.push(Resolved::at(path, codes).with("game", game));
+        }
+        let begun = Some(VetoPhase::Begun);
+        if was.veto_phase < begun && self.veto_phase >= begun {
+            let codes = &[ActionNotice::MatchReady, ActionNotice::OpponentReady];
+            out.push(Resolved::at(path, codes));
+        }
+        let done = Some(VetoPhase::Done);
+        if was.veto_phase != done && self.veto_phase == done {
+            out.push(Resolved::at(path, &[ActionNotice::VetoStarted]));
+        }
+        if let Some(game) = was.team_pick
+            && self.team_pick != Some(game)
+        {
+            out.push(Resolved::at(path, &[ActionNotice::TeamPickOpen]).with("game", game));
+        }
+        out
     }
 
     /// Ninguém enviou mapa nem mexeu no veto.
@@ -191,6 +252,7 @@ pub async fn settled(
     // As mudanças de cada partida e a de "Seus torneios" vão juntas, numa ida
     // ao banco (os avisos saem no meio, cada um na sua).
     let mut changed = Vec::new();
+    let mut resolved = Vec::new();
     for m in after.bracket.matches() {
         let now = Mark::of(after, m);
         let was = before.marks.get(&m.id);
@@ -198,6 +260,9 @@ pub async fn settled(
             continue;
         }
         let key = key::public(after.number, m.id);
+        if let Some(was) = was {
+            resolved.extend(now.resolved(was, &match_path(&audience, &key)));
+        }
         changed.push(Event::Tournament {
             tenant: audience.tenant.clone(),
             tournament: audience.slug.clone(),
@@ -258,6 +323,7 @@ pub async fn settled(
     }
     changed.push(Event::me(players));
     outbox::emit_all(conn, changed).await?;
+    notifications::resolve(conn, &resolved).await?;
     if status != tournament.status {
         tournaments::changed(conn, tournament.id).await?;
         if status == TournamentStatus::Finished {

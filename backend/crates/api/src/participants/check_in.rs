@@ -9,12 +9,25 @@ use super::{db, types::ParticipantPath};
 use crate::{
     AppState,
     audit::{self, Action, Target},
+    notifications::{self, ActionNotice, Resolved},
     shared::{ApiError, ErrorBody, PathParams},
     tenants::{Organizer, TenantMember},
     tournaments::{self, StoredTournament, TournamentPath, find_visible_for_update},
 };
 
 const PARTICIPANT_NOT_FOUND: ApiError = ApiError::not_found("participant.not_found");
+
+/// `user` fez o check-in (ele mesmo, da home, ou a organização por ele): o
+/// aviso de check-in aberto não pede mais nada dele.
+async fn resolve_notice(
+    conn: &mut PgConnection,
+    tournament: &StoredTournament,
+    user: i64,
+) -> Result<(), sqlx::Error> {
+    let path = tournament.address().path();
+    let resolved = [Resolved::at(path, &[ActionNotice::CheckInOpened]).of([user])];
+    notifications::resolve(conn, &resolved).await
+}
 
 /// 409 `tournament.check_in_closed` fora do check-in (antes de abrir ou
 /// depois de iniciar).
@@ -54,6 +67,7 @@ pub async fn check_in(
     {
         return Err(ApiError::conflict("participant.not_registered"));
     }
+    resolve_notice(&mut tx, &tournament, member.user.id).await?;
     tournaments::changed(&mut tx, tournament.id).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
@@ -126,6 +140,7 @@ pub async fn check_in_participant(
             Action::ParticipantCheckedIn,
         )
         .await?;
+        resolve_notice(&mut tx, &tournament, path.user_id).await?;
     }
     tournaments::changed(&mut tx, tournament.id).await?;
     tx.commit().await?;

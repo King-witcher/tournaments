@@ -18,12 +18,16 @@
 //!   a que levam (trigger `tournaments_path_forgotten`; `unread_under` e
 //!   `recount`, que `tournaments` chama, acertam a contagem). O caminho
 //!   acompanha a troca de endereço da comunidade (trigger `tenants_slug_moved`).
+//! - O aviso que pedia uma ação vira lido quando ela deixa de valer sem a
+//!   pessoa agir (`resolve`, que quem muda a situação chama: `matches`,
+//!   `participants`, `lifecycle`, `stages`, `tickets`).
 //!
 //! Depende de `auth` (quem vê), do `outbox` (o aviso e o evento) e de `tenants`
 //! (o `TenantId`).
 
 mod db;
 mod handlers;
+mod resolve;
 mod retention;
 mod types;
 
@@ -32,6 +36,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::AppState;
 
 pub use db::{forget_user, recount, store, unread_count, unread_under};
+pub use resolve::{ActionNotice, Resolved, resolve};
 pub use retention::delete_expired;
 
 pub fn router() -> OpenApiRouter<AppState> {
