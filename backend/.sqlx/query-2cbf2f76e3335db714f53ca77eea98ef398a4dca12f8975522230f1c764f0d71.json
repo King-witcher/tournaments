@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "insert into feedback\n               (author_id, message, page_path, locale, user_agent, viewport_width,\n                viewport_height, theme, tenant_id, tournament_id)\n           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)\n           returning id",
+  "query": "insert into feedback\n               (author_id, title, message, page_path, locale, user_agent, viewport_width,\n                viewport_height, theme, tenant_id, tournament_id)\n           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)\n           returning id",
   "describe": {
     "columns": [
       {
@@ -22,6 +22,7 @@
         "Text",
         "Text",
         "Text",
+        "Text",
         "Int4",
         "Int4",
         "Text",
@@ -33,5 +34,5 @@
       false
     ]
   },
-  "hash": "f503794976d79e2cc9c94ba9901b1673ce155183de7d904728ceb00710639adf"
+  "hash": "2cbf2f76e3335db714f53ca77eea98ef398a4dca12f8975522230f1c764f0d71"
 }

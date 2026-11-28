@@ -15,6 +15,9 @@ pub struct FeedbackSettings {
     /// Tamanho máximo de uma imagem, em bytes.
     #[schema(example = 2097152)]
     pub max_bytes: u32,
+    /// Caracteres do título.
+    #[schema(example = 120)]
+    pub max_title: u32,
     /// Caracteres do texto.
     #[schema(example = 5000)]
     pub max_message: u32,
@@ -66,8 +69,12 @@ impl Theme {
 
 #[derive(Deserialize, ToSchema)]
 pub struct NewFeedback {
-    /// O texto, de 1 a `max_message` caracteres.
-    pub message: String,
+    /// O título, de 1 a `max_title` caracteres, numa linha.
+    pub title: String,
+    /// O texto, até `max_message` caracteres. Ausente, `null` ou só espaços:
+    /// sem texto.
+    #[serde(default)]
+    pub message: Option<String>,
     /// A página de onde foi mandado (`location.pathname`, com o idioma ou
     /// sem). A comunidade e o torneio dela saem daqui; o token da sala de
     /// veto não é guardado.
@@ -88,12 +95,14 @@ pub struct SentFeedback {
     pub id: i64,
 }
 
-/// O estado do tratamento: novo, visto (alguém abriu) e arquivado.
+/// O estado do tratamento: novo, visto (alguém abriu), resolvido e
+/// arquivado.
 #[derive(Serialize, Deserialize, ToSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum FeedbackStatus {
     New,
     Seen,
+    Resolved,
     Archived,
 }
 
@@ -102,6 +111,7 @@ impl FeedbackStatus {
         match self {
             Self::New => "new",
             Self::Seen => "seen",
+            Self::Resolved => "resolved",
             Self::Archived => "archived",
         }
     }
@@ -109,6 +119,7 @@ impl FeedbackStatus {
     pub fn from_db(value: &str) -> Self {
         match value {
             "new" => Self::New,
+            "resolved" => Self::Resolved,
             "archived" => Self::Archived,
             _ => Self::Seen,
         }
@@ -124,7 +135,9 @@ pub enum FeedbackFilter {
     Open,
     New,
     Seen,
+    Resolved,
     Archived,
+    /// Todos, com os resolvidos e os arquivados.
     All,
 }
 
@@ -135,10 +148,12 @@ impl FeedbackFilter {
             Self::Open => &[FeedbackStatus::New, FeedbackStatus::Seen],
             Self::New => &[FeedbackStatus::New],
             Self::Seen => &[FeedbackStatus::Seen],
+            Self::Resolved => &[FeedbackStatus::Resolved],
             Self::Archived => &[FeedbackStatus::Archived],
             Self::All => &[
                 FeedbackStatus::New,
                 FeedbackStatus::Seen,
+                FeedbackStatus::Resolved,
                 FeedbackStatus::Archived,
             ],
         };
@@ -163,6 +178,9 @@ pub struct FeedbackPerson {
     pub user_id: i64,
     /// O nome exibido; vazio é o marcador de conta excluída.
     pub display_name: String,
+    /// O avatar: a foto enviada ou, sem ela, o do Discord. Nulo sem nenhum
+    /// (e na conta excluída).
+    pub avatar_url: Option<String>,
 }
 
 /// A comunidade ou o torneio da página.
@@ -175,14 +193,12 @@ pub struct FeedbackPlace {
 #[derive(Serialize, ToSchema)]
 pub struct FeedbackSummary {
     pub id: i64,
-    /// O começo do texto (até 200 caracteres).
-    pub excerpt: String,
+    pub title: String,
     pub status: FeedbackStatus,
     /// `null`: a conta foi excluída.
     pub author: Option<FeedbackPerson>,
     pub assignee: Option<FeedbackPerson>,
     pub images: i64,
-    pub tenant: Option<FeedbackPlace>,
     pub created_at: DateTime<Utc>,
 }
 
@@ -201,6 +217,8 @@ pub struct FeedbackAuthor {
     pub user_id: i64,
     /// Vazio: o marcador de conta excluída.
     pub display_name: String,
+    /// O avatar, como em `FeedbackPerson`.
+    pub avatar_url: Option<String>,
     /// É membro ativo da comunidade do contexto: o nome leva à página dele
     /// lá.
     pub member_of_tenant: bool,
@@ -230,7 +248,9 @@ pub struct FeedbackImage {
 #[derive(Serialize, ToSchema)]
 pub struct FeedbackDetail {
     pub id: i64,
-    pub message: String,
+    pub title: String,
+    /// `null`: só o título.
+    pub message: Option<String>,
     pub status: FeedbackStatus,
     /// A nota interna de quem trata.
     pub note: Option<String>,

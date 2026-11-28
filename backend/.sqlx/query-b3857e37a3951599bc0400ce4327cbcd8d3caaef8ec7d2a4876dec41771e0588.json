@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select f.id as \"id!\", f.message as \"message!\", f.status as \"status!\", f.note,\n                  f.created_at as \"created_at!\", f.page_path as \"page_path!\", f.locale as \"locale!\",\n                  f.user_agent as \"user_agent!\", f.viewport_width, f.viewport_height, f.theme as \"theme!\",\n                  f.author_id, a.display_name as \"author_name?\",\n                  exists (select 1 from tenant_members m\n                          where m.tenant_id = f.tenant_id and m.user_id = f.author_id\n                            and m.left_at is null) as \"author_member!\",\n                  f.assignee_id, s.display_name as \"assignee_name?\",\n                  t.slug as \"tenant_slug?\", t.name as \"tenant_name?\",\n                  tr.slug as \"tournament_slug?\", tr.name as \"tournament_name?\"\n           from feedback f\n           left join users a on a.id = f.author_id\n           left join users s on s.id = f.assignee_id\n           left join tenants t on t.id = f.tenant_id\n           left join tournaments tr on tr.id = f.tournament_id\n           where f.id = $1",
+  "query": "select f.id as \"id!\", f.title as \"title!\", f.message, f.status as \"status!\", f.note,\n                  f.created_at as \"created_at!\", f.page_path as \"page_path!\", f.locale as \"locale!\",\n                  f.user_agent as \"user_agent!\", f.viewport_width, f.viewport_height, f.theme as \"theme!\",\n                  f.author_id, a.display_name as \"author_name?\",\n                  coalesce(a.avatar_key, a.avatar_url) as \"author_avatar?\",\n                  exists (select 1 from tenant_members m\n                          where m.tenant_id = f.tenant_id and m.user_id = f.author_id\n                            and m.left_at is null) as \"author_member!\",\n                  f.assignee_id, s.display_name as \"assignee_name?\",\n                  coalesce(s.avatar_key, s.avatar_url) as \"assignee_avatar?\",\n                  t.slug as \"tenant_slug?\", t.name as \"tenant_name?\",\n                  tr.slug as \"tournament_slug?\", tr.name as \"tournament_name?\"\n           from feedback f\n           left join users a on a.id = f.author_id\n           left join users s on s.id = f.assignee_id\n           left join tenants t on t.id = f.tenant_id\n           left join tournaments tr on tr.id = f.tournament_id\n           where f.id = $1",
   "describe": {
     "columns": [
       {
@@ -16,7 +16,18 @@
       },
       {
         "ordinal": 1,
-        "name": "message!",
+        "name": "title!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "message",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "status!",
         "type_info": "Text",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "note",
         "type_info": "Text",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "created_at!",
         "type_info": "Timestamptz",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "page_path!",
         "type_info": "Text",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "locale!",
         "type_info": "Text",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "user_agent!",
         "type_info": "Text",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "viewport_width",
         "type_info": "Int4",
         "origin": {
@@ -103,7 +114,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "viewport_height",
         "type_info": "Int4",
         "origin": {
@@ -114,7 +125,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "theme!",
         "type_info": "Text",
         "origin": {
@@ -125,7 +136,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "author_id",
         "type_info": "Int8",
         "origin": {
@@ -136,7 +147,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "author_name?",
         "type_info": "Text",
         "origin": {
@@ -147,13 +158,19 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 14,
+        "name": "author_avatar?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
         "name": "author_member!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 14,
+        "ordinal": 16,
         "name": "assignee_id",
         "type_info": "Int8",
         "origin": {
@@ -164,7 +181,7 @@
         }
       },
       {
-        "ordinal": 15,
+        "ordinal": 17,
         "name": "assignee_name?",
         "type_info": "Text",
         "origin": {
@@ -175,7 +192,13 @@
         }
       },
       {
-        "ordinal": 16,
+        "ordinal": 18,
+        "name": "assignee_avatar?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 19,
         "name": "tenant_slug?",
         "type_info": "Text",
         "origin": {
@@ -186,7 +209,7 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 20,
         "name": "tenant_name?",
         "type_info": "Text",
         "origin": {
@@ -197,7 +220,7 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 21,
         "name": "tournament_slug?",
         "type_info": "Text",
         "origin": {
@@ -208,7 +231,7 @@
         }
       },
       {
-        "ordinal": 19,
+        "ordinal": 22,
         "name": "tournament_name?",
         "type_info": "Text",
         "origin": {
@@ -227,6 +250,7 @@
     "nullable": [
       false,
       false,
+      true,
       false,
       true,
       false,
@@ -239,13 +263,15 @@
       true,
       true,
       null,
+      null,
       true,
       true,
+      null,
       true,
       true,
       true,
       true
     ]
   },
-  "hash": "ab3c85218c323b70fb4fbce1c7b02ff0a365ed8af16802ad09bacf6770cc8ad2"
+  "hash": "b3857e37a3951599bc0400ce4327cbcd8d3caaef8ec7d2a4876dec41771e0588"
 }

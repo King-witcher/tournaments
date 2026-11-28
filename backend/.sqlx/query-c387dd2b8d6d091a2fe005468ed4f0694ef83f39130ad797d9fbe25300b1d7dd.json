@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select f.created_at as at, f.message, f.page_path as page, f.locale,\n                  f.user_agent as browser, f.viewport_width as window_width,\n                  f.viewport_height as window_height, f.theme,\n                  array(select i.object_key from feedback_images i\n                        where i.feedback_id = f.id order by i.position) as \"image_keys!\"\n           from feedback f\n           where f.author_id = $1\n           order by f.created_at, f.id",
+  "query": "select f.created_at as at, f.title, f.message, f.page_path as page, f.locale,\n                  f.user_agent as browser, f.viewport_width as window_width,\n                  f.viewport_height as window_height, f.theme,\n                  array(select i.object_key from feedback_images i\n                        where i.feedback_id = f.id order by i.position) as \"image_keys!\"\n           from feedback f\n           where f.author_id = $1\n           order by f.created_at, f.id",
   "describe": {
     "columns": [
       {
@@ -16,6 +16,17 @@
       },
       {
         "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
         "name": "message",
         "type_info": "Text",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "page",
         "type_info": "Text",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "locale",
         "type_info": "Text",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "browser",
         "type_info": "Text",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "window_width",
         "type_info": "Int4",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "window_height",
         "type_info": "Int4",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "theme",
         "type_info": "Text",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "image_keys!",
         "type_info": "TextArray",
         "origin": "Expression"
@@ -106,6 +117,7 @@
     "nullable": [
       false,
       false,
+      true,
       false,
       false,
       false,
@@ -115,5 +127,5 @@
       null
     ]
   },
-  "hash": "ad199b22b8fece0ff57b76a70b84bf10834a0c4add9a9d6840bcf0b928394912"
+  "hash": "c387dd2b8d6d091a2fe005468ed4f0694ef83f39130ad797d9fbe25300b1d7dd"
 }

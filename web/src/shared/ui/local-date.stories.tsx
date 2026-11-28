@@ -30,6 +30,14 @@ export const AWeekAgo: Story = { args: { value: at(-7) } };
 /** O ano sempre aparece. */
 export const AnotherYear: Story = { args: { value: at(-400) } };
 
+/** Numa coluna de tabela: sem o ano deste ano, e a data e a hora no `title`. */
+export const Compact: Story = { args: { value: at(-7), compact: true } };
+
+/** `compact` de outro ano: o ano volta. */
+export const CompactAnotherYear: Story = {
+  args: { value: at(-400), compact: true },
+};
+
 export const InSentence: Story = {
   render: (args) => (
     <p>

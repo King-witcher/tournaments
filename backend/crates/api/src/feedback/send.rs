@@ -43,7 +43,8 @@ fn side(value: Option<u32>) -> Option<i32> {
 /// O que vai para o banco, já limpo.
 pub struct Sending<'a> {
     pub author: i64,
-    pub message: &'a str,
+    pub title: &'a str,
+    pub message: Option<&'a str>,
     pub page: &'a Page,
     pub user_agent: &'a str,
     pub body: &'a NewFeedback,
@@ -64,6 +65,7 @@ pub async fn store(db: &PgPool, s: &Sending<'_>) -> Result<i64, ApiError> {
         db::resolve_place(&mut tx, page.tenant.as_deref(), page.tournament.as_deref()).await?;
     let row = db::NewRow {
         author: s.author,
+        title: s.title,
         message: s.message,
         path: &page.path,
         locale: s.body.locale,

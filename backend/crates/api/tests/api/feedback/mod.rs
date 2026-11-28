@@ -30,6 +30,7 @@ pub async fn superadmin(db: &PgPool, name: &str) -> User {
 pub fn body(changes: Value) -> Value {
     with(
         json!({
+            "title": "Enviar não responde",
             "message": "O botão de enviar não responde.",
             "path": "/pt/me",
             "locale": "pt",

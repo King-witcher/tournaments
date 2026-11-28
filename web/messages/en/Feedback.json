@@ -1,7 +1,8 @@
 {
   "action": "Send feedback",
   "title": "Send feedback",
-  "message": "Message",
+  "titleField": "Title",
+  "message": "Details",
   "messageHelper": "The page, the browser and the window size are sent along.",
   "submit": "Send",
   "images": "Images ({count} of {max})",

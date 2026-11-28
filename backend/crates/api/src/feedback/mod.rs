@@ -1,6 +1,7 @@
-//! Feedback do site: quem entrou manda, pelo cabeçalho, um texto e até 3
-//! imagens (screenshots da tela ou arquivos), com o contexto da página
-//! (`context`: o caminho, a comunidade e o torneio dela) e do navegador. As
+//! Feedback do site: quem entrou manda, pelo cabeçalho, um título, um texto
+//! (opcional) e até 3 imagens (screenshots da tela ou arquivos), com o
+//! contexto da página (`context`: o caminho, a comunidade e o torneio dela)
+//! e do navegador. As
 //! imagens vão ao bucket privado (o dos screenshots, `state.storage`) como os
 //! screenshots: o navegador pede a URL assinada (`POST /feedback/uploads`, que
 //! grava a imagem pendente e conta o pedido na hora da pessoa), faz o PUT e

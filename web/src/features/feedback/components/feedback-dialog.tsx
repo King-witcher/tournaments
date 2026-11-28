@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { useApiErrorMessage } from "@/shared/api/use-api-error-message";
+import { useFormValidity } from "@/shared/hooks/use-form-validity";
 import { useIsClient } from "@/shared/hooks/use-is-client";
 import {
   type EncodedScreenshot,
@@ -17,6 +18,7 @@ import {
 } from "@/shared/lib/encode-screenshot";
 import { FormModal } from "@/shared/ui/form-modal";
 import { TextArea } from "@/shared/ui/text-area";
+import { TextInput } from "@/shared/ui/text-input";
 import { useFeedbackSettings } from "../hooks/use-feedback-settings";
 import {
   canCaptureScreen,
@@ -31,6 +33,7 @@ const FALLBACK = {
   max_images: 3,
   max_bytes: 2 * 1024 * 1024,
   max_message: 5000,
+  max_title: 120,
 };
 
 type Image = { id: number; encoded: EncodedScreenshot; url: string };
@@ -42,7 +45,8 @@ type Props = {
 };
 
 /**
- * O formulário de feedback aberto (um a cada abertura): a mensagem e até 3
+ * O formulário de feedback aberto (um a cada abertura): o título, os detalhes
+ * (opcionais) e até 3
  * imagens, capturadas da tela, anexadas ou coladas (Ctrl+V em qualquer
  * lugar do Modal). Cada imagem vira WebP ao entrar, e a miniatura sai do
  * arquivo convertido. Para capturar, o Modal some (a captura é da página
@@ -56,6 +60,8 @@ export function FeedbackDialog({ returnFocusTo, onClose, onSent }: Props) {
   const limits = settings ?? FALLBACK;
   const imagesOn = settings === undefined || settings?.images_enabled === true;
   const canCapture = useIsClient() && canCaptureScreen();
+  const { ref, canSubmit } = useFormValidity();
+  const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [images, setImages] = useState<Image[]>([]);
   const [imageError, setImageError] = useState<string>();
@@ -152,6 +158,7 @@ export function FeedbackDialog({ returnFocusTo, onClose, onSent }: Props) {
   const submit = () =>
     startSending(async () => {
       const result = await sendFeedback(
+        title,
         message,
         locale,
         images.map((image) => ({
@@ -180,16 +187,23 @@ export function FeedbackDialog({ returnFocusTo, onClose, onSent }: Props) {
       submitLabel={t("submit")}
       size="md"
       pending={sending}
-      submitDisabled={message.trim() === "" || adding}
+      submitDisabled={!canSubmit || title.trim() === "" || adding}
       error={error}
+      formRef={ref}
       returnFocusTo={returnFocusTo}
       onClose={onClose}
       onSubmit={submit}
     >
+      <TextInput
+        labelText={t("titleField")}
+        required
+        maxLength={limits.max_title}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+      />
       <TextArea
         labelText={t("message")}
         helperText={t("messageHelper")}
-        required
         rows={5}
         maxLength={limits.max_message}
         enableCounter

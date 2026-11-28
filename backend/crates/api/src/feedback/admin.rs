@@ -99,6 +99,7 @@ pub async fn get_feedback(
     };
     Ok(Json(FeedbackDetail {
         id: d.id,
+        title: d.title,
         message: d.message,
         status: d.status,
         note: d.note,
@@ -118,7 +119,7 @@ pub async fn get_feedback(
     params(("id" = i64, Path, description = "Id do feedback")),
     request_body = FeedbackStatusBody,
     responses(
-        (status = NO_CONTENT, description = "Estado trocado (qualquer um para qualquer um)"),
+        (status = NO_CONTENT, description = "Estado trocado (qualquer um para qualquer um: `resolved` marca resolvido, e de volta a `seen` é reabrir)"),
         (status = NOT_FOUND, body = ErrorBody, description = "feedback.not_found; sem corpo, quem pede não é superadmin"),
         (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "request.invalid_body"),
     )
@@ -165,7 +166,7 @@ pub async fn set_feedback_note(
     tag = "admin",
     params(("id" = i64, Path, description = "Id do feedback")),
     responses(
-        (status = NO_CONTENT, description = "O novo passa a visto (o visto e o arquivado ficam como estão): a página do detalhe chama ao abrir"),
+        (status = NO_CONTENT, description = "O novo passa a visto (os outros estados ficam como estão): a página do detalhe chama ao abrir"),
         (status = NOT_FOUND, body = ErrorBody, description = "feedback.not_found; sem corpo, quem pede não é superadmin"),
     )
 )]
@@ -211,6 +212,7 @@ pub async fn assign_feedback(
     let assignee = FeedbackPerson {
         user_id: me.id,
         display_name: me.display_name,
+        avatar_url: me.avatar_url,
     };
     Ok(Json(FeedbackAssignment { assignee }))
 }

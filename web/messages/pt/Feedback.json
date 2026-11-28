@@ -1,7 +1,8 @@
 {
   "action": "Enviar feedback",
   "title": "Enviar feedback",
-  "message": "Mensagem",
+  "titleField": "Título",
+  "message": "Detalhes",
   "messageHelper": "Vão junto a página, o navegador e o tamanho da janela.",
   "submit": "Enviar",
   "images": "Imagens ({count} de {max})",

@@ -3403,11 +3403,13 @@ export interface components {
             /** @description Links privados das imagens, até `private_links_valid_until`. */
             images: string[];
             locale: string;
-            message: string;
+            /** @description Nulo: só o título. */
+            message?: string | null;
             /** @description A página em que a pessoa estava. */
             page: string;
             /** @description `light` ou `dark`. */
             theme: string;
+            title: string;
             /** Format: int32 */
             window_height?: number | null;
             /** Format: int32 */
@@ -3651,6 +3653,8 @@ export interface components {
             assignee: components["schemas"]["FeedbackPerson"];
         };
         FeedbackAuthor: {
+            /** @description O avatar, como em `FeedbackPerson`. */
+            avatar_url?: string | null;
             /** @description Vazio: o marcador de conta excluída. */
             display_name: string;
             /**
@@ -3689,10 +3693,12 @@ export interface components {
              *     `image_count`).
              */
             images: components["schemas"]["FeedbackImage"][];
-            message: string;
+            /** @description `null`: só o título. */
+            message?: string | null;
             /** @description A nota interna de quem trata. */
             note?: string | null;
             status: components["schemas"]["FeedbackStatus"];
+            title: string;
         };
         FeedbackImage: {
             content_type: components["schemas"]["ImageType"];
@@ -3720,6 +3726,11 @@ export interface components {
         };
         /** @description Uma pessoa no feedback (quem mandou, quem assumiu). */
         FeedbackPerson: {
+            /**
+             * @description O avatar: a foto enviada ou, sem ela, o do Discord. Nulo sem nenhum
+             *     (e na conta excluída).
+             */
+            avatar_url?: string | null;
             /** @description O nome exibido; vazio é o marcador de conta excluída. */
             display_name: string;
             /** Format: int64 */
@@ -3753,12 +3764,19 @@ export interface components {
              * @example 5000
              */
             max_message: number;
+            /**
+             * Format: int32
+             * @description Caracteres do título.
+             * @example 120
+             */
+            max_title: number;
         };
         /**
-         * @description O estado do tratamento: novo, visto (alguém abriu) e arquivado.
+         * @description O estado do tratamento: novo, visto (alguém abriu), resolvido e
+         *     arquivado.
          * @enum {string}
          */
-        FeedbackStatus: "new" | "seen" | "archived";
+        FeedbackStatus: "new" | "seen" | "resolved" | "archived";
         FeedbackStatusBody: {
             status: components["schemas"]["FeedbackStatus"];
         };
@@ -3767,14 +3785,12 @@ export interface components {
             author?: components["schemas"]["FeedbackPerson"] | null;
             /** Format: date-time */
             created_at: string;
-            /** @description O começo do texto (até 200 caracteres). */
-            excerpt: string;
             /** Format: int64 */
             id: number;
             /** Format: int64 */
             images: number;
             status: components["schemas"]["FeedbackStatus"];
-            tenant?: components["schemas"]["FeedbackPlace"] | null;
+            title: string;
         };
         FeedbackUpload: {
             /** @description O `Content-Type` do PUT, que a URL assinou. */
@@ -4537,8 +4553,11 @@ export interface components {
              */
             images?: number[];
             locale: components["schemas"]["Locale"];
-            /** @description O texto, de 1 a `max_message` caracteres. */
-            message: string;
+            /**
+             * @description O texto, até `max_message` caracteres. Ausente, `null` ou só espaços:
+             *     sem texto.
+             */
+            message?: string | null;
             /**
              * @description A página de onde foi mandado (`location.pathname`, com o idioma ou
              *     sem). A comunidade e o torneio dela saem daqui; o token da sala de
@@ -4547,6 +4566,8 @@ export interface components {
              */
             path: string;
             theme: components["schemas"]["Theme"];
+            /** @description O título, de 1 a `max_title` caracteres, numa linha. */
+            title: string;
             /** Format: int32 */
             viewport_height?: number | null;
             /** Format: int32 */
@@ -7492,7 +7513,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Sem ele, `open` (novos e vistos). */
-                status?: "open" | "new" | "seen" | "archived" | "all";
+                status?: "open" | "new" | "seen" | "resolved" | "archived" | "all";
                 /** @description Página, de 1 em diante. Sem ela, 1. */
                 page?: number;
             };
@@ -7717,7 +7738,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description O novo passa a visto (o visto e o arquivado ficam como estão): a página do detalhe chama ao abrir */
+            /** @description O novo passa a visto (os outros estados ficam como estão): a página do detalhe chama ao abrir */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -7751,7 +7772,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Estado trocado (qualquer um para qualquer um) */
+            /** @description Estado trocado (qualquer um para qualquer um: `resolved` marca resolvido, e de volta a `seen` é reabrir) */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -9675,7 +9696,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description feedback.message_invalid {max}, feedback.too_many_images {max}, feedback.path_invalid, feedback.upload_invalid (chegou outro tipo ou tamanho: o upload é descartado), request.invalid_body */
+            /** @description feedback.title_invalid {max} (vazio, comprido demais ou com quebra de linha), feedback.message_invalid {max}, feedback.too_many_images {max}, feedback.path_invalid, feedback.upload_invalid (chegou outro tipo ou tamanho: o upload é descartado), request.invalid_body */
             422: {
                 headers: {
                     [name: string]: unknown;

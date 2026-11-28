@@ -147,6 +147,7 @@ pub fn assemble(
             .map(|f| ExportFeedback {
                 images: f.image_keys.iter().filter_map(|k| sign(k)).collect(),
                 at: f.at,
+                title: f.title,
                 message: f.message,
                 page: f.page,
                 locale: f.locale,

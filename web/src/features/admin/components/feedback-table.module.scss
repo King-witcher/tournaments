@@ -1,0 +1,10 @@
+// O dia em que chegou numa linha só ("28 de nov."): a coluna não quebra.
+.when {
+  white-space: nowrap;
+}
+
+// O "Marcar como resolvido" e o ⋯ lado a lado, alinhados pelo centro.
+.actions {
+  display: inline-flex;
+  align-items: center;
+}

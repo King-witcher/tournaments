@@ -40,10 +40,11 @@ async function upload(image: EncodedScreenshot) {
  * Manda o feedback: cada imagem que ainda não subiu vai direto ao bucket,
  * pela URL que a API assina (PUT com o tipo e o `If-None-Match: *`), e
  * `onUploaded` guarda o id para uma nova tentativa não subir de novo; depois,
- * o texto, com os ids e o contexto da página (o endereço, a janela e o tema;
+ * o título e os detalhes (vazios vão como `null`), com os ids e o contexto da página (o endereço, a janela e o tema;
  * o navegador a API lê do cabeçalho).
  */
 export async function sendFeedback(
+  title: string,
   message: string,
   locale: "pt" | "es" | "en",
   images: SendImage[],
@@ -63,7 +64,8 @@ export async function sendFeedback(
   const result = await callApi(
     api.POST("/feedback", {
       body: {
-        message,
+        title: title.trim(),
+        message: message.trim() || null,
         path: window.location.pathname,
         locale,
         viewport_width: window.innerWidth,

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select f.id as \"id!\", left(f.message, 200) as \"excerpt!\", f.status as \"status!\",\n                  f.created_at as \"created_at!\",\n                  f.author_id, a.display_name as \"author_name?\",\n                  f.assignee_id, s.display_name as \"assignee_name?\",\n                  t.slug as \"tenant_slug?\", t.name as \"tenant_name?\",\n                  (select count(*) from feedback_images i where i.feedback_id = f.id) as \"images!\"\n           from feedback f\n           left join users a on a.id = f.author_id\n           left join users s on s.id = f.assignee_id\n           left join tenants t on t.id = f.tenant_id\n           where f.status = any($1)\n           order by f.created_at desc, f.id desc\n           limit $2 offset $3",
+  "query": "select f.id as \"id!\", f.title as \"title!\", f.status as \"status!\",\n                  f.created_at as \"created_at!\",\n                  f.author_id, a.display_name as \"author_name?\",\n                  coalesce(a.avatar_key, a.avatar_url) as \"author_avatar?\",\n                  f.assignee_id, s.display_name as \"assignee_name?\",\n                  coalesce(s.avatar_key, s.avatar_url) as \"assignee_avatar?\",\n                  (select count(*) from feedback_images i where i.feedback_id = f.id) as \"images!\"\n           from feedback f\n           left join users a on a.id = f.author_id\n           left join users s on s.id = f.assignee_id\n           where f.status = any($1)\n           order by f.created_at desc, f.id desc\n           limit $2 offset $3",
   "describe": {
     "columns": [
       {
@@ -16,9 +16,14 @@
       },
       {
         "ordinal": 1,
-        "name": "excerpt!",
+        "name": "title!",
         "type_info": "Text",
-        "origin": "Expression"
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "title"
+          }
+        }
       },
       {
         "ordinal": 2,
@@ -66,6 +71,12 @@
       },
       {
         "ordinal": 6,
+        "name": "author_avatar?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
         "name": "assignee_id",
         "type_info": "Int8",
         "origin": {
@@ -76,7 +87,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "assignee_name?",
         "type_info": "Text",
         "origin": {
@@ -87,26 +98,10 @@
         }
       },
       {
-        "ordinal": 8,
-        "name": "tenant_slug?",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "tenants",
-            "name": "slug"
-          }
-        }
-      },
-      {
         "ordinal": 9,
-        "name": "tenant_name?",
+        "name": "assignee_avatar?",
         "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "tenants",
-            "name": "name"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 10,
@@ -124,17 +119,17 @@
     },
     "nullable": [
       false,
+      false,
+      false,
+      false,
+      true,
+      false,
       null,
-      false,
-      false,
       true,
       false,
-      true,
-      false,
-      false,
-      false,
+      null,
       null
     ]
   },
-  "hash": "c0e7c363e82146f519fcd978d1ce588dd8241ef687b65bc956167d11d8a36243"
+  "hash": "069f4e0a9e735b70838a2c07a4d2e52cb8aea28be327f414e39801055a462bad"
 }

@@ -31,7 +31,8 @@ pub async fn resolve_place(
 /// O feedback a gravar.
 pub struct NewRow<'a> {
     pub author: i64,
-    pub message: &'a str,
+    pub title: &'a str,
+    pub message: Option<&'a str>,
     pub path: &'a str,
     pub locale: Locale,
     pub user_agent: &'a str,
@@ -44,11 +45,12 @@ pub struct NewRow<'a> {
 pub async fn insert(conn: &mut PgConnection, row: &NewRow<'_>) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar!(
         r#"insert into feedback
-               (author_id, message, page_path, locale, user_agent, viewport_width,
+               (author_id, title, message, page_path, locale, user_agent, viewport_width,
                 viewport_height, theme, tenant_id, tournament_id)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
            returning id"#,
         row.author,
+        row.title,
         row.message,
         row.path,
         row.locale.as_str(),

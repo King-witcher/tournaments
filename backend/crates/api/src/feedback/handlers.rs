@@ -16,13 +16,18 @@ use super::{
 use crate::{
     AppState,
     auth::{AccountAudit, CurrentUser},
-    shared::{ApiError, ErrorBody, ImageType, JsonBody, Storage, text::clean_long_text},
+    shared::{
+        ApiError, ErrorBody, ImageType, JsonBody, Storage,
+        text::{clean_long_text, clean_text},
+    },
 };
 
 /// Tamanho máximo de uma imagem (o mesmo check está na tabela).
 pub const MAX_BYTES: u32 = 2 * 1024 * 1024;
 /// Imagens por feedback (o banco também confere: posição de 1 a 3).
 pub const MAX_IMAGES: usize = 3;
+/// Caracteres do título (o mesmo check está na tabela).
+pub const MAX_TITLE: usize = 120;
 /// Caracteres do texto (o mesmo check está na tabela).
 pub const MAX_MESSAGE: usize = 5000;
 /// Validade da URL de upload.
@@ -60,6 +65,7 @@ pub async fn get_feedback_settings(State(state): State<AppState>) -> Json<Feedba
         images_enabled: state.storage.is_some(),
         max_images: MAX_IMAGES as u8,
         max_bytes: MAX_BYTES,
+        max_title: MAX_TITLE as u32,
         max_message: MAX_MESSAGE as u32,
         content_types: ImageType::ALL.to_vec(),
     })
@@ -145,13 +151,25 @@ fn count_sent(state: &AppState, user: i64) -> Result<(), ApiError> {
         .map_err(too_many)
 }
 
-/// O texto limpo e a página, ou o 422 do que não vale.
-fn validate(body: &NewFeedback) -> Result<(String, Page), ApiError> {
-    let message = clean_long_text(&body.message, MAX_MESSAGE, "feedback.message_invalid")?;
-    if message.is_empty() {
-        return Err(ApiError::invalid("feedback.message_invalid")
-            .with_params([("max", MAX_MESSAGE as i64)]));
-    }
+/// O que vale do corpo, já limpo.
+struct Valid {
+    title: String,
+    /// `None`: sem texto (ausente, nulo ou só espaços).
+    message: Option<String>,
+    page: Page,
+}
+
+/// O título e o texto limpos e a página, ou o 422 do que não vale.
+fn validate(body: &NewFeedback) -> Result<Valid, ApiError> {
+    let title = clean_text(&body.title, MAX_TITLE, "feedback.title_invalid").map_err(|_| {
+        ApiError::invalid("feedback.title_invalid").with_params([("max", MAX_TITLE as i64)])
+    })?;
+    let message = clean_long_text(
+        body.message.as_deref().unwrap_or_default(),
+        MAX_MESSAGE,
+        "feedback.message_invalid",
+    )?;
+    let message = (!message.is_empty()).then_some(message);
     let mut ids = body.images.clone();
     ids.sort_unstable();
     ids.dedup();
@@ -161,7 +179,11 @@ fn validate(body: &NewFeedback) -> Result<(String, Page), ApiError> {
         );
     }
     let page = context::page(&body.path).ok_or(ApiError::invalid("feedback.path_invalid"))?;
-    Ok((message, page))
+    Ok(Valid {
+        title,
+        message,
+        page,
+    })
 }
 
 #[utoipa::path(
@@ -174,7 +196,7 @@ fn validate(body: &NewFeedback) -> Result<(String, Page), ApiError> {
         (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
         (status = NOT_FOUND, body = ErrorBody, description = "feedback.upload_not_found (upload de outra pessoa, já usado ou apagado pela rotina)"),
         (status = CONFLICT, body = ErrorBody, description = "feedback.upload_missing (a imagem não chegou ao bucket)"),
-        (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "feedback.message_invalid {max}, feedback.too_many_images {max}, feedback.path_invalid, feedback.upload_invalid (chegou outro tipo ou tamanho: o upload é descartado), request.invalid_body"),
+        (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "feedback.title_invalid {max} (vazio, comprido demais ou com quebra de linha), feedback.message_invalid {max}, feedback.too_many_images {max}, feedback.path_invalid, feedback.upload_invalid (chegou outro tipo ou tamanho: o upload é descartado), request.invalid_body"),
         (status = TOO_MANY_REQUESTS, body = ErrorBody, description = "feedback.too_many {minutes, max} (feedbacks mandados na última hora)"),
         (status = SERVICE_UNAVAILABLE, body = ErrorBody, description = "feedback.not_configured (com imagens, a API está sem o bucket)"),
     )
@@ -186,7 +208,7 @@ pub async fn send_feedback(
     headers: HeaderMap,
     JsonBody(body): JsonBody<NewFeedback>,
 ) -> Result<(StatusCode, Json<SentFeedback>), ApiError> {
-    let (message, page) = validate(&body)?;
+    let valid = validate(&body)?;
     let bucket = (!body.images.is_empty())
         .then(|| storage(&state))
         .transpose()?;
@@ -198,8 +220,9 @@ pub async fn send_feedback(
     let agent = send::user_agent(&headers);
     let sending = send::Sending {
         author: user.id,
-        message: &message,
-        page: &page,
+        title: &valid.title,
+        message: valid.message.as_deref(),
+        page: &valid.page,
         user_agent: &agent,
         body: &body,
         images: &images,

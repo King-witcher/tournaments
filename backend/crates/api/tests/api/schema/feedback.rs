@@ -8,8 +8,8 @@ const KEY: &str = "feedback/7Fq2xKpR9mWbTnVc3hJdYe.webp";
 async fn feedback(db: &PgPool) -> i64 {
     let ana = user(db, "Ana").await;
     sqlx::query_scalar(
-        "insert into feedback (author_id, message, page_path, locale, user_agent, theme)
-         values ($1, 'x', '/', 'pt', '', 'light') returning id",
+        "insert into feedback (author_id, title, message, page_path, locale, user_agent, theme)
+         values ($1, 't', 'x', '/', 'pt', '', 'light') returning id",
     )
     .bind(ana.id)
     .fetch_one(db)
@@ -38,10 +38,29 @@ async fn image(
 async fn shape_of_the_feedback() {
     let (db, _lease) = crate::db::test_db().await;
     let id = feedback(&db).await;
+    // Sem texto vale (só o título), e o resolvido é um estado.
+    exec(
+        &db,
+        &format!("update feedback set message = null, status = 'resolved' where id = {id}"),
+    )
+    .await
+    .unwrap();
     for (sql, name) in [
         (
             "update feedback set message = ' x' where id = $1",
             "feedback_message_check",
+        ),
+        (
+            "update feedback set message = '' where id = $1",
+            "feedback_message_check",
+        ),
+        (
+            "update feedback set title = 't ' where id = $1",
+            "feedback_title_check",
+        ),
+        (
+            "update feedback set title = repeat('t', 121) where id = $1",
+            "feedback_title_check",
         ),
         (
             "update feedback set status = 'done' where id = $1",

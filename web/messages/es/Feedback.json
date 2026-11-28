@@ -1,7 +1,8 @@
 {
   "action": "Enviar comentarios",
   "title": "Enviar comentarios",
-  "message": "Mensaje",
+  "titleField": "Título",
+  "message": "Detalles",
   "messageHelper": "Se envían también la página, el navegador y el tamaño de la ventana.",
   "submit": "Enviar",
   "images": "Imágenes ({count} de {max})",

@@ -8,6 +8,7 @@ export const FEEDBACK_FILTERS: FeedbackFilter[] = [
   "open",
   "new",
   "seen",
+  "resolved",
   "archived",
   "all",
 ];

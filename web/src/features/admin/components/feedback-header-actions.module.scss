@@ -1,0 +1,8 @@
+@use "@carbon/react/scss/spacing";
+
+// Os botões numa linha, como as ações do cabeçalho; no celular, quebram.
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: spacing.$spacing-03;
+}

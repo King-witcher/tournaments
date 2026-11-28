@@ -165,6 +165,32 @@ export const WithActions: Story = {
   },
 };
 
+/**
+ * Clique direito na linha: as mesmas ações do ⋯ (o menu é atalho; o ⋯ as
+ * deixa à vista). Sobre o link do nome, fica o menu do navegador.
+ */
+export const WithContextMenu: Story = {
+  args: {
+    rows: players(10).map((row, i) => {
+      const items = [
+        { label: "Ver perfil", onSelect: fn() },
+        {
+          label: "Remover",
+          destructive: true,
+          onSelect: fn(),
+          confirm: { question: `Remover ${NAMES[i % NAMES.length]}?` },
+        },
+      ];
+      return {
+        ...row,
+        href: "/",
+        actions: <OverflowActions items={items} />,
+        contextMenu: { label: "Ações do jogador", items },
+      };
+    }),
+  },
+};
+
 /** Linha baixa, para tabela com muitas linhas. */
 export const Small: Story = { args: { size: "sm" } };
 

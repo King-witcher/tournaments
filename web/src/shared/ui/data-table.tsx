@@ -5,7 +5,9 @@ import {
   Fragment,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
   useId,
+  useRef,
   useState,
 } from "react";
 
@@ -26,10 +28,12 @@ import {
   TableToolbarContent,
   TableToolbarSearch,
 } from "./carbon/data-table";
+import { ContextMenu } from "./context-menu";
 import styles from "./data-table.module.scss";
 import { EmptyState } from "./empty-state";
 import { Link } from "./link";
 import { Pagination } from "./pagination";
+import type { MenuEntry } from "./use-menu-actions";
 
 export type DataTableColumn = {
   key: string;
@@ -46,8 +50,18 @@ export type DataTableRow = {
   search?: string;
   /** A linha abre esta página: a célula principal vira link. */
   href?: Href;
-  /** Ações da linha: um `OverflowActions` (ou um botão). */
+  /**
+   * Ações da linha: um `OverflowActions` e, antes dele, a ação de todo dia
+   * só com ícone (`IconButton` ghost `sm`), a ação inline do Carbon.
+   */
   actions?: ReactNode;
+  /**
+   * O menu do clique direito na linha (`ContextMenu`): atalho para as ações
+   * dela, que precisam estar também à vista (o ⋯ de `actions` cumpre). Sobre
+   * um link da linha, o clique direito continua o do navegador (abrir numa aba
+   * nova).
+   */
+  contextMenu?: { label: string; items: MenuEntry[] };
   /**
    * O que a linha mostra ao expandir: o detalhe que não cabe nas colunas (o
    * antes e o depois de uma mudança). Com alguma linha assim, a tabela ganha
@@ -121,7 +135,9 @@ function normalize(text: string) {
  * `Pagination` troca de página pelo endereço, e não há busca. Lista curta:
  * `searchable={false}`. Detalhe que não cabe nas colunas: `expanded` na
  * linha, que ganha o chevron do Carbon e abre embaixo dela (a linha que
- * expande não abre página pelo clique). Carregando: `TableSkeleton`.
+ * expande não abre página pelo clique). Clique direito: `contextMenu` na
+ * linha. Botão, campo ou menu numa célula não abrem a linha, nem o clique
+ * num Modal aberto por ela (a confirmação do ⋯). Carregando: `TableSkeleton`.
  */
 export function DataTable({
   columns,
@@ -183,6 +199,9 @@ export function DataTable({
   const openRow = (row: DataTableRow) => (event: MouseEvent) => {
     if (row.href === undefined) return;
     const target = event.target as HTMLElement;
+    // O clique num portal aberto pela linha (o Modal da confirmação, o menu)
+    // chega à linha pela árvore do React, não pela página.
+    if (!(event.currentTarget as Element).contains(target)) return;
     if (
       target.closest(
         "a, button, input, select, textarea, [role='menu'], [data-no-row-link]",
@@ -273,15 +292,20 @@ export function DataTable({
               const rowClass = cn(row.href !== undefined && styles.linkRow);
               if (row.expanded === undefined) {
                 return (
-                  <TableRow
-                    key={row.id}
-                    className={rowClass}
-                    onClick={openRow(row)}
-                  >
-                    {/* Sem detalhe, a célula do chevron vazia mantém as colunas alinhadas. */}
-                    {expandable && <TableCell />}
-                    {cells}
-                  </TableRow>
+                  <MenuRow key={row.id} menu={row.contextMenu}>
+                    {(ref, onContextMenuCapture) => (
+                      <TableRow
+                        ref={ref}
+                        className={rowClass}
+                        onClick={openRow(row)}
+                        onContextMenuCapture={onContextMenuCapture}
+                      >
+                        {/* Sem detalhe, a célula do chevron vazia mantém as colunas alinhadas. */}
+                        {expandable && <TableCell />}
+                        {cells}
+                      </TableRow>
+                    )}
+                  </MenuRow>
                 );
               }
               const isOpen = open.has(row.id);
@@ -289,16 +313,23 @@ export function DataTable({
               const detailId = `${detailPrefix}-${row.id}`;
               return (
                 <Fragment key={row.id}>
-                  <TableExpandRow
-                    className={rowClass}
-                    aria-label={toggleLabel}
-                    expandIconDescription={toggleLabel}
-                    aria-controls={detailId}
-                    isExpanded={isOpen}
-                    onExpand={() => toggle(row.id)}
-                  >
-                    {cells}
-                  </TableExpandRow>
+                  <MenuRow menu={row.contextMenu}>
+                    {(ref, onContextMenuCapture) => (
+                      <TableExpandRow
+                        // O tipo do Carbon diz célula; o elemento é a `<tr>`.
+                        ref={ref as unknown as RefObject<HTMLTableCellElement>}
+                        onContextMenuCapture={onContextMenuCapture}
+                        className={rowClass}
+                        aria-label={toggleLabel}
+                        expandIconDescription={toggleLabel}
+                        aria-controls={detailId}
+                        isExpanded={isOpen}
+                        onExpand={() => toggle(row.id)}
+                      >
+                        {cells}
+                      </TableExpandRow>
+                    )}
+                  </MenuRow>
                   {isOpen && (
                     <TableExpandedRow id={detailId} colSpan={span}>
                       {row.expanded}
@@ -337,5 +368,35 @@ export function DataTable({
             />
           )}
     </TableContainer>
+  );
+}
+
+type MenuRowProps = {
+  menu: DataTableRow["contextMenu"];
+  children: (
+    ref: RefObject<HTMLTableRowElement | null>,
+    onContextMenuCapture: (event: MouseEvent) => void,
+  ) => ReactNode;
+};
+
+/**
+ * A linha (`children`, que recebe a ref da `<tr>`) e, com `menu`, o
+ * `ContextMenu` dela ao lado: ele só desenha num portal, então não entra na
+ * tabela. Sobre um link, o clique direito para antes de chegar à linha (a
+ * captura do React roda antes do ouvinte do Carbon na `<tr>`) e fica o menu
+ * do navegador.
+ */
+function MenuRow({ menu, children }: MenuRowProps) {
+  const ref = useRef<HTMLTableRowElement>(null);
+  const keepBrowserMenu = (event: MouseEvent) => {
+    if (menu && (event.target as Element).closest("a")) event.stopPropagation();
+  };
+  return (
+    <>
+      {children(ref, keepBrowserMenu)}
+      {menu && (
+        <ContextMenu trigger={ref} label={menu.label} items={menu.items} />
+      )}
+    </>
   );
 }

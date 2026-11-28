@@ -15,7 +15,8 @@ import {
 } from "../lib/admin-query";
 
 /**
- * O estado que a lista mostra (abertos, novos, vistos, arquivados, todos):
+ * O estado que a lista mostra (abertos, novos, vistos, resolvidos,
+ * arquivados, todos):
  * trocar muda o endereço e volta à página 1; o campo mostra a escolha na
  * hora, e a tabela fica em esqueleto até chegar.
  */

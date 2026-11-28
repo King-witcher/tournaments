@@ -91,7 +91,9 @@ pub async fn other_actions(
 /// Um feedback, com o nome das imagens no bucket privado.
 pub struct FeedbackRow {
     pub at: DateTime<Utc>,
-    pub message: String,
+    pub title: String,
+    /// Nulo: só o título.
+    pub message: Option<String>,
     pub page: String,
     pub locale: String,
     pub browser: String,
@@ -105,7 +107,7 @@ pub struct FeedbackRow {
 pub async fn feedback(conn: &mut PgConnection, user: i64) -> Result<Vec<FeedbackRow>, sqlx::Error> {
     sqlx::query_as!(
         FeedbackRow,
-        r#"select f.created_at as at, f.message, f.page_path as page, f.locale,
+        r#"select f.created_at as at, f.title, f.message, f.page_path as page, f.locale,
                   f.user_agent as browser, f.viewport_width as window_width,
                   f.viewport_height as window_height, f.theme,
                   array(select i.object_key from feedback_images i

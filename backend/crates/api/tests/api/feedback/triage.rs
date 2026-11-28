@@ -60,13 +60,31 @@ async fn the_list_filters_by_status_newest_first() {
     let app = app(db.clone());
     let ana = user(&db, "Ana").await;
     let root = superadmin(&db, "Root").await;
-    let first = send(&app, &ana, json!({ "message": "primeiro" })).await;
-    let second = send(&app, &ana, json!({ "message": "segundo" })).await;
-    let third = send(&app, &ana, json!({ "message": "terceiro" })).await;
+    let avatar = "https://cdn.discordapp.com/avatars/1/a.png";
+    sqlx::query!(
+        "update users set avatar_url = $2 where id = $1",
+        ana.id,
+        avatar
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+    let first = send(&app, &ana, json!({ "title": "primeiro" })).await;
+    let second = send(&app, &ana, json!({ "title": "segundo" })).await;
+    let third = send(&app, &ana, json!({ "title": "terceiro" })).await;
+    let fourth = send(&app, &ana, json!({ "title": "quarto" })).await;
 
-    let uri = format!("/admin/feedback/{first}/status");
-    let (status, _) = put(&app, &uri, &root, json!({ "status": "archived" })).await;
-    assert_eq!(status, StatusCode::NO_CONTENT);
+    let status_of = |id: i64, status: &'static str| {
+        let app = app.clone();
+        let root = &root;
+        async move {
+            let uri = format!("/admin/feedback/{id}/status");
+            let (code, _) = put(&app, &uri, root, json!({ "status": status })).await;
+            assert_eq!(code, StatusCode::NO_CONTENT, "{status}");
+        }
+    };
+    status_of(first, "archived").await;
+    status_of(fourth, "resolved").await;
     let ids = |page: &Value| -> Vec<i64> {
         page["items"]
             .as_array()
@@ -83,18 +101,23 @@ async fn the_list_filters_by_status_newest_first() {
         (&json!(2), &json!(25))
     );
     let item = &open["items"][0];
-    assert_eq!(item["excerpt"], "terceiro");
+    assert_eq!(item["title"], "terceiro");
     assert_eq!(item["status"], "new");
     assert_eq!(
         item["author"],
-        json!({ "user_id": ana.id, "display_name": "Ana" })
+        json!({ "user_id": ana.id, "display_name": "Ana", "avatar_url": avatar })
     );
     assert_eq!(item["images"], 0);
 
     let (_, archived) = get(&app, "/admin/feedback?status=archived", &root).await;
     assert_eq!(ids(&archived), [first]);
+    let (_, resolved) = get(&app, "/admin/feedback?status=resolved", &root).await;
+    assert_eq!(ids(&resolved), [fourth]);
+    assert_eq!(resolved["items"][0]["status"], "resolved");
+    let (_, all) = get(&app, "/admin/feedback?status=all", &root).await;
+    assert_eq!(ids(&all), [fourth, third, second, first]);
     let (_, all) = get(&app, "/admin/feedback?status=all&page=2", &root).await;
-    assert_eq!((ids(&all), &all["total"]), (vec![], &json!(3)));
+    assert_eq!((ids(&all), &all["total"]), (vec![], &json!(4)));
     let (status, e) = get(&app, "/admin/feedback?page=0", &root).await;
     assert_eq!(
         (status, e),
@@ -102,16 +125,19 @@ async fn the_list_filters_by_status_newest_first() {
     );
 
     // Ler não muda o estado; a página chama o `seen`, que não mexe no
-    // arquivado.
+    // arquivado nem no resolvido.
     assert_eq!(detail(&app, &root, second).await["status"], "new");
-    for id in [first, second] {
+    for id in [first, second, fourth] {
         let (status, _) = post_empty(&app, &format!("/admin/feedback/{id}/seen"), &root).await;
         assert_eq!(status, StatusCode::NO_CONTENT);
     }
     assert_eq!(detail(&app, &root, second).await["status"], "seen");
     assert_eq!(detail(&app, &root, first).await["status"], "archived");
+    assert_eq!(detail(&app, &root, fourth).await["status"], "resolved");
+    // Reabrir o resolvido é voltar a visto.
+    status_of(fourth, "seen").await;
     let (_, seen) = get(&app, "/admin/feedback?status=seen", &root).await;
-    assert_eq!(ids(&seen), [second]);
+    assert_eq!(ids(&seen), [fourth, second]);
     let (status, e) = post_empty(&app, "/admin/feedback/999999/seen", &root).await;
     assert_eq!(
         (status, e),
@@ -185,7 +211,7 @@ async fn one_wins_the_assignment_and_only_they_release_it() {
     };
     assert_eq!(
         won.1["assignee"],
-        json!({ "user_id": winner.id, "display_name": name })
+        json!({ "user_id": winner.id, "display_name": name, "avatar_url": null })
     );
     assert_eq!(lost.0, StatusCode::CONFLICT);
     assert_eq!(
@@ -260,6 +286,7 @@ async fn a_deleted_account_leaves_the_feedback_without_author() {
     let d = detail(&app, &root, id).await;
     assert_eq!(d["author"], Value::Null);
     assert_eq!(d["message"], "O botão de enviar não responde.");
+    assert_eq!(d["title"], "Enviar não responde");
     // O upload pendente saiu, para a fila.
     let left: i64 = sqlx::query_scalar("select count(*) from feedback_images")
         .fetch_one(&db)

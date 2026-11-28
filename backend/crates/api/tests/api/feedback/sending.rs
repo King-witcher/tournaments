@@ -19,6 +19,7 @@ async fn text_and_context_are_kept() {
         &app,
         &ana,
         json!({
+            "title": "  Chave no celular ",
             "message": "  A chave não carrega.\r\n\r\nNo celular.  ",
             "path": "/es/quake-br/copa/bracket?stage=2",
             "locale": "es",
@@ -26,6 +27,7 @@ async fn text_and_context_are_kept() {
     )
     .await;
     let d = detail(&app, &admin, id).await;
+    assert_eq!(d["title"], "Chave no celular");
     assert_eq!(d["message"], "A chave não carrega.\n\nNo celular.");
     assert_eq!(d["author"]["user_id"], ana.id);
     assert_eq!(d["author"]["member_of_tenant"], true);
@@ -64,14 +66,36 @@ async fn what_is_refused() {
         let ana = &ana;
         async move { post(&app, "/feedback", ana, body(changes)).await }
     };
-    let (status, e) = refused(json!({ "message": " \n " })).await;
+    // O título: obrigatório, numa linha, até 120.
+    for title in [
+        json!(" \n "),
+        json!("a".repeat(121)),
+        json!("Chave\nquebrada"),
+    ] {
+        let (status, e) = refused(json!({ "title": title })).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(
+            e,
+            json!({ "error": "feedback.title_invalid", "params": { "max": 120 } }),
+            "{title}"
+        );
+    }
+    let mut untitled = body(json!({}));
+    untitled.as_object_mut().unwrap().remove("title");
+    let (status, e) = post(&app, "/feedback", &ana, untitled).await;
+    assert_eq!(
+        (status, e),
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            err("request.invalid_body")
+        )
+    );
+    let (status, e) = refused(json!({ "message": "a".repeat(5001) })).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(
         e,
         json!({ "error": "feedback.message_invalid", "params": { "max": 5000 } })
     );
-    let (_, e) = refused(json!({ "message": "a".repeat(5001) })).await;
-    assert_eq!(e["error"], "feedback.message_invalid");
     let (_, e) = refused(json!({ "images": [1, 2, 3, 4] })).await;
     assert_eq!(
         e,
@@ -90,12 +114,44 @@ async fn what_is_refused() {
     let (status, settings) = call(&app, Method::GET, "/feedback/settings", None, None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(settings["images_enabled"], false);
+    assert_eq!(
+        (&settings["max_title"], &settings["max_message"]),
+        (&json!(120), &json!(5000))
+    );
 
     let (status, e) = call(&app, Method::POST, "/feedback", None, Some(body(json!({})))).await;
     assert_eq!(
         (status, e),
         (StatusCode::UNAUTHORIZED, err("auth.unauthenticated"))
     );
+}
+
+#[tokio::test]
+async fn the_message_is_optional() {
+    let (db, _lease) = crate::db::test_db().await;
+    let app = app(db.clone());
+    let ana = user(&db, "Ana").await;
+    let admin = superadmin(&db, "Root").await;
+
+    // Sem a chave, nula ou só espaços: fica só o título (até 120 caracteres).
+    let mut absent = body(json!({ "title": "é".repeat(120) }));
+    absent.as_object_mut().unwrap().remove("message");
+    let (status, sent) = post(&app, "/feedback", &ana, absent).await;
+    assert_eq!(status, StatusCode::CREATED, "{sent}");
+    let ids = [
+        sent["id"].as_i64().unwrap(),
+        send(&app, &ana, json!({ "message": null })).await,
+        send(&app, &ana, json!({ "message": " \r\n\t " })).await,
+    ];
+    for id in ids {
+        assert_eq!(detail(&app, &admin, id).await["message"], Value::Null);
+    }
+    let stored: i64 = sqlx::query_scalar("select count(*) from feedback where message is null")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(stored, 3);
+    assert_eq!(detail(&app, &admin, ids[0]).await["title"], "é".repeat(120));
 }
 
 #[tokio::test]

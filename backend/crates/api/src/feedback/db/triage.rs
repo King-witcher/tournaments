@@ -8,7 +8,10 @@ use super::super::types::{
     FeedbackAuthor, FeedbackContext, FeedbackPerson, FeedbackStatus, FeedbackSummary, Theme,
 };
 use super::{image_type, person, place};
-use crate::shared::{ApiError, ImageType, Locale};
+use crate::{
+    auth::resolve_avatar,
+    shared::{ApiError, ImageType, Locale},
+};
 
 /// Uma página da lista: os feedbacks com o estado em `statuses`, do mais
 /// novo, e quantos são ao todo.
@@ -25,16 +28,16 @@ pub async fn page(
     .fetch_one(db)
     .await?;
     let rows = sqlx::query!(
-        r#"select f.id as "id!", left(f.message, 200) as "excerpt!", f.status as "status!",
+        r#"select f.id as "id!", f.title as "title!", f.status as "status!",
                   f.created_at as "created_at!",
                   f.author_id, a.display_name as "author_name?",
+                  coalesce(a.avatar_key, a.avatar_url) as "author_avatar?",
                   f.assignee_id, s.display_name as "assignee_name?",
-                  t.slug as "tenant_slug?", t.name as "tenant_name?",
+                  coalesce(s.avatar_key, s.avatar_url) as "assignee_avatar?",
                   (select count(*) from feedback_images i where i.feedback_id = f.id) as "images!"
            from feedback f
            left join users a on a.id = f.author_id
            left join users s on s.id = f.assignee_id
-           left join tenants t on t.id = f.tenant_id
            where f.status = any($1)
            order by f.created_at desc, f.id desc
            limit $2 offset $3"#,
@@ -48,12 +51,11 @@ pub async fn page(
         .into_iter()
         .map(|r| FeedbackSummary {
             id: r.id,
-            excerpt: r.excerpt,
+            title: r.title,
             status: FeedbackStatus::from_db(&r.status),
-            author: person(r.author_id, r.author_name),
-            assignee: person(r.assignee_id, r.assignee_name),
+            author: person(r.author_id, r.author_name, r.author_avatar),
+            assignee: person(r.assignee_id, r.assignee_name, r.assignee_avatar),
             images: r.images,
-            tenant: place(r.tenant_slug, r.tenant_name),
             created_at: r.created_at,
         })
         .collect();
@@ -63,7 +65,8 @@ pub async fn page(
 /// Um feedback inteiro, sem as imagens.
 pub struct Detail {
     pub id: i64,
-    pub message: String,
+    pub title: String,
+    pub message: Option<String>,
     pub status: FeedbackStatus,
     pub note: Option<String>,
     pub author: Option<FeedbackAuthor>,
@@ -74,14 +77,16 @@ pub struct Detail {
 
 pub async fn detail(db: &PgPool, id: i64) -> Result<Option<Detail>, ApiError> {
     let Some(r) = sqlx::query!(
-        r#"select f.id as "id!", f.message as "message!", f.status as "status!", f.note,
+        r#"select f.id as "id!", f.title as "title!", f.message, f.status as "status!", f.note,
                   f.created_at as "created_at!", f.page_path as "page_path!", f.locale as "locale!",
                   f.user_agent as "user_agent!", f.viewport_width, f.viewport_height, f.theme as "theme!",
                   f.author_id, a.display_name as "author_name?",
+                  coalesce(a.avatar_key, a.avatar_url) as "author_avatar?",
                   exists (select 1 from tenant_members m
                           where m.tenant_id = f.tenant_id and m.user_id = f.author_id
                             and m.left_at is null) as "author_member!",
                   f.assignee_id, s.display_name as "assignee_name?",
+                  coalesce(s.avatar_key, s.avatar_url) as "assignee_avatar?",
                   t.slug as "tenant_slug?", t.name as "tenant_name?",
                   tr.slug as "tournament_slug?", tr.name as "tournament_name?"
            from feedback f
@@ -100,15 +105,17 @@ pub async fn detail(db: &PgPool, id: i64) -> Result<Option<Detail>, ApiError> {
     let author = r.author_id.map(|user_id| FeedbackAuthor {
         user_id,
         display_name: r.author_name.unwrap_or_default(),
+        avatar_url: resolve_avatar(r.author_avatar),
         member_of_tenant: r.author_member,
     });
     Ok(Some(Detail {
         id: r.id,
+        title: r.title,
         message: r.message,
         status: FeedbackStatus::from_db(&r.status),
         note: r.note,
         author,
-        assignee: person(r.assignee_id, r.assignee_name),
+        assignee: person(r.assignee_id, r.assignee_name, r.assignee_avatar),
         context: FeedbackContext {
             path: r.page_path,
             locale: Locale::from_db(&r.locale)?,

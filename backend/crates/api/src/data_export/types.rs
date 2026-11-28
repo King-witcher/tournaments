@@ -272,7 +272,9 @@ pub struct ExportTicketMessage {
 #[derive(Serialize, ToSchema)]
 pub struct ExportFeedback {
     pub at: DateTime<Utc>,
-    pub message: String,
+    pub title: String,
+    /// Nulo: só o título.
+    pub message: Option<String>,
     /// A página em que a pessoa estava.
     pub page: String,
     pub locale: String,
