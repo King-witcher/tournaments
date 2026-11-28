@@ -14,11 +14,11 @@ type Props = {
 };
 
 /**
- * Copia o resultado do veto para colar no chat, com o aviso de que copiou.
- * Discreto na série, onde o que importa é a partida da vez; primário no passo
- * de resultado da sala de veto. Some sem nada para copiar.
+ * Copia o resultado do veto inteiro para colar no chat, com o aviso de que
+ * copiou: o primário no passo de resultado da sala de veto. Some sem nada para
+ * copiar. Na série, cada partida tem o seu (`CopyGameVeto`).
  */
-export function CopyVetoResult({ kind = "ghost", size = "sm" }: Props) {
+export function CopyVetoResult({ kind = "primary", size = "md" }: Props) {
   const t = useTranslations("Match.veto.result");
   const result = useVetoResult();
   const { copy } = useCopyToClipboard();

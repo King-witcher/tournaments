@@ -31,7 +31,7 @@ export function VetoRoomResult() {
       >
         {result}
       </CodeSnippet>
-      <CopyVetoResult kind="primary" size="md" />
+      <CopyVetoResult />
       {veto.champion_phase ? (
         <Grid>
           <Column sm={4} md={8} lg={8}>

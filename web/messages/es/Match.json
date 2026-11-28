@@ -135,6 +135,7 @@
   "veto": {
     "result": {
       "copy": "Copiar el resultado del veto",
+      "copyGame": "Copiar el veto de la partida {number}",
       "copied": "Resultado copiado"
     },
     "waitingReady": "El veto empieza cuando los dos hagan clic en “Listo”.",

@@ -9,7 +9,6 @@ import { useLiveMatch } from "../hooks/use-live-match";
 import { useStepItems } from "../hooks/use-step-items";
 import { asks, type StepKey, seriesSteps, stepGame } from "../lib/match-steps";
 import { ChampionsStep } from "./champions-step";
-import { CopyVetoResult } from "./copy-veto-result";
 import { MapsStep } from "./maps-step";
 import { VetoReady } from "./veto-ready";
 import { VetoStepsFrame } from "./veto-steps-frame";
@@ -26,8 +25,7 @@ type Props = {
  * quem vê, senão no atual; o indicador é a navegação (os passos feitos e o
  * atual abrem, os seguintes não), e a tela segue sozinha como o
  * `useFollowedStep` diz. As partidas ficam montadas mesmo escondidas (o
- * formulário de envio não perde o que já foi preenchido). Com o veto acabado,
- * o resultado dele para copiar fica entre o indicador e o passo.
+ * formulário de envio não perde o que já foi preenchido).
  */
 export function MatchSteps({ rule, games }: Props) {
   const t = useTranslations("Match.steps");
@@ -54,7 +52,6 @@ export function MatchSteps({ rule, games }: Props) {
       label={t("label")}
       onSelect={(i) => view.show(flow.steps[i])}
       selected={index}
-      extra={detail.veto?.status === "done" && <CopyVetoResult />}
     >
       {shown === "ready" && (
         <VetoReady

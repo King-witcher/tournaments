@@ -40,24 +40,33 @@ function picksOf(
 }
 
 /**
- * O resultado do veto numa linha, para colar no chat:
+ * O resultado de uma partida do veto, para colar no chat:
+ * `Tower of Koth - Athena(king) Ranger(thallis)`. Sem draft, só o mapa. Sem
+ * mapa, o nome da partida no lugar dele. Partida sem mapa nem campeão
+ * (votação ainda por vir): texto vazio.
+ */
+export function vetoGameText(
+  game: Schemas["VetoGame"],
+  nameless: boolean,
+  labels: Labels,
+): string {
+  const picks = picksOf(game, labels, nameless);
+  const title = game.map?.name;
+  if (title) return picks.length ? `${title} - ${picks.join(" ")}` : title;
+  return picks.length ? `${labels.game(game.game)} - ${picks.join(" ")}` : "";
+}
+
+/**
+ * O resultado do veto numa linha, para colar no chat: o de cada partida
+ * (`vetoGameText`) separado por " | ", e as sem nada ainda de fora:
  * `Tower of Koth - Athena(king) Ranger(thallis) | Crucible - Sorlag(king) Keel(thallis)`.
- * Sem draft, só os mapas. Sem mapa, o nome da partida no lugar dele. Partida
- * sem mapa nem campeão (votação ainda por vir) fica de fora.
  */
 export function vetoResultText(
   veto: Schemas["VetoView"],
   labels: Labels,
 ): string {
   return veto.games
-    .flatMap((game) => {
-      const picks = picksOf(game, labels, veto.nameless);
-      const title = game.map?.name;
-      if (title)
-        return [picks.length ? `${title} - ${picks.join(" ")}` : title];
-      return picks.length
-        ? [`${labels.game(game.game)} - ${picks.join(" ")}`]
-        : [];
-    })
+    .map((game) => vetoGameText(game, veto.nameless, labels))
+    .filter(Boolean)
     .join(" | ");
 }

@@ -6,6 +6,7 @@ import { useSideNames } from "../hooks/use-side-names";
 import { freeMaps } from "../lib/free-maps";
 import { gameStep, type StepKey } from "../lib/match-steps";
 import type { MatchTarget } from "../lib/match-target";
+import { CopyGameVeto } from "./copy-game-veto";
 import { GameCard } from "./game-card";
 import { GamePlayed } from "./game-played";
 import { GameStep } from "./game-step";
@@ -63,7 +64,15 @@ export function MatchLive({
   const next = detail.next_game;
   if (next != null && !games[gameStep(next)]) {
     games[gameStep(next)] = (
-      <GameStep number={next} action={<VetoUndo />}>
+      <GameStep
+        number={next}
+        action={
+          <>
+            <CopyGameVeto number={next} />
+            <VetoUndo />
+          </>
+        }
+      >
         <GameVeto number={next} />
         <GameCard
           target={target}

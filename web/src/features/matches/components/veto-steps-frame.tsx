@@ -16,8 +16,6 @@ type Props = {
   label: string;
   onSelect: (index: number) => void;
   selected: number;
-  /** Entre o indicador e o passo: o que vale para todos os passos. */
-  extra?: ReactNode;
   /** O passo à vista. */
   children: ReactNode;
 };
@@ -33,7 +31,6 @@ export function VetoStepsFrame({
   label,
   onSelect,
   selected,
-  extra,
   children,
 }: Props) {
   return (
@@ -47,7 +44,6 @@ export function VetoStepsFrame({
           selected={selected}
         />
       )}
-      {extra}
       {/* tabIndex -1: recebe o foco depois de um passo cujo botão some. */}
       <div id={VETO_ID} tabIndex={-1} className={styles.panel}>
         {children}
