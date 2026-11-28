@@ -84,6 +84,32 @@ pub struct Signup {
     pub email: String,
     /// Idioma do email e da conta; sem ele, `pt`.
     pub locale: Option<Locale>,
+    /// A pessoa marcou que tem a idade mínima e aceita os Termos de uso. Sem
+    /// `true`, 422 `auth.terms_required`.
+    #[serde(default)]
+    pub accept_terms: bool,
+}
+
+/// A conta nova de quem entrou por um provedor que ainda não tinha conta.
+#[derive(Deserialize, ToSchema)]
+pub struct ProviderSignup {
+    /// O `signup_token` que a entrada devolveu.
+    pub signup_token: String,
+    /// A pessoa marcou que tem a idade mínima e aceita os Termos de uso. Sem
+    /// `true`, 422 `auth.terms_required`.
+    #[serde(default)]
+    pub accept_terms: bool,
+}
+
+/// A entrada por um provedor que ainda não tem conta aqui: a conta só nasce
+/// com o aceite dos Termos de uso, em `POST /auth/signup/provider`.
+#[derive(Serialize, ToSchema)]
+pub struct ProviderSignupPending {
+    /// Vale 10 minutos e uma vez.
+    pub signup_token: String,
+    /// O nome que a conta vai ter, como veio do provedor.
+    #[schema(example = "Rapha")]
+    pub display_name: String,
 }
 
 /// Para onde o link foi (ou iria, se a conta já existe).
@@ -231,8 +257,8 @@ pub struct SignedIn {
 pub struct OAuthSignedIn {
     #[serde(flatten)]
     pub signed_in: SignedIn,
-    /// O login criou a conta agora: ela só entra por este provedor, e o front
-    /// avisa para pôr um email.
+    /// A conta nasceu agora (só em `POST /auth/signup/provider`): ela só entra
+    /// por este provedor, e o front avisa para pôr um email.
     pub account_created: bool,
 }
 

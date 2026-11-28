@@ -29,6 +29,7 @@ const pt = {
   Images: () => import("../../messages/pt/Images.json"),
   Invite: () => import("../../messages/pt/Invite.json"),
   Landing: () => import("../../messages/pt/Landing.json"),
+  Legal: () => import("../../messages/pt/Legal.json"),
   Lifecycle: () => import("../../messages/pt/Lifecycle.json"),
   LocaleSwitcher: () => import("../../messages/pt/LocaleSwitcher.json"),
   Locales: () => import("../../messages/pt/Locales.json"),
@@ -86,6 +87,7 @@ const es: Loaders = {
   Images: () => import("../../messages/es/Images.json"),
   Invite: () => import("../../messages/es/Invite.json"),
   Landing: () => import("../../messages/es/Landing.json"),
+  Legal: () => import("../../messages/es/Legal.json"),
   Lifecycle: () => import("../../messages/es/Lifecycle.json"),
   LocaleSwitcher: () => import("../../messages/es/LocaleSwitcher.json"),
   Locales: () => import("../../messages/es/Locales.json"),
@@ -134,6 +136,7 @@ const en: Loaders = {
   Images: () => import("../../messages/en/Images.json"),
   Invite: () => import("../../messages/en/Invite.json"),
   Landing: () => import("../../messages/en/Landing.json"),
+  Legal: () => import("../../messages/en/Legal.json"),
   Lifecycle: () => import("../../messages/en/Lifecycle.json"),
   LocaleSwitcher: () => import("../../messages/en/LocaleSwitcher.json"),
   Locales: () => import("../../messages/en/Locales.json"),
@@ -193,6 +196,9 @@ export const SERVER_ONLY_MESSAGES = [
   "Admission",
   "Home",
   "Landing",
+  // Os Termos de uso e a Política de privacidade: longos, e só o servidor
+  // lê (as páginas, o rodapé e o PDF).
+  "Legal",
   "Metadata",
   "NotFound",
   "Organizing",

@@ -10,6 +10,11 @@
     "resent": "New email sent. The previous code and link no longer work.",
     "back": "Use another email"
   },
+  "provider": {
+    "title": "Create account",
+    "text": "You signed in with {provider, select, discord {Discord} other {Google}} as {name}, which has no account here yet.",
+    "submit": "Create account"
+  },
   "confirm": {
     "title": "Confirm email",
     "submit": "Confirm",

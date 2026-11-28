@@ -5,7 +5,7 @@ use axum::http::{Method, StatusCode};
 use serde_json::json;
 
 use super::{
-    CHALLENGE, OTHER_VERIFIER, STATE, VERIFIER, authorize, discord_user, do_login, exchange,
+    CHALLENGE, OTHER_VERIFIER, STATE, VERIFIER, authorize, discord_user, do_login, enter, exchange,
     google_login, google_user, link_provider, providers_app, set_email, signup,
 };
 use crate::common::{self, User, call, err, mailbox};
@@ -60,12 +60,11 @@ async fn authorize_asks_only_id_and_name() {
 async fn login_creates_account_with_the_google_name() {
     let (db, _lease) = crate::db::test_db().await;
     let app = providers_app(db.clone(), None, Some(google_user("Ana Souza")), true);
-    let (status, first, session) = exchange(&app, "google", "login", None, VERIFIER).await;
-    assert_eq!(status, StatusCode::OK, "{first}");
+    let (cookie, first) = enter(&app, "google").await;
     assert_eq!(first["account_created"], true);
     let me = User {
         id: first["id"].as_i64().unwrap(),
-        cookie: session.unwrap(),
+        cookie,
     };
 
     let user = sqlx::query!("select display_name, avatar_url, email from users")

@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select terms_accepted_at from users",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "terms_accepted_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "terms_accepted_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "452802d979c98b3034a746fecc34ea5e2ed1b7dc84297751e75fd6d61c0778e6"
+}

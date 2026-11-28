@@ -3,7 +3,9 @@
 //! o provedor volta para a página de callback do front, que confere o state e
 //! manda aqui o code com o verifier, para entrar (`login`) ou ligar à conta
 //! logada (`link`). O provedor confere o verifier contra o challenge na troca,
-//! então o code só serve a quem abriu o fluxo. Para entrar, a API não guarda
+//! então o code só serve a quem abriu o fluxo. Entrar não cria conta: a
+//! identidade que ainda não tem uma recebe um token, e a conta nasce em
+//! `provider_signup.rs`, com os Termos de uso aceitos. Para entrar, a API não guarda
 //! nada entre as duas pontas, e o front monta a URL de autorização sozinho
 //! (com o client id público, o mesmo escopo e o mesmo redirect de
 //! `discord::authorize_url` e `google::authorize_url`), indo direto ao
@@ -32,9 +34,10 @@ use super::{
     notify::notify,
     pkce,
     provider::Provider,
+    provider_signup::{self, Entered},
     types::{
         DiscordStatus, LoginMethods, OAuthCode, OAuthRedirect, OAuthSignedIn, OAuthStart,
-        UnlinkLogin,
+        ProviderSignupPending, UnlinkLogin,
     },
 };
 use crate::{
@@ -102,7 +105,8 @@ pub async fn discord_authorize(
     tag = "auth",
     request_body = OAuthCode,
     responses(
-        (status = OK, body = OAuthSignedIn, description = "Sessão criada no cookie (e a conta, se o Discord ainda não entrou aqui: `account_created`). Se a exclusão da conta estava agendada, entrar a cancelou (`deletion_cancelled`)"),
+        (status = OK, body = OAuthSignedIn, description = "Sessão criada no cookie. Se a exclusão da conta estava agendada, entrar a cancelou (`deletion_cancelled`)"),
+        (status = ACCEPTED, body = ProviderSignupPending, description = "Este Discord ainda não tem conta aqui, e nada foi criado: o `signup_token` cria a conta em POST /auth/signup/provider, com os Termos de uso aceitos"),
         (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "request.invalid_body (também code vazio ou verifier fora do formato)"),
         (status = TOO_MANY_REQUESTS, body = ErrorBody, description = "auth.discord_login_limited (muitas entradas deste IP), auth.discord_busy (muitos logins com o Discord ao mesmo tempo: a espera pela saída passou do limite)"),
         (status = BAD_GATEWAY, body = ErrorBody, description = "auth.discord_failed (o Discord não respondeu ou recusou o code, por exemplo com outro verifier)"),
@@ -115,7 +119,7 @@ pub async fn discord_login(
     req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<OAuthCode>,
-) -> Result<(CookieJar, Json<OAuthSignedIn>), ApiError> {
+) -> Result<Entered, ApiError> {
     if let Some(bucket) = ip.bucket() {
         let key = format!("discord_login:{bucket}");
         if let Err(wait) = state
@@ -212,7 +216,8 @@ pub async fn google_authorize(
     tag = "auth",
     request_body = OAuthCode,
     responses(
-        (status = OK, body = OAuthSignedIn, description = "Sessão criada no cookie (e a conta, com o nome do Google, se ele ainda não entrou aqui: `account_created`). Se a exclusão da conta estava agendada, entrar a cancelou (`deletion_cancelled`)"),
+        (status = OK, body = OAuthSignedIn, description = "Sessão criada no cookie. Se a exclusão da conta estava agendada, entrar a cancelou (`deletion_cancelled`)"),
+        (status = ACCEPTED, body = ProviderSignupPending, description = "Esta conta Google ainda não tem conta aqui, e nada foi criado: o `signup_token` cria a conta em POST /auth/signup/provider, com os Termos de uso aceitos"),
         (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "request.invalid_body (também code vazio ou verifier fora do formato)"),
         (status = BAD_GATEWAY, body = ErrorBody, description = "auth.google_failed (o Google não respondeu ou recusou o code, por exemplo com outro verifier)"),
         (status = SERVICE_UNAVAILABLE, body = ErrorBody, description = "auth.google_not_configured"),
@@ -224,7 +229,7 @@ pub async fn google_login(
     req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<OAuthCode>,
-) -> Result<(CookieJar, Json<OAuthSignedIn>), ApiError> {
+) -> Result<Entered, ApiError> {
     login(&state, Provider::Google, &ip, &req, jar, body).await
 }
 
@@ -329,11 +334,11 @@ async fn authorize(
     Ok(Json(OAuthRedirect { url: url.into() }))
 }
 
-/// Entra pela conta do provedor, criando a conta daqui se é a primeira vez,
-/// com a sessão no cookie, como no login com senha (que também cancela a
-/// exclusão agendada), na mesma transação. A resposta diz se a conta foi
-/// criada agora; o registro ganha a conta criada e a entrada, com o provedor
-/// como `method`.
+/// Entra pela conta do provedor, com a sessão no cookie, como no login com
+/// senha (que também cancela a exclusão agendada), na mesma transação; o
+/// registro ganha a entrada, com o provedor como `method`. Se a identidade
+/// ainda não tem conta aqui, não cria nada: devolve o token com que
+/// `provider_signup` cria a conta, depois do aceite dos Termos de uso.
 async fn login(
     state: &AppState,
     provider: Provider,
@@ -341,23 +346,20 @@ async fn login(
     req: &AccountAudit,
     jar: CookieJar,
     body: OAuthCode,
-) -> Result<(CookieJar, Json<OAuthSignedIn>), ApiError> {
+) -> Result<Entered, ApiError> {
     let login = fetch_login(state, provider, ip, &body).await?;
-    let method = provider.as_str();
     let mut tx = state.db.begin().await?;
-    let user = db::upsert_external_user(&mut tx, &login).await?;
-    let created = user.created.then(|| {
-        req.event(Action::AccountCreated, user.id)
-            .detail("method", method)
-    });
-    let events = created.into_iter().collect();
+    let Some(user_id) = db::find_external_user(&mut tx, &login).await? else {
+        drop(tx);
+        return provider_signup::pending(state, login).await;
+    };
     let (jar, Json(signed_in)) =
-        start_session_in(state, tx, req, jar, user.id, method, events).await?;
+        start_session_in(state, tx, req, jar, user_id, provider.as_str(), vec![]).await?;
     let signed_in = OAuthSignedIn {
         signed_in,
-        account_created: user.created,
+        account_created: false,
     };
-    Ok((jar, Json(signed_in)))
+    Ok(Entered::SignedIn(jar, Json(signed_in)))
 }
 
 /// Liga a conta do provedor à conta logada e avisa por email. Só o code do

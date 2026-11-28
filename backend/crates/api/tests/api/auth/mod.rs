@@ -269,7 +269,8 @@ fn email_of(name: &str) -> String {
 /// `email_of(name)`, confirmado pelo link) e devolve o usuário com a sessão.
 pub(crate) async fn signup(app: &Router, db: &PgPool, name: &str, password: &str) -> User {
     let email = email_of(name);
-    let body = json!({ "display_name": name, "password": password, "email": email });
+    let body =
+        json!({ "accept_terms": true, "display_name": name, "password": password, "email": email });
     let (status, body, _) = send_json(app, Method::POST, "/auth/signup", None, body).await;
     assert_eq!(status, StatusCode::ACCEPTED, "{body}");
     confirm_signup(app, &mailbox(db).next().await).await
@@ -364,11 +365,36 @@ async fn exchange(
     send_json(app, Method::POST, &uri, session, body).await
 }
 
+/// Cria a conta de quem entrou por um provedor e ainda não tinha uma, com o
+/// token que a entrada devolveu (`ProviderSignupPending`). Devolve status,
+/// corpo e o cookie `session=..` criado, se houver.
+pub(crate) async fn provider_signup(
+    app: &Router,
+    token: &Value,
+    accept_terms: bool,
+) -> (StatusCode, Value, Option<String>) {
+    let body = json!({ "signup_token": token, "accept_terms": accept_terms });
+    send_json(app, Method::POST, "/auth/signup/provider", None, body).await
+}
+
+/// Entra com `provider` como o front: se ele ainda não tem conta aqui (202),
+/// aceita os Termos de uso e cria. Devolve o cookie `session=..` e o corpo de
+/// quem entrou (`account_created` diz se a conta nasceu agora).
+pub(crate) async fn enter(app: &Router, provider: &str) -> (String, Value) {
+    let (status, body, session) = exchange(app, provider, "login", None, VERIFIER).await;
+    if status == StatusCode::OK {
+        return (session.unwrap(), body);
+    }
+    assert_eq!(status, StatusCode::ACCEPTED, "{body}");
+    assert_eq!(session, None, "sem conta não há sessão");
+    let (status, body, session) = provider_signup(app, &body["signup_token"], true).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    (session.unwrap(), body)
+}
+
 /// Entra com o Discord; devolve o cookie `session=..` e o corpo.
 async fn do_login(app: &Router) -> (String, Value) {
-    let (status, body, session) = exchange(app, "discord", "login", None, VERIFIER).await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    (session.unwrap(), body)
+    enter(app, "discord").await
 }
 
 /// Liga `provider` à conta de `who`, como o front: abre o fluxo (com a senha
@@ -389,10 +415,9 @@ async fn link_provider(
 
 /// Entra com o Google, já como `User`.
 async fn google_login(app: &Router) -> User {
-    let (status, body, session) = exchange(app, "google", "login", None, VERIFIER).await;
-    assert_eq!(status, StatusCode::OK, "{body}");
+    let (cookie, body) = enter(app, "google").await;
     User {
         id: body["id"].as_i64().unwrap(),
-        cookie: session.unwrap(),
+        cookie,
     }
 }

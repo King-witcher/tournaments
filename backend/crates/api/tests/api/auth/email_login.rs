@@ -425,7 +425,7 @@ async fn asking_to_enter_does_not_show_in_the_signup() {
     for address in [ADDRESS, "ninguem@outlook.com"] {
         assert_eq!(request(&app, address).await, StatusCode::ACCEPTED);
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        let body = json!({ "display_name": "Sonda", "password": PASSWORD, "email": address });
+        let body = json!({ "accept_terms": true, "display_name": "Sonda", "password": PASSWORD, "email": address });
         let (status, body, _) = send_json(&app, Method::POST, "/auth/signup", None, body).await;
         assert_eq!(status, StatusCode::ACCEPTED, "{address}: {body}");
     }

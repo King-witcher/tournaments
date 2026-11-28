@@ -644,6 +644,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/signup/provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["provider_signup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/feedback": {
         parameters: {
             query?: never;
@@ -4596,8 +4612,8 @@ export interface components {
         /** @description Quem acabou de entrar por um provedor (Discord, Google). */
         OAuthSignedIn: components["schemas"]["SignedIn"] & {
             /**
-             * @description O login criou a conta agora: ela só entra por este provedor, e o front
-             *     avisa para pôr um email.
+             * @description A conta nasceu agora (só em `POST /auth/signup/provider`): ela só entra
+             *     por este provedor, e o front avisa para pôr um email.
              */
             account_created: boolean;
         };
@@ -4798,6 +4814,29 @@ export interface components {
          * @enum {string}
          */
         PickOrder: "alternating" | "blind" | "open";
+        /** @description A conta nova de quem entrou por um provedor que ainda não tinha conta. */
+        ProviderSignup: {
+            /**
+             * @description A pessoa marcou que tem a idade mínima e aceita os Termos de uso. Sem
+             *     `true`, 422 `auth.terms_required`.
+             */
+            accept_terms?: boolean;
+            /** @description O `signup_token` que a entrada devolveu. */
+            signup_token: string;
+        };
+        /**
+         * @description A entrada por um provedor que ainda não tem conta aqui: a conta só nasce
+         *     com o aceite dos Termos de uso, em `POST /auth/signup/provider`.
+         */
+        ProviderSignupPending: {
+            /**
+             * @description O nome que a conta vai ter, como veio do provedor.
+             * @example Rapha
+             */
+            display_name: string;
+            /** @description Vale 10 minutos e uma vez. */
+            signup_token: string;
+        };
         /** @description A imagem registrada (logo, capa, foto ou imagem das regras). */
         PublicImage: {
             /** @description A imagem no CDN. */
@@ -5181,6 +5220,11 @@ export interface components {
         };
         /** @description Cadastro com senha: a conta só é criada quando o link do email é aberto. */
         Signup: {
+            /**
+             * @description A pessoa marcou que tem a idade mínima e aceita os Termos de uso. Sem
+             *     `true`, 422 `auth.terms_required`.
+             */
+            accept_terms?: boolean;
             /**
              * @description Nome exibido: 1 a 32 caracteres, uma linha; espaços nas pontas são
              *     removidos. Não precisa ser único.
@@ -7664,13 +7708,22 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Sessão criada no cookie (e a conta, se o Discord ainda não entrou aqui: `account_created`). Se a exclusão da conta estava agendada, entrar a cancelou (`deletion_cancelled`) */
+            /** @description Sessão criada no cookie. Se a exclusão da conta estava agendada, entrar a cancelou (`deletion_cancelled`) */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["OAuthSignedIn"];
+                };
+            };
+            /** @description Este Discord ainda não tem conta aqui, e nada foi criado: o `signup_token` cria a conta em POST /auth/signup/provider, com os Termos de uso aceitos */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderSignupPending"];
                 };
             };
             /** @description request.invalid_body (também code vazio ou verifier fora do formato) */
@@ -8481,13 +8534,22 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Sessão criada no cookie (e a conta, com o nome do Google, se ele ainda não entrou aqui: `account_created`). Se a exclusão da conta estava agendada, entrar a cancelou (`deletion_cancelled`) */
+            /** @description Sessão criada no cookie. Se a exclusão da conta estava agendada, entrar a cancelou (`deletion_cancelled`) */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["OAuthSignedIn"];
+                };
+            };
+            /** @description Esta conta Google ainda não tem conta aqui, e nada foi criado: o `signup_token` cria a conta em POST /auth/signup/provider, com os Termos de uso aceitos */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderSignupPending"];
                 };
             };
             /** @description request.invalid_body (também code vazio ou verifier fora do formato) */
@@ -8950,7 +9012,7 @@ export interface operations {
                     "application/json": components["schemas"]["EmailSent"];
                 };
             };
-            /** @description auth.display_name_invalid, auth.password_invalid, email.invalid, email.disposable, request.invalid_body */
+            /** @description auth.terms_required (sem `accept_terms`), auth.display_name_invalid, auth.password_invalid, email.invalid, email.disposable, request.invalid_body */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -9071,6 +9133,48 @@ export interface operations {
                 };
             };
             /** @description request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    provider_signup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderSignup"];
+            };
+        };
+        responses: {
+            /** @description Conta criada com o nome (e, no Discord, o avatar) do provedor, já com a sessão no cookie e `account_created`. Se a mesma identidade ganhou conta desde a entrada, entra nela (`account_created` falso) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthSignedIn"];
+                };
+            };
+            /** @description auth.provider_signup_expired (o token passou dos 10 minutos ou já foi usado: entrar pelo provedor de novo) */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.terms_required (sem `accept_terms`; o token continua valendo), request.invalid_body */
             422: {
                 headers: {
                     [name: string]: unknown;

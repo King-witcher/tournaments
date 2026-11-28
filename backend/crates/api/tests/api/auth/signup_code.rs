@@ -17,7 +17,7 @@ const PASSWORD: &str = "senha forte 1";
 
 /// Pede o cadastro e devolve o email que saiu.
 async fn start(app: &Router, db: &PgPool, name: &str, address: &str) -> Email {
-    let body = json!({ "display_name": name, "password": PASSWORD, "email": address });
+    let body = json!({ "accept_terms": true, "display_name": name, "password": PASSWORD, "email": address });
     let (status, body, _) = send_json(app, Method::POST, "/auth/signup", None, body).await;
     assert_eq!(status, StatusCode::ACCEPTED, "{body}");
     mailbox(db).next().await
@@ -147,16 +147,14 @@ async fn code_answers_the_same_with_or_without_an_account() {
     let (status, _, _) = send_code(&app, "nova@outlook.com", &code_of(&email)).await;
     assert_eq!(status, StatusCode::CREATED);
 
-    let body =
-        json!({ "display_name": "Sonda", "password": PASSWORD, "email": "outra@outlook.com" });
+    let body = json!({ "accept_terms": true, "display_name": "Sonda", "password": PASSWORD, "email": "outra@outlook.com" });
     send_json(&app, Method::POST, "/auth/signup", None, body).await;
     let free = other_code(&code_of(&mailbox(&db).next().await));
     let (status, body, _) = send_code(&app, "outra@outlook.com", &free).await;
     assert_eq!((status, body), rejected());
 
     super::skip_cooldown(&db, "nova@outlook.com").await;
-    let body =
-        json!({ "display_name": "Sonda", "password": PASSWORD, "email": "nova@outlook.com" });
+    let body = json!({ "accept_terms": true, "display_name": "Sonda", "password": PASSWORD, "email": "nova@outlook.com" });
     send_json(&app, Method::POST, "/auth/signup", None, body).await;
     mailbox(&db).next().await; // o aviso à dona
     let (status, body, _) = send_code(&app, "nova@outlook.com", "123456").await;

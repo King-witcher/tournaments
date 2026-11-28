@@ -23,6 +23,12 @@ type Own = {
    * (`/es/...`), que o proxy grava no cookie e tira do endereço.
    */
   locale?: ComponentProps<typeof IntlLink>["locale"];
+  /**
+   * Abre em outra aba: só para a leitura que interromperia o que a pessoa
+   * está fazendo (os Termos de uso no meio do cadastro, que apagaria o
+   * formulário). O texto do link deve dizer o que abre.
+   */
+  newTab?: boolean;
   className?: string;
 };
 
@@ -46,6 +52,7 @@ export function Link({
   size,
   renderIcon,
   locale,
+  newTab,
   className,
   ...rest
 }: Props) {
@@ -62,6 +69,7 @@ export function Link({
       size={size}
       renderIcon={renderIcon}
       className={cn(!inline && styles.standalone, className)}
+      {...(newTab && { target: "_blank", rel: "noopener" })}
       {...rest}
     >
       {children}

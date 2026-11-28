@@ -1,7 +1,7 @@
-//! Cadastro com nome, email e senha. O pedido só guarda o cadastro no Redis e
-//! manda o email com o link e o código; a conta nasce com o que vier primeiro
-//! (o link aberto ou o código digitado), então cadastro que ninguém confirma
-//! não chega ao banco.
+//! Cadastro com nome, email e senha, com os Termos de uso aceitos no pedido. O
+//! pedido só guarda o cadastro no Redis e manda o email com o link e o código;
+//! a conta nasce com o que vier primeiro (o link aberto ou o código digitado),
+//! então cadastro que ninguém confirma não chega ao banco.
 
 use axum::{Json, extract::State, http::StatusCode};
 use axum_extra::extract::CookieJar;
@@ -29,7 +29,7 @@ use crate::{
     request_body = Signup,
     responses(
         (status = ACCEPTED, body = EmailSent, description = "Email enviado com o link e um código de 6 dígitos (os dois valem 1 hora); a conta só é criada pelo link aberto ou pelo código digitado. Pedir de novo com o mesmo email troca o link e o código (os anteriores param de valer). Se o email já é de uma conta, o dono recebe um aviso no lugar do link, e a resposta é a mesma"),
-        (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "auth.display_name_invalid, auth.password_invalid, email.invalid, email.disposable, request.invalid_body"),
+        (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "auth.terms_required (sem `accept_terms`), auth.display_name_invalid, auth.password_invalid, email.invalid, email.disposable, request.invalid_body"),
         (status = TOO_MANY_REQUESTS, body = ErrorBody, description = "email.ip_limited {minutes} (pedidos de email deste IP, somados com entrar por email), email.too_soon {seconds}"),
         (status = BAD_GATEWAY, body = ErrorBody, description = "email.send_failed (o provedor de email falhou; nada fica guardado, e pedir de novo não espera os 60 s)"),
         (status = SERVICE_UNAVAILABLE, body = ErrorBody, description = "email.unavailable (teto de envios do dia)"),
@@ -40,6 +40,9 @@ pub async fn signup(
     ip: ClientIp,
     JsonBody(body): JsonBody<Signup>,
 ) -> Result<(StatusCode, Json<EmailSent>), ApiError> {
+    if !body.accept_terms {
+        return Err(ApiError::invalid("auth.terms_required"));
+    }
     let display_name = clean_text(
         &body.display_name,
         DISPLAY_NAME_MAX,

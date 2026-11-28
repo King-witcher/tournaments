@@ -4,6 +4,22 @@
   padding-block: spacing.$spacing-05;
 }
 
+// O idioma à esquerda e os links do site à direita; sem espaço, um embaixo do outro.
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: spacing.$spacing-07;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: spacing.$spacing-05;
+}
+
 // Com o menu lateral, à esquerda, como o `Page` (`page.module.scss`).
 [data-app-shell]:has([data-app-side-nav]) .grid.grid {
   margin-inline: 0;

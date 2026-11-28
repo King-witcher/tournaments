@@ -16,7 +16,8 @@ use crate::common::{app, app_from, err, get, link_token, mailbox, redis, state, 
 const PASSWORD: &str = "senha forte 1";
 
 async fn start(app: &Router, name: &str, email: &str) -> (StatusCode, Value) {
-    let body = json!({ "display_name": name, "password": PASSWORD, "email": email });
+    let body =
+        json!({ "accept_terms": true, "display_name": name, "password": PASSWORD, "email": email });
     let (status, body, session) = send_json(app, Method::POST, "/auth/signup", None, body).await;
     assert!(session.is_none(), "o pedido não cria sessão");
     (status, body)
@@ -85,7 +86,7 @@ async fn account_is_created_only_by_the_link() {
 async fn signup_uses_the_locale_and_refuses_bad_input() {
     let (db, _lease) = crate::db::test_db().await;
     let app = app(db.clone());
-    let body = json!({ "display_name": "Rapha", "password": PASSWORD, "email": "r@outlook.com", "locale": "es" });
+    let body = json!({ "accept_terms": true, "display_name": "Rapha", "password": PASSWORD, "email": "r@outlook.com", "locale": "es" });
     let (status, _, _) = send_json(&app, Method::POST, "/auth/signup", None, body).await;
     assert_eq!(status, StatusCode::ACCEPTED);
     let email = mailbox(&db).next().await;
@@ -98,7 +99,7 @@ async fn signup_uses_the_locale_and_refuses_bad_input() {
     let me = confirm_signup(&app, &email).await;
     assert_eq!(get(&app, "/me", &me).await.1["locale"], "es");
 
-    let body = json!({ "display_name": "Sam", "password": PASSWORD, "email": "s@outlook.com", "locale": "en" });
+    let body = json!({ "accept_terms": true, "display_name": "Sam", "password": PASSWORD, "email": "s@outlook.com", "locale": "en" });
     let (status, _, _) = send_json(&app, Method::POST, "/auth/signup", None, body).await;
     assert_eq!(status, StatusCode::ACCEPTED);
     let email = mailbox(&db).next().await;
@@ -125,12 +126,38 @@ async fn signup_uses_the_locale_and_refuses_bad_input() {
         ("Bia", PASSWORD, "bia@mailinator.com", "email.disposable"),
         ("Bia", PASSWORD, "bia@duck.com", "email.disposable"),
     ] {
-        let body = json!({ "display_name": name, "password": password, "email": address });
+        let body = json!({ "accept_terms": true, "display_name": name, "password": password, "email": address });
         let (status, body, _) = send_json(&app, Method::POST, "/auth/signup", None, body).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{address}");
         assert_eq!(body, err(code), "{address}");
     }
     mailbox(&db).assert_empty().await;
+}
+
+#[tokio::test]
+async fn signup_requires_the_terms_and_records_when() {
+    let (db, _lease) = crate::db::test_db().await;
+    let app = app(db.clone());
+    let fields = json!({ "display_name": "Rapha", "password": PASSWORD, "email": "r@outlook.com" });
+    let mut refused = fields.clone();
+    refused["accept_terms"] = json!(false);
+    for body in [fields.clone(), refused] {
+        let (status, body, _) = send_json(&app, Method::POST, "/auth/signup", None, body).await;
+        assert_eq!(
+            (status, body),
+            (StatusCode::UNPROCESSABLE_ENTITY, err("auth.terms_required"))
+        );
+    }
+    mailbox(&db).assert_empty().await;
+
+    let (status, body) = start(&app, "Rapha", "r@outlook.com").await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{body}");
+    confirm_signup(&app, &mailbox(&db).next().await).await;
+    let accepted = sqlx::query_scalar!("select terms_accepted_at from users")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert!(accepted.is_some());
 }
 
 /// O nome exibido não identifica a conta: outro cadastro usa o mesmo.

@@ -26,60 +26,66 @@ pub struct ExternalLogin {
     pub account: String,
 }
 
-/// A conta de quem entrou por um provedor.
+/// A conta de quem pediu a conta nova por um provedor.
 pub struct ExternalUser {
     pub id: i64,
-    /// O login a criou agora.
+    /// O pedido a criou agora.
     pub created: bool,
 }
 
-/// Acha o usuário pela identidade do provedor (atualizando o avatar, se é o
-/// Discord) ou cria usuário e identidade.
-pub async fn upsert_external_user(
+/// O usuário desta identidade do provedor, com o avatar atualizado, se é o
+/// Discord; `None` se ela ainda não tem conta aqui.
+pub async fn find_external_user(
     conn: &mut PgConnection,
     login: &ExternalLogin,
-) -> Result<ExternalUser, sqlx::Error> {
-    let provider = login.provider.as_str();
-    let avatar_url = login
-        .avatar_url
-        .as_deref()
-        .filter(|_| login.provider.sets_avatar());
-    let existing = sqlx::query_scalar!(
+) -> Result<Option<i64>, sqlx::Error> {
+    let id = sqlx::query_scalar!(
         "select user_id from user_identities where provider = $1 and provider_user_id = $2",
-        provider,
+        login.provider.as_str(),
         login.id
     )
     .fetch_optional(&mut *conn)
     .await?;
+    if let Some(id) = id
+        && login.provider.sets_avatar()
+    {
+        set_avatar(conn, id, login.avatar_url.as_deref()).await?;
+    }
+    Ok(id)
+}
 
-    let created = existing.is_none();
-    let id = match existing {
-        Some(id) => {
-            if login.provider.sets_avatar() {
-                set_avatar(conn, id, avatar_url).await?;
-            }
-            id
-        }
-        None => {
-            let id = sqlx::query_scalar!(
-                "insert into users (display_name, avatar_url) values ($1, $2) returning id",
-                login.display_name,
-                avatar_url
-            )
-            .fetch_one(&mut *conn)
-            .await?;
-            sqlx::query!(
-                "insert into user_identities (user_id, provider, provider_user_id) values ($1, $2, $3)",
-                id,
-                provider,
-                login.id
-            )
-            .execute(&mut *conn)
-            .await?;
-            id
-        }
-    };
-    Ok(ExternalUser { id, created })
+/// Cria o usuário e a identidade de quem aceitou os Termos de uso agora
+/// (`terms_accepted_at`). Se a identidade ganhou conta desde a entrada (outro
+/// aceite da mesma pessoa), é essa conta, como em `find_external_user`.
+pub async fn create_external_user(
+    conn: &mut PgConnection,
+    login: &ExternalLogin,
+) -> Result<ExternalUser, sqlx::Error> {
+    if let Some(id) = find_external_user(conn, login).await? {
+        return Ok(ExternalUser { id, created: false });
+    }
+    let avatar_url = login
+        .avatar_url
+        .as_deref()
+        .filter(|_| login.provider.sets_avatar());
+    let id = sqlx::query_scalar!(
+        "insert into users (display_name, avatar_url, terms_accepted_at)
+         values ($1, $2, now())
+         returning id",
+        login.display_name,
+        avatar_url
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    sqlx::query!(
+        "insert into user_identities (user_id, provider, provider_user_id) values ($1, $2, $3)",
+        id,
+        login.provider.as_str(),
+        login.id
+    )
+    .execute(&mut *conn)
+    .await?;
+    Ok(ExternalUser { id, created: true })
 }
 
 /// Liga o provedor à conta e, se é o Discord, passa a usar o avatar dele.

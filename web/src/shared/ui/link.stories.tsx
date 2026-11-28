@@ -65,6 +65,16 @@ export const StandaloneAndInline: Story = {
   ),
 };
 
+/** Abre em outra aba, para não tirar a pessoa do formulário que ela preenche. */
+export const NewTab: Story = {
+  render: (args) => (
+    <p>
+      Aceito os <Link {...args} inline newTab />.
+    </p>
+  ),
+  args: { href: "/terms", children: "Termos de uso" },
+};
+
 /** Abaixo de `md` o link solto tem 48px de altura. */
 export const Phone: Story = {
   globals: { viewport: { value: "phone", isRotated: false } },

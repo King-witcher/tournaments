@@ -4,8 +4,9 @@ use crate::shared::{
 };
 
 /// Slugs que colidem com rotas do front na raiz (hoje `new`, `invite`, `login`,
-/// `signup`, `account`, `email`, `help`, `admin`, `auth` e `veto`) ou que ficam
-/// guardados para rotas futuras. Os de `SCANNER_PATHS` também.
+/// `signup`, `account`, `email`, `help`, `admin`, `auth`, `veto`, `terms`,
+/// `privacy` e `legal`, a pasta dos PDFs) ou que ficam guardados para rotas
+/// futuras. Os de `SCANNER_PATHS` também.
 const RESERVED_SLUGS: &[&str] = &[
     "about",
     "account",
@@ -21,6 +22,7 @@ const RESERVED_SLUGS: &[&str] = &[
     "health",
     "help",
     "invite",
+    "legal",
     "login",
     "logout",
     "new",

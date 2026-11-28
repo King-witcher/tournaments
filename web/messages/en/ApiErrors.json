@@ -10,6 +10,8 @@
     "unauthenticated": "Your session ended. Reload the page to sign in again.",
     "discord_not_configured": "Sign in with Discord isn't set up yet.",
     "state_mismatch": "The sign-in expired or was interrupted. Try again.",
+    "terms_required": "Check the box to accept the Terms of use.",
+    "provider_signup_expired": "The time to create the account ran out. Sign in again.",
     "discord_denied": "Authorization canceled on Discord.",
     "discord_failed": "Couldn't reach Discord. Try again.",
     "discord_rate_limited": "Discord has blocked sign-in for now.",

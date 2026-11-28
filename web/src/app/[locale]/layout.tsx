@@ -11,6 +11,7 @@ import { Suspense } from "react";
 
 import { UserMenu } from "@/features/auth/components/user-menu";
 import { FeedbackAction } from "@/features/feedback/components/feedback-action";
+import { LegalLinks } from "@/features/legal/components/legal-links";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { PushSession } from "@/features/push/components/push-session";
 import { RealtimeProvider } from "@/features/realtime/components/realtime-provider";
@@ -126,7 +127,9 @@ export default async function LocaleLayout({
                 </Suspense>
               </AppHeader>
               <AppContent>{children}</AppContent>
-              <AppFooter />
+              <AppFooter>
+                <LegalLinks />
+              </AppFooter>
             </AppShell>
             <Suspense fallback={null}>
               <RealtimeSession />

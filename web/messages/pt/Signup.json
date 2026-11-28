@@ -10,6 +10,11 @@
     "resent": "Email novo enviado. O código e o link anteriores pararam de valer.",
     "back": "Usar outro email"
   },
+  "provider": {
+    "title": "Criar conta",
+    "text": "Você entrou com {provider, select, discord {o Discord} other {o Google}} como {name}, que ainda não tem conta aqui.",
+    "submit": "Criar conta"
+  },
   "confirm": {
     "title": "Confirmar email",
     "submit": "Confirmar",

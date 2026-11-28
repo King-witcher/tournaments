@@ -15,6 +15,8 @@ create table users (
     avatar_key text,
     -- Vê a área de administração do site (/admin). Só muda por SQL manual.
     is_superadmin boolean default false not null,
+    -- Quando a pessoa aceitou os Termos de uso, ao criar a conta; nulo: conta de antes dos termos (28/11/2026).
+    terms_accepted_at timestamp with time zone,
     constraint users_pkey PRIMARY KEY (id),
     constraint users_avatar_key_key UNIQUE (avatar_key),
     constraint users_email_key UNIQUE (email),

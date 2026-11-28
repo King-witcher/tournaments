@@ -13,7 +13,8 @@ use serde_json::json;
 
 use super::{
     CHALLENGE, OTHER_VERIFIER, STATE, VERIFIER, app, authorize, body_text, discord_user, do_login,
-    exchange, gated_app, get, json_request, pair, send, send_json, session_key, set_cookie,
+    exchange, gated_app, get, json_request, pair, provider_signup, send, send_json, session_key,
+    set_cookie,
 };
 use crate::common::{self, err, redis};
 
@@ -218,16 +219,84 @@ async fn login_errors_create_nothing() {
 }
 
 #[tokio::test]
+async fn a_new_discord_only_gets_an_account_by_accepting_the_terms() {
+    let (db, _lease) = crate::db::test_db().await;
+    let app = app(db.clone(), Some(discord_user(Some("hash1"))), true);
+    let users = || async {
+        sqlx::query_scalar!(r#"select count(*) as "n!" from users"#)
+            .fetch_one(&db)
+            .await
+            .unwrap()
+    };
+
+    // Entrar não cria nada: só devolve o token e o nome que a conta teria.
+    let (status, pending, session) = exchange(&app, "discord", "login", None, VERIFIER).await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{pending}");
+    assert_eq!(session, None);
+    assert_eq!(pending["display_name"], "Quaker Global");
+    assert_eq!(pending.as_object().unwrap().len(), 2, "{pending}");
+    let token = &pending["signup_token"];
+    let (_, other_tab, _) = exchange(&app, "discord", "login", None, VERIFIER).await;
+    assert_eq!(users().await, 0);
+
+    // Sem o aceite, nada; o token continua valendo.
+    let (status, body, session) = provider_signup(&app, token, false).await;
+    assert_eq!(
+        (status, body, session),
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            err("auth.terms_required"),
+            None
+        )
+    );
+    let body = json!({ "signup_token": token });
+    let (status, body, _) =
+        send_json(&app, Method::POST, "/auth/signup/provider", None, body).await;
+    assert_eq!(
+        (status, body),
+        (StatusCode::UNPROCESSABLE_ENTITY, err("auth.terms_required"))
+    );
+    assert_eq!(users().await, 0);
+
+    let (status, body, _) = provider_signup(&app, token, true).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    assert_eq!(body["account_created"], true);
+    let accepted = sqlx::query_scalar!("select terms_accepted_at from users")
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert!(accepted.is_some(), "o aceite fica gravado");
+
+    // O token vale uma vez, e um inventado, nenhuma.
+    let expired = (StatusCode::GONE, err("auth.provider_signup_expired"), None);
+    assert_eq!(provider_signup(&app, token, true).await, expired);
+    assert_eq!(
+        provider_signup(&app, &json!("inventado"), true).await,
+        expired
+    );
+    assert_eq!(users().await, 1);
+
+    // O token da outra aba, de antes de a conta nascer, entra nela.
+    let (status, second, session) = provider_signup(&app, &other_tab["signup_token"], true).await;
+    assert_eq!(status, StatusCode::CREATED, "{second}");
+    assert!(session.is_some());
+    assert_eq!(second["id"], body["id"]);
+    assert_eq!(second["account_created"], false);
+    assert_eq!(users().await, 1);
+}
+
+#[tokio::test]
 async fn login_creates_user_identity_and_session() {
     let (db, _lease) = crate::db::test_db().await;
     let app = app(db.clone(), Some(discord_user(Some("hash1"))), true);
-    let body = json!({ "code": "abc", "code_verifier": VERIFIER });
+    let (_, pending, _) = exchange(&app, "discord", "login", None, VERIFIER).await;
+    let body = json!({ "signup_token": pending["signup_token"], "accept_terms": true });
     let res = send(
         &app,
-        json_request(Method::POST, "/auth/discord/login", None, body),
+        json_request(Method::POST, "/auth/signup/provider", None, body),
     )
     .await;
-    assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(res.status(), StatusCode::CREATED);
     let cookie = set_cookie(&res, "session").unwrap();
     for attr in ["HttpOnly", "SameSite=Lax", "Path=/", "Max-Age=2592000"] {
         assert!(cookie.contains(attr), "{cookie} sem {attr}");

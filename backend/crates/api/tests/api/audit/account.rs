@@ -91,7 +91,7 @@ fn email_of(name: &str) -> String {
 
 /// O cadastro com senha, confirmado pelo link.
 async fn signup(app: &Router, db: &PgPool, name: &str) -> User {
-    let body = json!({ "display_name": name, "password": PASSWORD, "email": email_of(name) });
+    let body = json!({ "accept_terms": true, "display_name": name, "password": PASSWORD, "email": email_of(name) });
     let (status, body, _) = send(app, Method::POST, "/auth/signup", None, body).await;
     assert_eq!(status, StatusCode::ACCEPTED, "{body}");
     let token = link_token(&mail_to(db, &email_of(name)).await);
@@ -182,7 +182,7 @@ async fn signing_up_records_the_account_and_the_first_sign_in() {
     );
 
     // Pelo código, a entrada diz o código.
-    let body = json!({ "display_name": "Bia", "password": PASSWORD, "email": email_of("Bia") });
+    let body = json!({ "accept_terms": true, "display_name": "Bia", "password": PASSWORD, "email": email_of("Bia") });
     let (status, _, _) = send(&app, Method::POST, "/auth/signup", None, body).await;
     assert_eq!(status, StatusCode::ACCEPTED);
     let code = code_of(&mail_to(&db, &email_of("Bia")).await);
@@ -316,27 +316,19 @@ async fn discord_and_google_record_the_new_account_and_each_sign_in() {
         Some(google_user("Gui")),
         true,
     );
-    let body = json!({ "code": "abc", "code_verifier": VERIFIER });
-    let first = signed_in(
-        send(
-            &app,
-            Method::POST,
-            "/auth/discord/login",
-            None,
-            body.clone(),
-        )
-        .await,
-    );
-    let again = signed_in(
-        send(
-            &app,
-            Method::POST,
-            "/auth/discord/login",
-            None,
-            body.clone(),
-        )
-        .await,
-    );
+    // A primeira entrada só devolve o token; a conta nasce com o aceite dos termos.
+    let enter = async |provider: &str| {
+        let body = json!({ "code": "abc", "code_verifier": VERIFIER });
+        let uri = format!("/auth/{provider}/login");
+        let (status, body, session) = send(&app, Method::POST, &uri, None, body).await;
+        if status == StatusCode::OK {
+            return signed_in((status, body, session));
+        }
+        let body = json!({ "signup_token": body["signup_token"], "accept_terms": true });
+        signed_in(send(&app, Method::POST, "/auth/signup/provider", None, body).await)
+    };
+    let first = enter("discord").await;
+    let again = enter("discord").await;
     assert_eq!(first.id, again.id);
     let discord = json!({ "method": "discord" });
     assert_eq!(
@@ -348,7 +340,7 @@ async fn discord_and_google_record_the_new_account_and_each_sign_in() {
         ]
     );
 
-    let gui = signed_in(send(&app, Method::POST, "/auth/google/login", None, body).await);
+    let gui = enter("google").await;
     let google = json!({ "method": "google" });
     assert_eq!(
         summary(&activity(&app, &gui).await),

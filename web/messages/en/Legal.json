@@ -1,0 +1,125 @@
+{
+  "updated": "Updated on {date}",
+  "download": "Download PDF",
+  "terms": {
+    "title": "Terms of use",
+    "description": "The rules for using Telefrag, in a few lines.",
+    "intro": {
+      "what": "Telefrag is a site for running Quake Champions tournaments. It is a personal project by {owner}, free and not for profit.",
+      "agree": "By creating an account, you agree to these terms. What we store about you is in the <privacy>Privacy policy</privacy>."
+    },
+    "account": {
+      "title": "Your account",
+      "age": "You must be {age} or older. If you are under 18, a parent or guardian has to agree.",
+      "personal": "The account is personal. Each person has only one.",
+      "care": "Take care of your email and your logins. You are responsible for what is done with your account.",
+      "leave": "You can delete the account whenever you want, in <account>Account</account>."
+    },
+    "conduct": {
+      "title": "What is not allowed",
+      "cheat": "Cheating, fixing a result or submitting a false score.",
+      "harass": "Harassing, threatening or discriminating against anyone.",
+      "content": "Posting content that is illegal, pornographic or that you have no right to use.",
+      "attack": "Trying to break into the site, take it down or get around its limits."
+    },
+    "content": {
+      "title": "What you post",
+      "yours": "Names, images, screenshots, rules and messages still belong to whoever sent them.",
+      "rights": "By sending them, you allow Telefrag to store that content and show it on the site. It is not used for anything else."
+    },
+    "communities": {
+      "title": "Communities and tournaments",
+      "organizers": "Each community belongs to whoever organizes it. The rules, registrations, rulings and penalties of a tournament are up to its organizers.",
+      "money": "Telefrag charges nothing, takes no payments and hands out no prizes. Prizes and entry fees, if any, are arranged with the organizers, outside the site."
+    },
+    "moderation": {
+      "title": "Moderation",
+      "remove": "We may remove content and suspend or close accounts and communities that break these terms.",
+      "report": "To report something, write to <mail></mail>."
+    },
+    "warranty": {
+      "title": "No warranties",
+      "free": "The site is provided as is. It may go down, have bugs, lose data or shut down.",
+      "liability": "We do what we can to prevent that, but we are not liable for losses that come from using the site, as far as the law allows."
+    },
+    "quake": {
+      "title": "Quake Champions",
+      "text": "Telefrag is made by fans. It is not affiliated with id Software, Bethesda or ZeniMax, and they do not endorse it. Quake and Quake Champions are trademarks of their owners."
+    },
+    "changes": {
+      "title": "Changes",
+      "notice": "These terms may change, and the date at the top says which version this is. An important change is announced on the site before it takes effect. If you keep using the site, you accept the new version.",
+      "law": "Brazilian law applies. Questions: <mail></mail>."
+    }
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "description": "What Telefrag stores about you, what for, and what it does not do with it.",
+    "intro": {
+      "what": "This page says what Telefrag stores about you, what for, who sees it and for how long.",
+      "who": "The person responsible for the data is {owner}, an individual who runs the site not for profit. Contact: <mail></mail>."
+    },
+    "never": {
+      "title": "What we do not do",
+      "sell": "We do not sell, rent or give away your data.",
+      "ads": "There are no ads, trackers or audience analytics tools.",
+      "mail": "We send no marketing. The only emails are the ones about your account: confirmations, sign-in codes and security notices.",
+      "email": "Your email is not shown to other players or to organizers."
+    },
+    "stored": {
+      "title": "What we store",
+      "account": "<b>Account.</b> Display name, language, profile photo, email (if you give one) and the date you accepted the Terms of use.",
+      "logins": "<b>Logins.</b> The password is kept only as a scrambled code (hash), which cannot be turned back into it. From Discord, we store the account identifier, the name and the avatar. From Google, the identifier and the name, with no email or photo.",
+      "play": "<b>Participation.</b> Communities, nicknames, registrations, teams, matches, results, map and champion picks, and the rating.",
+      "uploads": "<b>What you send.</b> Result screenshots, images, rules, tickets and feedback messages. Feedback comes with the page you were on, the browser and the window size.",
+      "security": "<b>Security.</b> The open sessions, with the browser used, and a log of the account's actions (signing in, changing the password or the email), with the IP address and the browser. IP addresses that scan the site for vulnerabilities are blocked for 7 days.",
+      "push": "<b>Notifications.</b> If you turn on browser notifications, the address the browser generates to receive them.",
+      "basis": "We use this data only to make the site work and to protect accounts. Under Brazil's data protection law (LGPD), that is performing the service you asked for and the legitimate interest in keeping it secure."
+    },
+    "seen": {
+      "title": "Who sees what",
+      "members": "Only the members of your communities see your name, nickname, photo, rating and results. There is no public profile.",
+      "links": "Anyone with a community's invite link sees its owner's nickname. Anyone with the link to a veto room sees the names of the people in the room.",
+      "organizers": "The community's organizers also see the log of the actions taken in it and the tournaments' tickets.",
+      "discord": "If the community connected a Discord channel, tournament notices are posted there with your nickname. If you linked Discord, they may mention you.",
+      "admin": "The site's administration sees account data, including the email and the log with the IP, to give support and investigate abuse."
+    },
+    "browser": {
+      "title": "Cookies and browser",
+      "cookies": "The site uses two cookies of its own. One keeps you signed in for up to 30 days. The other remembers the language, if you change it. There are no third-party cookies.",
+      "storage": "The browser also stores preferences, such as the theme, the sounds and the notices you closed. They do not leave your device."
+    },
+    "services": {
+      "title": "Services we use",
+      "why": "For the site to exist, the data goes through companies that store it or carry it for us. They may not use it for anything else.",
+      "hosting": "<b>Hosting.</b> Vercel (the site), Render and Cloudflare (the server), Supabase (the database), Upstash (temporary data, such as sign-in codes) and Amazon Web Services (the images). As on any site, they log visits, with the IP address.",
+      "email": "<b>Email.</b> Resend, which delivers the account emails.",
+      "providers": "<b>Sign-in.</b> Discord and Google, only if you sign in with them. They learn that you signed in to Telefrag.",
+      "push": "<b>Notifications.</b> Your browser's notification service (Google, Mozilla or Apple), if you turn them on.",
+      "abroad": "These services store the data outside Brazil, most of it in the United States. Apart from that, we only hand data to anyone if the law requires it."
+    },
+    "time": {
+      "title": "For how long",
+      "account": "The account data stays for as long as the account exists.",
+      "deleted": "Deleting the account is scheduled 7 days ahead, and signing in again cancels it. After that, the name, nicknames, email, photo, logins, sessions and notifications are erased, and the action log loses the IP and the browser. The results of the tournaments you played and the messages you sent stay, under \"Deleted account\", so that other people's history does not break.",
+      "activity": "The log of the account's actions is kept for 1 year.",
+      "temporary": "Screenshots are removed 30 days after the tournament ends. Notifications and the session last 30 days. A sign-up that is not confirmed is gone in 1 hour.",
+      "images": "An image you replace or remove leaves our storage within 1 day. Cached copies, in your browser or in the network that delivers the images, may last longer."
+    },
+    "rights": {
+      "title": "Your rights",
+      "see": "<b>See and correct.</b> <account>Account</account> has the name, the photo, the email and the <logins>logins</logins>, the open <sessions>sessions</sessions> and the account's <activity>activity</activity>.",
+      "delete": "<b>Delete.</b> In <account>Account</account>, \"Delete account\".",
+      "ask": "<b>Everything else.</b> To ask for a copy of your data or exercise any other right under the LGPD, write to <mail></mail>. We answer within 15 days.",
+      "anpd": "If you think your data was mishandled, you can also complain to Brazil's National Data Protection Authority (ANPD)."
+    },
+    "minors": {
+      "title": "Minors",
+      "text": "The site is not for people under {age}, and we do not knowingly store their data. If you know of such an account, tell us at <mail></mail>, and we will remove it."
+    },
+    "changes": {
+      "title": "Changes",
+      "text": "If this policy changes, the date at the top changes with it. An important change is announced on the site before it takes effect."
+    }
+  }
+}

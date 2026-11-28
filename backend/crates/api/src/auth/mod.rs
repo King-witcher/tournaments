@@ -8,7 +8,10 @@
 //! `discord.rs` e `google.rs`. `GET /auth/discord/status` diz se a saída para o
 //! Discord está em pausa por um 429 (o botão de entrar avisa). O cadastro com senha exige email e só cria a
 //! conta quando o link é aberto ou o código do mesmo email é digitado
-//! (`signup.rs`); entrar por email e a troca de email (`email_change.rs`) também
+//! (`signup.rs`). Toda conta nasce com os Termos de uso aceitos: no pedido do
+//! cadastro com senha e, para quem entra por um provedor que ainda não tem
+//! conta, num passo depois da volta dele (`provider_signup.rs`). Entrar por
+//! email e a troca de email (`email_change.rs`) também
 //! aceitam os dois, com os textos em `emails/`. Na conta que só entra pelo email,
 //! mudar os logins pede antes o código mandado a ele (`email_proof.rs`). A
 //! administração põe um email na conta mandando a ele um link que, aberto,
@@ -51,6 +54,7 @@ mod oauth;
 mod password;
 mod pkce;
 mod provider;
+mod provider_signup;
 mod session;
 mod session_store;
 mod signup;
@@ -90,6 +94,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(signup::signup))
         .routes(routes!(signup::confirm_signup))
         .routes(routes!(signup::confirm_signup_code))
+        .routes(routes!(provider_signup::provider_signup))
         .routes(routes!(credentials::login))
         .routes(routes!(
             credentials::create_password,

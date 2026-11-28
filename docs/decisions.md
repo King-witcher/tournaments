@@ -26,6 +26,7 @@ Vocabulário dos arquivos: **partida** = `match` (a série; na interface, "séri
 | `decisions/tournaments-ui.md` | Página do torneio, tela da partida, formulário de torneio, aba Regras |
 | `decisions/audit.md` | Auditoria: o que grava, tipos `domínio.ação` com antes/depois, quem vê (superadmin, organização da comunidade, a própria conta), a tabela, `audit::record`, as três leituras e os filtros, retenção |
 | `decisions/admin.md` | Superadmin (só por SQL, 404 para os outros), feedback pelo cabeçalho (texto, imagens, contexto, limites) e a área `/admin`: tratar o feedback (assumir sem corrida), comunidades, contas e scanners |
+| `decisions/legal.md` | Termos de uso e Política de privacidade: responsável, contato e idade mínima, uma fonte para a página e o PDF, o que a política afirma e onde conferir, aceite no cadastro (checkbox, passo depois do provedor), PDF gerado no build |
 
 As migrations já aplicadas citam este arquivo por nome de seção e não podem ser editadas (o sqlx confere o checksum do arquivo inteiro, comentário incluído). Seção antiga → arquivo: Ids, Redis, Repositório, Testes → `stack`; Autenticação → `auth`; Email → `mail`; Multi-tenant → `tenants`; Torneios → `tournaments`; Formatos, Times, TDM → `formats`; Resultados → `matches` (e `screenshots`); Veto e campeões → `veto`; Rating → `ratings`; Consistência do banco → `database`; Excluir conta e comunidade → `deletion`; Notificações → `discord` e `realtime`; Tempo real e avisos → `realtime`.
 

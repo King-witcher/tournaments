@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useId, useState } from "react";
 
+import { TermsCheckbox } from "@/features/legal/components/terms-checkbox";
 import { callApi } from "@/shared/api/call";
 import { api } from "@/shared/api/client";
 import { useApiErrorMessage } from "@/shared/api/use-api-error-message";
@@ -26,8 +27,8 @@ import { rememberSignupReturnTo } from "../lib/signup-return-to";
 import { SignupEmailSent } from "./signup-email-sent";
 
 /**
- * Cadastro com nome exibido, email (o login) e senha (repetida). A conta só
- * nasce com o código ou o link mandados ao email: no 202, o formulário dá
+ * Cadastro com nome exibido, email (o login) e senha (repetida), e o aceite
+ * dos Termos de uso antes do botão (`TermsCheckbox`). A conta só nasce com o código ou o link mandados ao email: no 202, o formulário dá
  * lugar ao "confira seu email" (`SignupEmailSent`, com o campo do código),
  * com o endereço na forma canônica que a API devolveu. Os campos continuam no
  * estado, para reenviar o mesmo pedido ou voltar e trocar o email. O erro de
@@ -44,8 +45,15 @@ export function SignupForm({ returnTo }: { returnTo: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [accepted, setAccepted] = useState(false);
   const [sentTo, setSentTo] = useState<string>();
-  const body = { display_name: name, email, password, locale };
+  const body = {
+    display_name: name,
+    email,
+    password,
+    locale,
+    accept_terms: accepted,
+  };
   const { ref, canSubmit } = useFormValidity();
 
   const [result, submit, pending] = useActionState<FormResult<AuthField>>(
@@ -132,6 +140,7 @@ export function SignupForm({ returnTo }: { returnTo: string }) {
           onChange={(e) => setConfirm(e.target.value)}
           {...invalidProps(result, "confirm")}
         />
+        <TermsCheckbox checked={accepted} onChange={setAccepted} />
         {general && <FormError>{general}</FormError>}
         <Button type="submit" pending={pending} disabled={!canSubmit}>
           {tSignup("submit")}

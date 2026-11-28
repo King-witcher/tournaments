@@ -30,7 +30,7 @@ async fn from_ip(app: &Router, ip: &str, uri: &str, body: Value) -> (StatusCode,
 
 async fn signup(app: &Router, ip: &str, name: &str) -> (StatusCode, Value) {
     let email = format!("{}@outlook.com", name.to_lowercase());
-    let body = json!({ "display_name": name, "password": "senha forte 1", "email": email });
+    let body = json!({ "accept_terms": true, "display_name": name, "password": "senha forte 1", "email": email });
     from_ip(app, ip, "/auth/signup", body).await
 }
 

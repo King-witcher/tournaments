@@ -1,0 +1,125 @@
+{
+  "updated": "Atualizado em {date}",
+  "download": "Baixar PDF",
+  "terms": {
+    "title": "Termos de uso",
+    "description": "As regras para usar o Telefrag, em poucas linhas.",
+    "intro": {
+      "what": "O Telefrag é um site para organizar torneios de Quake Champions. É um projeto pessoal de {owner}, gratuito e sem fins lucrativos.",
+      "agree": "Ao criar uma conta, você concorda com estes termos. O que guardamos sobre você está na <privacy>Política de privacidade</privacy>."
+    },
+    "account": {
+      "title": "Sua conta",
+      "age": "Você precisa ter {age} anos ou mais. Com menos de 18, um responsável precisa estar de acordo.",
+      "personal": "A conta é pessoal. Cada pessoa tem uma só.",
+      "care": "Cuide do seu email e dos seus logins. O que for feito pela sua conta é responsabilidade sua.",
+      "leave": "Você pode excluir a conta quando quiser, em <account>Conta</account>."
+    },
+    "conduct": {
+      "title": "O que não pode",
+      "cheat": "Trapacear, combinar resultado ou enviar placar falso.",
+      "harass": "Assediar, ameaçar ou discriminar alguém.",
+      "content": "Publicar conteúdo ilegal, pornográfico ou que você não tem o direito de usar.",
+      "attack": "Tentar invadir o site, derrubá-lo ou burlar os limites dele."
+    },
+    "content": {
+      "title": "O que você publica",
+      "yours": "Nomes, imagens, capturas de tela, regras e mensagens continuam sendo de quem enviou.",
+      "rights": "Ao enviar, você autoriza o Telefrag a guardar esse conteúdo e a mostrá-lo no site. Ele não é usado para mais nada."
+    },
+    "communities": {
+      "title": "Comunidades e torneios",
+      "organizers": "Cada comunidade é de quem a organiza. Regras, inscrições, decisões e punições de um torneio são com a organização dele.",
+      "money": "O Telefrag não cobra nada, não recebe pagamentos e não entrega prêmios. Premiação e taxa de inscrição, se houver, são combinadas com a organização, fora do site."
+    },
+    "moderation": {
+      "title": "Moderação",
+      "remove": "Podemos remover conteúdo e suspender ou encerrar contas e comunidades que descumprirem estes termos.",
+      "report": "Para denunciar algo, escreva para <mail></mail>."
+    },
+    "warranty": {
+      "title": "Sem garantias",
+      "free": "O site é oferecido como está. Ele pode ficar fora do ar, ter erros, perder dados ou acabar.",
+      "liability": "Fazemos o possível para isso não acontecer, mas não respondemos por prejuízos que venham do uso do site, até onde a lei permite."
+    },
+    "quake": {
+      "title": "Quake Champions",
+      "text": "O Telefrag é feito por fãs. Não tem ligação com a id Software, a Bethesda nem a ZeniMax, e não é endossado por elas. Quake e Quake Champions são marcas dos seus donos."
+    },
+    "changes": {
+      "title": "Mudanças",
+      "notice": "Estes termos podem mudar, e a data no topo diz de quando é a versão. Mudança importante é avisada no site antes de valer. Quem continua usando o site aceita a versão nova.",
+      "law": "Vale a lei brasileira. Dúvidas: <mail></mail>."
+    }
+  },
+  "privacy": {
+    "title": "Política de privacidade",
+    "description": "O que o Telefrag guarda sobre você, para quê, e o que não faz com isso.",
+    "intro": {
+      "what": "Esta página diz o que o Telefrag guarda sobre você, para quê, quem vê e por quanto tempo.",
+      "who": "O responsável pelos dados é {owner}, pessoa física, que mantém o site sem fins lucrativos. Contato: <mail></mail>."
+    },
+    "never": {
+      "title": "O que não fazemos",
+      "sell": "Não vendemos, não alugamos e não cedemos seus dados.",
+      "ads": "Não há anúncios, rastreadores nem ferramentas de análise de audiência.",
+      "mail": "Não mandamos propaganda. Os emails são só os da sua conta: confirmações, códigos para entrar e avisos de segurança.",
+      "email": "Seu email não aparece para outros jogadores nem para quem organiza."
+    },
+    "stored": {
+      "title": "O que guardamos",
+      "account": "<b>Conta.</b> Nome exibido, idioma, foto de perfil, email (se você informar) e a data em que você aceitou os Termos de uso.",
+      "logins": "<b>Logins.</b> A senha fica só como um código embaralhado (hash), que não permite recuperá-la. Do Discord, guardamos o identificador da conta, o nome e o avatar. Do Google, o identificador e o nome, sem email nem foto.",
+      "play": "<b>Participação.</b> Comunidades, apelidos, inscrições, times, séries, resultados, escolhas de mapa e de campeão e o rating.",
+      "uploads": "<b>O que você envia.</b> Capturas de tela dos resultados, imagens, regras, chamados e mensagens de feedback. O feedback vai com a página em que você estava, o navegador e o tamanho da janela.",
+      "security": "<b>Segurança.</b> As sessões abertas, com o navegador usado, e um registro das ações da conta (entrar, trocar senha ou email), com o endereço IP e o navegador. Endereços IP que varrem o site atrás de falhas ficam bloqueados por 7 dias.",
+      "push": "<b>Notificações.</b> Se você ativar as do navegador, o endereço que ele gera para recebê-las.",
+      "basis": "Usamos esses dados só para o site funcionar e para proteger as contas. Na LGPD, isso é a execução do serviço que você pediu e o legítimo interesse em mantê-lo seguro."
+    },
+    "seen": {
+      "title": "Quem vê o quê",
+      "members": "Só os membros das suas comunidades veem seu nome, apelido, foto, rating e resultados. Não há perfil público.",
+      "links": "Quem tem o link de convite de uma comunidade vê o apelido do dono dela. Quem tem o link de uma sala de veto vê os nomes de quem está na sala.",
+      "organizers": "Quem organiza a comunidade vê também o registro das ações feitas nela e os chamados dos torneios.",
+      "discord": "Se a comunidade ligou um canal do Discord, os avisos dos torneios saem lá com o seu apelido. Se você vinculou o Discord, eles podem mencionar você.",
+      "admin": "A administração do site vê os dados das contas, inclusive o email e o registro com o IP, para dar suporte e investigar abuso."
+    },
+    "browser": {
+      "title": "Cookies e navegador",
+      "cookies": "O site usa dois cookies próprios. Um mantém você conectado por até 30 dias. O outro lembra o idioma, se você trocar. Não há cookies de terceiros.",
+      "storage": "O navegador também guarda preferências, como o tema, os sons e os avisos que você fechou. Elas não saem do seu aparelho."
+    },
+    "services": {
+      "title": "Serviços que usamos",
+      "why": "Para o site existir, os dados passam por empresas que os guardam ou transportam para nós. Elas não podem usá-los para outra coisa.",
+      "hosting": "<b>Hospedagem.</b> Vercel (o site), Render e Cloudflare (o servidor), Supabase (o banco de dados), Upstash (dados temporários, como os códigos de acesso) e Amazon Web Services (as imagens). Como em todo site, eles registram os acessos, com o endereço IP.",
+      "email": "<b>Email.</b> Resend, que entrega os emails da conta.",
+      "providers": "<b>Login.</b> Discord e Google, só se você entrar por eles. Eles ficam sabendo que você entrou no Telefrag.",
+      "push": "<b>Notificações.</b> O serviço de notificações do seu navegador (Google, Mozilla ou Apple), se você as ativar.",
+      "abroad": "Esses serviços guardam os dados fora do Brasil, a maior parte nos Estados Unidos. Fora isso, só entregamos dados a alguém se a lei obrigar."
+    },
+    "time": {
+      "title": "Por quanto tempo",
+      "account": "Os dados da conta ficam enquanto ela existir.",
+      "deleted": "A exclusão da conta fica agendada por 7 dias, e entrar de novo cancela. Depois, nome, apelidos, email, foto, logins, sessões e notificações são apagados, e o registro de ações perde o IP e o navegador. Os resultados dos torneios que você jogou e as mensagens que você mandou continuam, em nome de \"Conta excluída\", para o histórico dos outros não quebrar.",
+      "activity": "O registro das ações da conta fica 1 ano.",
+      "temporary": "As capturas de tela saem 30 dias depois do fim do torneio. As notificações e a sessão duram 30 dias. Um cadastro que não é confirmado some em 1 hora.",
+      "images": "Uma imagem trocada ou apagada sai do nosso armazenamento em até 1 dia. Cópias em cache, no seu navegador ou na rede que entrega as imagens, podem durar mais."
+    },
+    "rights": {
+      "title": "Seus direitos",
+      "see": "<b>Ver e corrigir.</b> Em <account>Conta</account> ficam o nome, a foto, o email e os <logins>logins</logins>, as <sessions>sessões</sessions> abertas e a <activity>atividade</activity> da conta.",
+      "delete": "<b>Excluir.</b> Em <account>Conta</account>, \"Excluir conta\".",
+      "ask": "<b>O resto.</b> Para pedir uma cópia dos seus dados ou exercer qualquer outro direito da LGPD, escreva para <mail></mail>. Respondemos em até 15 dias.",
+      "anpd": "Se achar que seus dados foram mal cuidados, você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD)."
+    },
+    "minors": {
+      "title": "Menores de idade",
+      "text": "O site não é para menores de {age} anos, e não guardamos dados deles de propósito. Se souber de uma conta assim, avise em <mail></mail>, e nós a removemos."
+    },
+    "changes": {
+      "title": "Mudanças",
+      "text": "Se esta política mudar, a data no topo muda junto. Mudança importante é avisada no site antes de valer."
+    }
+  }
+}

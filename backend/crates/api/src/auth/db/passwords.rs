@@ -57,15 +57,18 @@ pub async fn password_login_of_user(
     .await
 }
 
-/// Cria o usuário, com o nome exibido, o email e o login com senha. Email que
-/// outra conta pegou desde o pedido → 409 `auth.email_taken`. Devolve o id do
-/// usuário. Na transação de quem chama, que entra na conta nova.
+/// Cria o usuário, com o nome exibido, o email e o login com senha. O aceite
+/// dos Termos de uso é de agora: o cadastro só é guardado com ele marcado, e
+/// a conta nasce no máximo 1 hora depois. Email que outra conta pegou desde o
+/// pedido → 409 `auth.email_taken`. Devolve o id do usuário. Na transação de
+/// quem chama, que entra na conta nova.
 pub async fn create_password_user(
     conn: &mut PgConnection,
     user: NewPasswordUser<'_>,
 ) -> Result<i64, ApiError> {
     let user_id = sqlx::query_scalar!(
-        "insert into users (display_name, email, locale) values ($1, $2, $3)
+        "insert into users (display_name, email, locale, terms_accepted_at)
+         values ($1, $2, $3, now())
          on conflict (email) do nothing
          returning id",
         user.display_name,
