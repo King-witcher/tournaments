@@ -5,6 +5,7 @@ import { getMembers } from "@/features/members/server";
 import { getTenant } from "@/features/tenants/server";
 import { localizedName } from "@/features/tournaments/lib/localize";
 import { serverApi } from "@/shared/api/server";
+import { auditPeople } from "../lib/audit-people";
 import type { AuditQuery } from "../lib/audit-query";
 import { getAuditPage } from "../server";
 import type { FilterItem } from "./audit-filters";
@@ -36,19 +37,6 @@ export async function TenantAudit({
       .catch(() => []),
     getLocale(),
   ]);
-  const people: FilterItem[] = members
-    .map((m) => ({ id: String(m.user_id), label: m.nickname }))
-    .toSorted((a, b) => a.label.localeCompare(b.label, locale));
-  // A pessoa filtrada que já saiu da comunidade: o nome dela nos eventos.
-  const person = query.person;
-  if (person !== undefined && !people.some((p) => p.id === String(person))) {
-    const items = page.ok ? page.data.items : [];
-    const name =
-      items.find((e) => e.actor?.user_id === person)?.actor?.name ??
-      items.find((e) => e.target?.type === "user" && e.target.id === person)
-        ?.target?.name;
-    if (name) people.push({ id: String(person), label: name });
-  }
   const tournamentItems: FilterItem[] = tournaments.map((tr) => ({
     id: tr.slug,
     label: localizedName(tr, locale),
@@ -60,7 +48,7 @@ export async function TenantAudit({
       base={`/${slug}/audit`}
       query={query}
       loaded={page}
-      people={people}
+      people={auditPeople(members, page, query.person, locale)}
       tournaments={tournamentItems}
     />
   );

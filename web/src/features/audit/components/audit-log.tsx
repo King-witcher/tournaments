@@ -49,7 +49,9 @@ export async function AuditLog({
     return <Notice kind="error">{await apiErrorMessage(loaded.code)}</Notice>;
   }
   const page = loaded.data;
-  const columns = source.scope === "account" ? 4 : 6;
+  const columns = { account: 4, tournament: 5, tenant: 6, admin: 6 }[
+    source.scope
+  ];
 
   return (
     <SearchTransition>

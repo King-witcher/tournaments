@@ -24,6 +24,7 @@ export type TournamentTabKey =
   | "seeding"
   | "rules"
   | "tickets"
+  | "audit"
   | "settings";
 
 export type TournamentTab = { key: TournamentTabKey; href: string };
@@ -34,7 +35,7 @@ export type TournamentTab = { key: TournamentTabKey; href: string };
  * de times, para todos) e Ordem da chave (só para a organização; depois de
  * iniciar, para consulta), as três depois de publicar, porque o rascunho não
  * tem inscritos; Regras e Chamados (sempre: o jogador vê os que abriu, a
- * organização todos), Configurações (só para a organização). O
+ * organização todos), Auditoria e Configurações (só para a organização). O
  * que não se aplica não entra na lista.
  */
 export function tournamentTabs(
@@ -68,6 +69,6 @@ export function tournamentTabs(
         ]),
     tab("rules"),
     tab("tickets"),
-    ...(organizer ? [tab("settings")] : []),
+    ...(organizer ? [tab("audit"), tab("settings")] : []),
   ];
 }

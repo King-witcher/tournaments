@@ -8,7 +8,8 @@ import { PageHeaderSkeleton, SectionSkeleton } from "@/shared/ui/skeleton";
 /**
  * O torneio: o cabeçalho (o completo na Visão geral, o compacto nas outras
  * seções) e a seção aberta. As seções (Visão geral, Chave, Classificação,
- * Inscritos, Times, Ordem da chave, Regras, Configurações) ficam no menu
+ * Inscritos, Times, Ordem da chave, Regras, Chamados, Auditoria,
+ * Configurações) ficam no menu
  * lateral. A partida fica fora do grupo.
  */
 export default async function TournamentLayout({

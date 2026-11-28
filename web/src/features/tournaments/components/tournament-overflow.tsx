@@ -116,7 +116,6 @@ export async function TournamentOverflow({
       tenant={tenant}
       slug={tournament.slug}
       copySource={organizer ? tournament : undefined}
-      history={organizer}
       unpublish={
         organizer && status === "registration"
           ? tournament.participants

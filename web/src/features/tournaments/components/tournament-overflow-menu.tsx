@@ -31,8 +31,6 @@ type Props = {
   slug: string;
   /** Organização: "Copiar torneio" abre a criação com este torneio em "Começar de". */
   copySource?: components["schemas"]["Tournament"];
-  /** Organização: "Histórico" abre a Auditoria da comunidade filtrada por este torneio. */
-  history: boolean;
   /** Quem vê fez o check-in, que ainda está aberto: pode desfazer. */
   undoCheckIn: boolean;
   /** Quem vê está inscrito, com a inscrição aberta: pode cancelar. */
@@ -70,7 +68,6 @@ export function TournamentOverflowMenu({
   tenant,
   slug,
   copySource,
-  history,
   undoCheckIn,
   withdrawRegistration,
   inviteOnly,
@@ -115,12 +112,6 @@ export function TournamentOverflowMenu({
         trigger.current = wrapper.current?.querySelector("button") ?? null;
         setCopying(true);
       },
-    });
-  }
-  if (history) {
-    items.push({
-      label: t("history"),
-      href: `/${tenant}/audit?tournament=${encodeURIComponent(slug)}`,
     });
   }
   if (undoCheckIn) {

@@ -374,6 +374,166 @@ async fn filters_and_pages() {
     assert_eq!(page["items"][0]["tenant"]["label"], "Quake BR");
 }
 
+/// O registro de um torneio: só os eventos dele, na comunidade dele, para a
+/// organização; nem o torneio de mesmo slug de outra comunidade, nem um
+/// evento com o id dele e outra comunidade, nem a comunidade em si, nem um
+/// cursor de outra leitura alargam o escopo.
+#[tokio::test]
+async fn the_tournament_log_is_only_its_own() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, bia) = quake_br(&db).await;
+    let caio = organizer(&app, &db, &ana, "Caio").await;
+    let duda = user(&db, "Duda").await;
+    let outsider = user(&db, "Zé").await;
+    create(&app, &duda, "arena-sul").await;
+    create_tournament(&app, &ana, duel("copa")).await;
+    create_tournament(&app, &ana, duel("liga")).await;
+    let (status, body) = post(&app, "/tenants/arena-sul/tournaments", &duda, duel("copa")).await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let quake = tenant_id(&db, "quake-br").await;
+    let arena = tenant_id(&db, "arena-sul").await;
+    let id_in = |tenant: i64, slug: &'static str| {
+        let db = db.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>(
+                "select id from tournaments where tenant_id = $1 and slug = $2",
+            )
+            .bind(tenant)
+            .bind(slug)
+            .fetch_one(&db)
+            .await
+            .unwrap()
+        }
+    };
+    let copa = id_in(quake, "copa").await;
+    let liga = id_in(quake, "liga").await;
+    let arena_copa = id_in(arena, "copa").await;
+    sqlx::query("delete from audit_events")
+        .execute(&db)
+        .await
+        .unwrap();
+    // (ação, comunidade, torneio, alvo): dois da copa daqui (um com Bia de
+    // alvo), um da liga, um da comunidade, um da copa de lá, um com o id da
+    // copa daqui e a comunidade de lá, e o contrário (um gravador errado).
+    let rows: [(&str, i64, Option<i64>, Option<i64>); 7] = [
+        ("tournament.settings_changed", quake, Some(copa), None),
+        ("participant.removed", quake, Some(copa), Some(bia.id)),
+        ("tournament.settings_changed", quake, Some(liga), None),
+        ("invite.rotated", quake, None, None),
+        ("tournament.settings_changed", arena, Some(arena_copa), None),
+        ("tournament.settings_changed", arena, Some(copa), None),
+        ("tournament.deleted", quake, Some(arena_copa), None),
+    ];
+    for (i, (action, tenant, tournament, target)) in rows.into_iter().enumerate() {
+        sqlx::query(
+            "insert into audit_events
+                 (action, origin, actor_id, tenant_id, tenant_label, tournament_id,
+                  tournament_label, target_type, target_id, created_at)
+             values ($1, 'user', $2, $3, 'Comunidade', $4,
+                     case when $4::bigint is not null then 'Torneio' end,
+                     case when $5::bigint is not null then 'user' end, $5,
+                     '2026-01-01T00:00:00Z'::timestamptz + $6 * interval '1 hour')",
+        )
+        .bind(action)
+        .bind(ana.id)
+        .bind(tenant)
+        .bind(tournament)
+        .bind(target)
+        .bind(i as i32)
+        .execute(&db)
+        .await
+        .unwrap();
+    }
+    let uri = "/tenants/quake-br/tournaments/copa/audit";
+    for who in [&ana, &caio] {
+        let (status, page) = get(&app, uri, who).await;
+        assert_eq!(status, StatusCode::OK, "{page}");
+        assert_eq!(
+            actions(&page),
+            ["participant.removed", "tournament.settings_changed"]
+        );
+        for item in page["items"].as_array().unwrap() {
+            assert_eq!(item["tournament"]["slug"], "copa");
+            assert_eq!(item["tenant"]["slug"], "quake-br");
+            assert_eq!(
+                (&item["ip"], &item["user_agent"]),
+                (&Value::Null, &Value::Null)
+            );
+        }
+        assert_eq!(page["items"][0]["target"]["name"], "Bia");
+    }
+    let (_, page) = get(&app, "/tenants/arena-sul/tournaments/copa/audit", &duda).await;
+    assert_eq!(actions(&page), ["tournament.settings_changed"]);
+
+    // Na comunidade, o mesmo isolamento: nada de lá, e o torneio de lá
+    // gravado aqui não mostra o endereço dele.
+    let (_, page) = get(&app, "/tenants/quake-br/audit", &ana).await;
+    assert_eq!(actions(&page).len(), 5);
+    assert_eq!(page["items"][0]["action"], "tournament.deleted");
+    assert_eq!(page["items"][0]["tournament"]["slug"], Value::Null);
+    for (query, total) in [
+        ("tournament=copa".to_owned(), 2),
+        (format!("person={}", duda.id), 0),
+    ] {
+        let (_, page) = get(&app, &format!("/tenants/quake-br/audit?{query}"), &ana).await;
+        assert_eq!(actions(&page).len(), total, "{query}");
+    }
+    let (_, page) = get(&app, "/tenants/arena-sul/audit", &duda).await;
+    assert_eq!(actions(&page).len(), 2);
+
+    // Os filtros só estreitam.
+    for (query, total) in [
+        (format!("person={}", bia.id), 1),
+        (format!("person={}", duda.id), 0),
+        ("action=participant".to_owned(), 1),
+        ("action=invite".to_owned(), 0),
+        ("from=2026-01-01T01:00:00Z".to_owned(), 1),
+    ] {
+        let (status, page) = get(&app, &format!("{uri}?{query}"), &ana).await;
+        assert_eq!(status, StatusCode::OK, "{query}: {page}");
+        assert_eq!(actions(&page).len(), total, "{query}");
+    }
+    // O cursor é só posição: um forjado depois de tudo traz os mesmos dois;
+    // o filtro de torneio da comunidade não vale aqui (o torneio é o do caminho).
+    let forged = format!("{uri}?cursor=4102444800000000-{}", i64::MAX);
+    let (status, page) = get(&app, &forged, &ana).await;
+    assert_eq!(
+        (status, actions(&page).len()),
+        (StatusCode::OK, 2),
+        "{page}"
+    );
+    let (status, body) = get(&app, &format!("{uri}?tournament=liga"), &ana).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(actions(&body).len(), 2, "o torneio é o do caminho");
+
+    // Jogador não vê; de fora, nem a comunidade; torneio de outra, não existe.
+    let (status, body) = get(&app, uri, &bia).await;
+    assert_eq!(
+        (status, body),
+        (StatusCode::FORBIDDEN, err("tenant.forbidden"))
+    );
+    let (status, body) = get(&app, uri, &outsider).await;
+    assert_eq!(
+        (status, body),
+        (StatusCode::NOT_FOUND, err("tenant.not_found"))
+    );
+    let (status, body) = get(&app, "/tenants/arena-sul/tournaments/copa/audit", &ana).await;
+    assert_eq!(
+        (status, body),
+        (StatusCode::NOT_FOUND, err("tenant.not_found"))
+    );
+    let (status, body) = get(&app, "/tenants/quake-br/tournaments/nada/audit", &ana).await;
+    assert_eq!(
+        (status, body),
+        (StatusCode::NOT_FOUND, err("tournament.not_found"))
+    );
+    let (status, body) = get(&app, &format!("{uri}?cursor=lixo"), &ana).await;
+    assert_eq!(
+        (status, body),
+        (StatusCode::BAD_REQUEST, err("request.invalid_query"))
+    );
+}
+
 #[tokio::test]
 async fn events_older_than_a_year_go_once_a_day() {
     let (db, _lease) = crate::db::test_db().await;

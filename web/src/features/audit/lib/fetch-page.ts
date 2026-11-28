@@ -8,7 +8,15 @@ import type { AuditQuery } from "./audit-query";
 export type AuditSource =
   | { scope: "account" }
   | { scope: "tenant"; tenant: string }
+  | { scope: "tournament"; tenant: string; tournament: string }
   | { scope: "admin" };
+
+/** A comunidade do lugar (a dele ou a do torneio); na conta e na administração, nenhuma. */
+export function sourceTenant(source: AuditSource) {
+  return source.scope === "tenant" || source.scope === "tournament"
+    ? source.tenant
+    : undefined;
+}
 
 /**
  * Uma página do registro, pela rota do lugar (a mesma no servidor, com o
@@ -38,6 +46,13 @@ export function fetchAuditPage(
             person: query.person,
             tournament: query.tournament,
           },
+        },
+      });
+    case "tournament":
+      return client.GET("/tenants/{slug}/tournaments/{tournament}/audit", {
+        params: {
+          path: { slug: source.tenant, tournament: source.tournament },
+          query: { ...common, person: query.person },
         },
       });
     case "admin":

@@ -2,12 +2,15 @@
 //! `auth`): a atividade da própria conta (`GET /me/activity`, os `account.*`
 //! de que ela é o alvo, com IP e navegador), o registro da comunidade para a
 //! organização (`GET /tenants/{slug}/audit`, `TenantMember<Organizer>`, os
-//! eventos com o escopo dela, que nunca são de conta) e tudo para o
-//! superadmin (`GET /admin/audit`). Filtros por pessoa (quem agiu ou o
-//! alvo), ação (código ou domínio), torneio e datas; 25 por página, por
-//! cursor (`cursor`: data e id do último). O nome das pessoas é lido na hora
-//! (`db`). Fica acima de `tenants` por causa dos extractors; ninguém depende
-//! dele. Decisões em `docs/decisions/audit.md`.
+//! eventos com o escopo dela, que nunca são de conta), o de um torneio dela,
+//! também para a organização (`GET /tenants/{slug}/tournaments/{tournament}/audit`,
+//! o torneio achado por `tournaments::find` no tenant do extractor e a query
+//! com as duas colunas) e tudo para o superadmin (`GET /admin/audit`).
+//! Filtros por pessoa (quem agiu ou o alvo), ação (código ou domínio), torneio
+//! e datas; 25 por página, por cursor (`cursor`: data e id do último; só
+//! posição, o escopo é sempre o da query). O nome das pessoas é lido na hora
+//! (`db`). Fica acima de `tenants` e `tournaments`; ninguém depende dele.
+//! Decisões em `docs/decisions/audit.md`.
 
 mod cursor;
 mod db;
@@ -22,5 +25,6 @@ pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(handlers::my_activity))
         .routes(routes!(handlers::tenant_audit))
+        .routes(routes!(handlers::tournament_audit))
         .routes(routes!(handlers::admin_audit))
 }

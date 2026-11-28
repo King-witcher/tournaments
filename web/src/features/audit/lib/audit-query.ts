@@ -58,7 +58,7 @@ export function parseAuditQuery(scope: AuditScope, search: Search): AuditQuery {
   query.person = positive(search.person);
   if (scope === "tenant") {
     query.tournament = text(search.tournament);
-  } else {
+  } else if (scope === "admin") {
     query.tenant = text(search.tenant);
     query.tenantId = positive(search.tenant_id);
     query.tournamentId = positive(search.tournament_id);

@@ -1444,6 +1444,22 @@ export interface paths {
         patch: operations["update_tournament"];
         trace?: never;
     };
+    "/tenants/{slug}/tournaments/{tournament}/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tournament_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenants/{slug}/tournaments/{tournament}/bracket": {
         parameters: {
             query?: never;
@@ -12492,6 +12508,81 @@ export interface operations {
             };
             /** @description Os mesmos da criação */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    tournament_audit: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Id de uma pessoa: o que ela fez e o que fizeram com ela (quem agiu ou
+                 *     o alvo).
+                 */
+                person?: number;
+                /** @description Um código (`match.game_entered`) ou um domínio inteiro (`match`). */
+                action?: string;
+                /** @description Desde (UTC, inclusive). */
+                from?: string;
+                /** @description Antes de (UTC, exclusive). */
+                to?: string;
+                /** @description O `next_cursor` da página anterior. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O registro do torneio (o da comunidade com o escopo dele), do mais novo, 25 por página, com o apelido de cada pessoa. Vale também com a exclusão agendada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description request.invalid_query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.forbidden (abaixo de organizer) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

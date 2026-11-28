@@ -12,6 +12,7 @@
     "seeding": "Ordem da chave",
     "rules": "Regras",
     "tickets": "Chamados",
+    "audit": "Auditoria",
     "settings": "Configurações"
   },
   "meta": {
@@ -239,7 +240,6 @@
   "deleteStartedConfirm": "O torneio é excluído com a chave, os resultados e as capturas de tela. Ninguém é avisado. Não dá para desfazer.",
   "deleteRatingNote": "O ranking é recalculado sem ele.",
   "copy": "Copiar torneio",
-  "history": "Histórico",
   "setup": {
     "title": "Formato",
     "labels": {

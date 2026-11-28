@@ -12,6 +12,7 @@
     "seeding": "Orden de la llave",
     "rules": "Reglas",
     "tickets": "Solicitudes",
+    "audit": "Auditoría",
     "settings": "Configuración"
   },
   "meta": {
@@ -239,7 +240,6 @@
   "deleteStartedConfirm": "El torneo se elimina con la llave, los resultados y las capturas de pantalla. Nadie recibe aviso. No se puede deshacer.",
   "deleteRatingNote": "El ranking se recalcula sin él.",
   "copy": "Copiar torneo",
-  "history": "Historial",
   "setup": {
     "title": "Formato",
     "labels": {

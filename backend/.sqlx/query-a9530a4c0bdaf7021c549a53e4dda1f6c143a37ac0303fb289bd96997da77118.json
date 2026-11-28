@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select e.id, e.action, e.origin, e.created_at,\n                  e.actor_id, au.display_name as \"actor_name?\",\n                  e.tenant_id, e.tenant_label, t.slug as \"tenant_slug?\",\n                  e.tournament_id, e.tournament_label, r.slug as \"tournament_slug?\",\n                  e.target_type, e.target_id, e.target_label,\n                  tu.display_name as \"target_name?\",\n                  e.details, e.changes, host(e.ip) as \"ip?\", e.user_agent\n           from audit_events e\n           left join users au on au.id = e.actor_id\n           left join users tu on e.target_type = 'user' and tu.id = e.target_id\n           left join tenants t on t.id = e.tenant_id\n           left join tournaments r on r.id = e.tournament_id\n           where ($1::text is null or e.tenant_id = (select x.id from tenants x where x.slug = $1))\n             and ($2::bigint is null or e.tenant_id = $2)\n             and ($3::bigint is null or e.tournament_id = $3)\n             and ($4::bigint is null or e.actor_id = $4\n                  or (e.target_type = 'user' and e.target_id = $4))\n             and ($5::text is null or e.action = $5 or split_part(e.action, '.', 1) = $5)\n             and ($6::timestamptz is null or e.created_at >= $6)\n             and ($7::timestamptz is null or e.created_at < $7)\n             and ($8::timestamptz is null or (e.created_at, e.id) < ($8, $9))\n           order by e.created_at desc, e.id desc\n           limit $10",
+  "query": "select e.id, e.action, e.origin, e.created_at,\n                  e.actor_id, coalesce(am.nickname, au.display_name) as \"actor_name?\",\n                  e.tenant_id, e.tenant_label, t.slug as \"tenant_slug?\",\n                  e.tournament_id, e.tournament_label, r.slug as \"tournament_slug?\",\n                  e.target_type, e.target_id, e.target_label,\n                  coalesce(tm.nickname, tu.display_name) as \"target_name?\",\n                  e.details, e.changes, null::text as \"ip?\", null::text as \"user_agent?\"\n           from audit_events e\n           left join users au on au.id = e.actor_id\n           left join tenant_members am on am.tenant_id = e.tenant_id and am.user_id = e.actor_id\n           left join users tu on e.target_type = 'user' and tu.id = e.target_id\n           left join tenant_members tm\n                  on e.target_type = 'user' and tm.tenant_id = e.tenant_id\n                 and tm.user_id = e.target_id\n           left join tenants t on t.id = e.tenant_id\n           left join tournaments r on r.id = e.tournament_id and r.tenant_id = e.tenant_id\n           where e.tenant_id = $1\n             and ($2::bigint is null or e.actor_id = $2\n                  or (e.target_type = 'user' and e.target_id = $2))\n             and ($3::text is null or e.action = $3 or split_part(e.action, '.', 1) = $3)\n             and ($4::text is null or e.tournament_id =\n                  (select x.id from tournaments x where x.tenant_id = $1 and x.slug = $4))\n             and ($5::timestamptz is null or e.created_at >= $5)\n             and ($6::timestamptz is null or e.created_at < $6)\n             and ($7::timestamptz is null or (e.created_at, e.id) < ($7, $8))\n           order by e.created_at desc, e.id desc\n           limit $9",
   "describe": {
     "columns": [
       {
@@ -62,12 +62,7 @@
         "ordinal": 5,
         "name": "actor_name?",
         "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "users",
-            "name": "display_name"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 6,
@@ -172,12 +167,7 @@
         "ordinal": 15,
         "name": "target_name?",
         "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "users",
-            "name": "display_name"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 16,
@@ -209,22 +199,16 @@
       },
       {
         "ordinal": 19,
-        "name": "user_agent",
+        "name": "user_agent?",
         "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "audit_events",
-            "name": "user_agent"
-          }
-        }
+        "origin": "Expression"
       }
     ],
     "parameters": {
       "Left": [
+        "Int8",
+        "Int8",
         "Text",
-        "Int8",
-        "Int8",
-        "Int8",
         "Text",
         "Timestamptz",
         "Timestamptz",
@@ -239,7 +223,7 @@
       false,
       false,
       true,
-      false,
+      null,
       true,
       true,
       false,
@@ -249,12 +233,12 @@
       true,
       true,
       true,
-      false,
+      null,
       false,
       false,
       null,
-      true
+      null
     ]
   },
-  "hash": "7425806ac43cb46c425c20d75c333d3a76cb46be167d4d1722835a97323e22c7"
+  "hash": "a9530a4c0bdaf7021c549a53e4dda1f6c143a37ac0303fb289bd96997da77118"
 }

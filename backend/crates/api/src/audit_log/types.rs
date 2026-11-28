@@ -39,6 +39,24 @@ pub struct TenantAuditQuery {
     pub cursor: Option<String>,
 }
 
+/// Filtros de `GET /tenants/{slug}/tournaments/{tournament}/audit`: os da
+/// comunidade, sem o torneio, que é o do caminho.
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct TournamentAuditQuery {
+    /// Id de uma pessoa: o que ela fez e o que fizeram com ela (quem agiu ou
+    /// o alvo).
+    pub person: Option<i64>,
+    /// Um código (`match.game_entered`) ou um domínio inteiro (`match`).
+    pub action: Option<String>,
+    /// Desde (UTC, inclusive).
+    pub from: Option<DateTime<Utc>>,
+    /// Antes de (UTC, exclusive).
+    pub to: Option<DateTime<Utc>>,
+    /// O `next_cursor` da página anterior.
+    pub cursor: Option<String>,
+}
+
 /// Filtros de `GET /admin/audit`.
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]

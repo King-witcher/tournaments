@@ -96,8 +96,11 @@ const complete: [Exclude<AuditAction, Listed>] extends [never] ? true : false =
   true;
 void complete;
 
-/** Onde o registro é lido: a conta, a comunidade ou a administração. */
-export type AuditScope = "account" | "tenant" | "admin";
+/**
+ * Onde o registro é lido: a conta, a comunidade, um torneio dela ou a
+ * administração.
+ */
+export type AuditScope = "account" | "tenant" | "tournament" | "admin";
 
 /** Os domínios que cada lugar mostra no filtro (os que a API devolve lá). */
 export const SCOPE_DOMAINS: Record<AuditScope, readonly AuditDomain[]> = {
@@ -114,6 +117,8 @@ export const SCOPE_DOMAINS: Record<AuditScope, readonly AuditDomain[]> = {
     "participant",
     "match",
   ],
+  // O link de inscrição do torneio é `invite.rotated` com o escopo dele.
+  tournament: ["tournament", "stage", "team", "participant", "match", "invite"],
   admin: Object.keys(ACTIONS) as AuditDomain[],
 };
 

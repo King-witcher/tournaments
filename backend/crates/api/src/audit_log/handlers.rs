@@ -3,14 +3,18 @@ use axum::{Json, extract::State, http::StatusCode};
 use super::{
     cursor::Cursor,
     db::{self, AdminScope, Filters},
-    types::{ActivityQuery, AdminAuditQuery, AuditEvent, AuditPage, TenantAuditQuery},
+    types::{
+        ActivityQuery, AdminAuditQuery, AuditEvent, AuditPage, TenantAuditQuery,
+        TournamentAuditQuery,
+    },
 };
 use crate::{
     AppState,
     audit::Action,
     auth::{CurrentUser, SuperAdmin},
-    shared::{ApiError, ErrorBody, QueryParams},
+    shared::{ApiError, ErrorBody, PathParams, QueryParams},
     tenants::{Organizer, TenantMember},
+    tournaments::{self, TournamentPath},
 };
 
 /// Eventos por página.
@@ -126,6 +130,49 @@ pub async fn tenant_audit(
         PAGE_SIZE + 1,
     )
     .await?;
+    Ok(Json(page(items)))
+}
+
+#[utoipa::path(
+    get,
+    path = "/tenants/{slug}/tournaments/{tournament}/audit",
+    tag = "audit",
+    params(
+        ("slug" = String, Path, description = "Slug do tenant"),
+        ("tournament" = String, Path, description = "Slug do torneio"),
+        TournamentAuditQuery,
+    ),
+    responses(
+        (status = OK, body = AuditPage, description = "O registro do torneio (o da comunidade com o escopo dele), do mais novo, 25 por página, com o apelido de cada pessoa. Vale também com a exclusão agendada"),
+        (status = BAD_REQUEST, body = ErrorBody, description = "request.invalid_query"),
+        (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
+        (status = FORBIDDEN, body = ErrorBody, description = "tenant.forbidden (abaixo de organizer)"),
+        (status = NOT_FOUND, body = ErrorBody, description = "tenant.not_found, tournament.not_found"),
+    )
+)]
+pub async fn tournament_audit(
+    State(state): State<AppState>,
+    member: TenantMember<Organizer>,
+    PathParams(path): PathParams<TournamentPath>,
+    QueryParams(query): QueryParams<TournamentAuditQuery>,
+) -> Result<Json<AuditPage>, ApiError> {
+    let filters = filters(
+        query.person,
+        query.action,
+        query.from,
+        query.to,
+        query.cursor,
+    )?;
+    // O organizador vê todo torneio da comunidade; o de outra não é achado.
+    let found = tournaments::find(
+        &mut *state.db.acquire().await?,
+        member.tenant,
+        &path.tournament,
+        None,
+    )
+    .await?
+    .ok_or(ApiError::not_found("tournament.not_found"))?;
+    let items = db::tournament(&state.db, member.tenant, found.id, &filters, PAGE_SIZE + 1).await?;
     Ok(Json(page(items)))
 }
 

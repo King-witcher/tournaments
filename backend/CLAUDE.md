@@ -25,7 +25,7 @@ crates/api/src/
   my_tournaments/ organizing/ notifications/ ratings/ screenshots/ tickets/ images/ push/ discord/
   feedback/       feedback do site (texto, imagens no bucket privado, contexto) e o tratamento em /admin/feedback
   admin/          a área de administração (SuperAdmin): comunidades, contas e scanners banidos
-  audit_log/      registro de auditoria, a leitura: /me/activity, /tenants/{slug}/audit, /admin/audit
+  audit_log/      registro de auditoria, a leitura: /me/activity, /tenants/{slug}/audit, .../tournaments/{t}/audit, /admin/audit
   realtime/       WebSocket, despachante do outbox, agendador (acima de todos)
   scanners/       banimento de scanners de vulnerabilidade: middleware na frente de tudo e a rota que não existe
   health.rs  maps.rs   domínios pequenos, um arquivo cada

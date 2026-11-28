@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { memberPath } from "@/features/members/lib/paths";
 import { Link } from "@/shared/ui/link";
 import { type AuditQuery, auditHref } from "../lib/audit-query";
-import type { AuditSource } from "../lib/fetch-page";
+import { type AuditSource, sourceTenant } from "../lib/fetch-page";
 import { type AuditEvent, detailsOf, useAuditText } from "./use-audit-text";
 
 type Person = { user_id: number; name: string };
@@ -26,11 +26,13 @@ export function useAuditCells(
   const text = useAuditText();
   const filter = (change: AuditQuery) =>
     auditHref(base, { ...query, ...change });
+  // Na comunidade e no torneio, os links levam às páginas dela.
+  const community = sourceTenant(source);
 
   function person({ user_id, name }: Person): ReactNode {
     if (name === "") return t("deletedAccount");
-    if (source.scope === "tenant") {
-      return <Link href={memberPath(source.tenant, user_id)}>{name}</Link>;
+    if (community) {
+      return <Link href={memberPath(community, user_id)}>{name}</Link>;
     }
     if (source.scope === "admin") {
       return <Link href={filter({ person: user_id })}>{name}</Link>;
@@ -46,10 +48,8 @@ export function useAuditCells(
   function tournament(event: AuditEvent): ReactNode {
     const scope = event.tournament;
     if (!scope) return null;
-    if (source.scope === "tenant" && scope.slug) {
-      return (
-        <Link href={`/${source.tenant}/${scope.slug}`}>{scope.label}</Link>
-      );
+    if (community && scope.slug) {
+      return <Link href={`/${community}/${scope.slug}`}>{scope.label}</Link>;
     }
     if (source.scope === "admin" && scope.id != null) {
       return (
@@ -97,8 +97,8 @@ export function useAuditCells(
         if (key === "") return null;
         const label = text.match(key);
         const slug = event.tournament?.slug;
-        return source.scope === "tenant" && slug ? (
-          <Link href={`/${source.tenant}/${slug}/matches/${key}`}>{label}</Link>
+        return community && slug ? (
+          <Link href={`/${community}/${slug}/matches/${key}`}>{label}</Link>
         ) : (
           label
         );

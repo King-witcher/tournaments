@@ -16,6 +16,7 @@ use crate::{
     audit::{Action, Origin, TargetType},
     shared::ApiError,
     tenants::TenantId,
+    tournaments::TournamentId,
 };
 
 /// Os filtros que as três leituras dividem.
@@ -137,7 +138,7 @@ pub async fn tenant(
                   on e.target_type = 'user' and tm.tenant_id = e.tenant_id
                  and tm.user_id = e.target_id
            left join tenants t on t.id = e.tenant_id
-           left join tournaments r on r.id = e.tournament_id
+           left join tournaments r on r.id = e.tournament_id and r.tenant_id = e.tenant_id
            where e.tenant_id = $1
              and ($2::bigint is null or e.actor_id = $2
                   or (e.target_type = 'user' and e.target_id = $2))
@@ -153,6 +154,59 @@ pub async fn tenant(
         filters.person,
         filters.action,
         tournament,
+        filters.from,
+        filters.to,
+        filters.cursor_at(),
+        filters.cursor_id(),
+        limit
+    )
+    .fetch_all(db)
+    .await?;
+    rows.into_iter().map(|r| event(r, false)).collect()
+}
+
+/// O registro de um torneio da comunidade: os eventos com o escopo dela e
+/// dele (as duas colunas, para um id de torneio errado nunca trazer evento de
+/// outra comunidade), com os nomes pelo apelido nela. `tournament` saiu de
+/// `tournaments::find` com o mesmo `tenant`.
+pub async fn tournament(
+    db: &PgPool,
+    tenant: TenantId,
+    tournament: TournamentId,
+    filters: &Filters,
+    limit: i64,
+) -> Result<Vec<AuditEvent>, ApiError> {
+    let rows = sqlx::query_as!(
+        Row,
+        r#"select e.id, e.action, e.origin, e.created_at,
+                  e.actor_id, coalesce(am.nickname, au.display_name) as "actor_name?",
+                  e.tenant_id, e.tenant_label, t.slug as "tenant_slug?",
+                  e.tournament_id, e.tournament_label, r.slug as "tournament_slug?",
+                  e.target_type, e.target_id, e.target_label,
+                  coalesce(tm.nickname, tu.display_name) as "target_name?",
+                  e.details, e.changes, null::text as "ip?", null::text as "user_agent?"
+           from audit_events e
+           left join users au on au.id = e.actor_id
+           left join tenant_members am on am.tenant_id = e.tenant_id and am.user_id = e.actor_id
+           left join users tu on e.target_type = 'user' and tu.id = e.target_id
+           left join tenant_members tm
+                  on e.target_type = 'user' and tm.tenant_id = e.tenant_id
+                 and tm.user_id = e.target_id
+           left join tenants t on t.id = e.tenant_id
+           left join tournaments r on r.id = e.tournament_id and r.tenant_id = e.tenant_id
+           where e.tenant_id = $1 and e.tournament_id = $2
+             and ($3::bigint is null or e.actor_id = $3
+                  or (e.target_type = 'user' and e.target_id = $3))
+             and ($4::text is null or e.action = $4 or split_part(e.action, '.', 1) = $4)
+             and ($5::timestamptz is null or e.created_at >= $5)
+             and ($6::timestamptz is null or e.created_at < $6)
+             and ($7::timestamptz is null or (e.created_at, e.id) < ($7, $8))
+           order by e.created_at desc, e.id desc
+           limit $9"#,
+        tenant.get(),
+        tournament.get(),
+        filters.person,
+        filters.action,
         filters.from,
         filters.to,
         filters.cursor_at(),
@@ -185,7 +239,7 @@ pub async fn admin(
            left join users au on au.id = e.actor_id
            left join users tu on e.target_type = 'user' and tu.id = e.target_id
            left join tenants t on t.id = e.tenant_id
-           left join tournaments r on r.id = e.tournament_id
+           left join tournaments r on r.id = e.tournament_id and r.tenant_id = e.tenant_id
            where ($1::text is null or e.tenant_id = (select x.id from tenants x where x.slug = $1))
              and ($2::bigint is null or e.tenant_id = $2)
              and ($3::bigint is null or e.tournament_id = $3)

@@ -30,7 +30,8 @@ type Props = {
 
 /**
  * O registro numa tabela, do mais novo: quando, quem, a ação e o alvo (na
- * comunidade, também o torneio; na administração, a comunidade e o torneio;
+ * comunidade, também o torneio; no torneio, só isso; na administração, a
+ * comunidade e o torneio;
  * na conta, o aparelho e o IP no lugar de quem e do alvo). O que mudou abre
  * embaixo da linha. "Carregar mais" traz a página seguinte (o cursor da
  * API) e a junta embaixo; os filtros trocam o endereço, e a tabela recomeça
@@ -71,7 +72,16 @@ export function AuditTable({ source, base, query, initial, maps }: Props) {
         ...(source.scope === "admin"
           ? [{ key: "tenant", header: t("columns.tenant"), secondary: true }]
           : []),
-        { key: "tournament", header: t("columns.tournament"), secondary: true },
+        // No torneio, todos são dele.
+        ...(source.scope === "tournament"
+          ? []
+          : [
+              {
+                key: "tournament",
+                header: t("columns.tournament"),
+                secondary: true,
+              },
+            ]),
       ];
 
   const detailLines = (event: AuditEvent) => {
