@@ -41,7 +41,8 @@ export function matchProgress(m: Schemas["BracketMatch"]): MatchProgress {
 
 /**
  * As séries que esperam uma ação de quem vê, menos a `exclude`. Com o
- * adversário ocupado em outra (round robin), a série ainda não espera ninguém.
+ * adversário ocupado em outra ou com a vez de quem vê em outra (round robin),
+ * a série ainda não espera ninguém.
  */
 export function actionableMatches(
   bracket: Schemas["TournamentBracket"],
@@ -49,7 +50,10 @@ export function actionableMatches(
 ) {
   return bracket.matches.filter(
     (m): m is typeof m & { task: ActionableTask } =>
-      m.key !== exclude && isActionable(m.task) && !m.opponent_playing,
+      m.key !== exclude &&
+      isActionable(m.task) &&
+      !m.opponent_playing &&
+      !m.turn_elsewhere,
   );
 }
 

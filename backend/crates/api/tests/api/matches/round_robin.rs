@@ -446,3 +446,121 @@ async fn the_table_follows_the_tiebreakers_of_the_stage() {
     assert_eq!(order, ids([0, 1, 3, 2]));
     assert_eq!(standings(&b)[0]["user_id"], p[0].id);
 }
+
+/// Round robin de 4 em md1 com draft de campeões, iniciado: as três séries de
+/// P1 na ordem das rodadas, cada uma com o adversário (o índice em `p`) e o
+/// lado de P1.
+async fn draft_league(app: &Router, ana: &User, p: &[User]) -> Vec<(String, usize, &'static str)> {
+    let rules = json!({
+        "bans_per_series": 0, "mirror": true, "same_team": false, "no_repeat": null
+    });
+    let body = copa(with(
+        table("round_robin", json!({ "best_of": 1 })),
+        json!({ "veto": { "map_mode": "off", "champion_phase": true }, "champion_rules": rules }),
+    ));
+    start(app, ana, body, &[&p[0], &p[1], &p[2], &p[3]]).await;
+    let b = bracket(app, &p[0]).await;
+    let mut series = Vec::new();
+    for key in keys_in(&b, "ready") {
+        let (a, other) = sides(&b, find(&b, &key));
+        let (opponent, side) = if a == json!(p[0].id) {
+            (other, "a")
+        } else if other == json!(p[0].id) {
+            (a, "b")
+        } else {
+            continue;
+        };
+        let opponent = p.iter().position(|u| json!(u.id) == opponent).unwrap();
+        series.push((key, opponent, side));
+    }
+    assert_eq!(series.len(), 3);
+    series
+}
+
+fn veto_uri(key: &str, action: &str) -> String {
+    format!("{COPA}/matches/{key}/veto/{action}")
+}
+
+/// Os códigos das não lidas de `who`.
+async fn unread(app: &Router, who: &User) -> Vec<String> {
+    let (status, body) = get(app, "/me/notifications?read=false", who).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    body["notifications"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["notice"]["code"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[tokio::test]
+async fn one_ready_per_team_and_none_while_playing() {
+    let (db, _lease) = crate::db::test_db().await;
+    let state = state(db.clone());
+    let app = app_from(state.clone());
+    let ana = user(&db, "Ana").await;
+    create(&app, &ana, "quake-br").await;
+    let p = players(&app, &db, &ana, 4).await;
+    let series = draft_league(&app, &ana, &p).await;
+    let [(first, x, first_side), (second, y, _), (third, ..)] = &series[..] else {
+        unreachable!()
+    };
+
+    // A vez de P1 é a primeira: as outras não pedem nada agora.
+    let b = bracket(&app, &p[0]).await;
+    assert_eq!(find(&b, first)["turn_elsewhere"], false);
+    assert_eq!(find(&b, second)["turn_elsewhere"], true);
+    assert_eq!(find(&b, third)["turn_elsewhere"], true);
+    let d = detail(&app, &p[0], second).await;
+    assert_eq!(d["turn_elsewhere"]["key"], json!(first));
+    assert_eq!(d["ready_elsewhere"], Value::Null);
+
+    // Pronto na primeira: a segunda diz onde ele está.
+    let (status, body) = post_empty(&app, &veto_uri(first, "ready"), &p[0]).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    api::realtime::dispatch_once(&state).await.unwrap();
+    let opponent_ready = "match.opponent_ready".to_owned();
+    assert!(unread(&app, &p[*x]).await.contains(&opponent_ready));
+    let d = detail(&app, &p[0], second).await;
+    assert_eq!(d["ready_elsewhere"]["key"], json!(first));
+    assert_eq!(d["ready_elsewhere"]["opponent"]["captain"], json!(p[*x].id));
+
+    // Pronto na segunda: sai da primeira, e o aviso ao adversário de lá vira
+    // lido.
+    let (status, body) = post_empty(&app, &veto_uri(second, "ready"), &p[0]).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["ready_elsewhere"], Value::Null);
+    let d = detail(&app, &p[0], first).await;
+    assert_eq!(d["veto"][format!("ready_{first_side}")], false);
+    assert!(!unread(&app, &p[*x]).await.contains(&opponent_ready));
+
+    // O adversário marca: o veto começa, e P1 em jogo não marca a terceira.
+    let (status, body) = post_empty(&app, &veto_uri(second, "ready"), &p[*y]).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["veto"]["status"], "in_progress");
+    assert_eq!(
+        post_empty(&app, &veto_uri(third, "ready"), &p[0]).await,
+        (StatusCode::CONFLICT, err("veto.team_playing"))
+    );
+}
+
+#[tokio::test]
+async fn a_forced_start_takes_the_ready_off_the_other_series() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 4).await;
+    let series = draft_league(&app, &ana, &p).await;
+    let [(first, _, side), (second, ..), _] = &series[..] else {
+        unreachable!()
+    };
+    let (status, body) = post_empty(&app, &veto_uri(first, "ready"), &p[0]).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    // A organização começa outra série de P1: ele não fica chamando a
+    // primeira.
+    let (status, body) = post_empty(&app, &veto_uri(second, "begin"), &ana).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let d = detail(&app, &p[0], first).await;
+    assert_eq!(d["veto"][format!("ready_{side}")], false);
+    assert_eq!(d["ready_elsewhere"], Value::Null);
+}

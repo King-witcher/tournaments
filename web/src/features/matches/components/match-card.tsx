@@ -84,7 +84,8 @@ export function MatchCard({ tenant, match: m, single, entrants, href }: Props) {
   const confirmed = m.state === "completed";
   const progress = matchProgress(m);
   const winner = confirmed ? m.result?.winner : undefined;
-  const actionable = isActionable(m.task) && !m.opponent_playing;
+  const actionable =
+    isActionable(m.task) && !m.opponent_playing && !m.turn_elsewhere;
   const name = (side: Schemas["MatchSide"]) => {
     const team = side.team_id != null ? entrants.get(side.team_id) : undefined;
     return team ? teamName(team) : placeholder(side);

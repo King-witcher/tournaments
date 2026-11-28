@@ -2,8 +2,9 @@
 //! veto, sem estado próprio. Daí saem a série sugerida a cada time (a regra é
 //! do `engine`, `round_robin::suggest`), a série em andamento, o adversário
 //! ocupado em outra e quem recebe `match.ready` quando alguém termina uma
-//! série. Só indica: nada aqui trava envio nem veto, porque uma série
-//! contestada ou abandonada prenderia o time.
+//! série. Só indica: nada aqui trava envio, porque uma série contestada ou
+//! abandonada prenderia o time. O que trava é o "Pronto" de quem está em jogo,
+//! e um "Pronto" por time (`veto::elsewhere`).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -62,6 +63,22 @@ pub fn suggestions(stage: &Stage) -> Suggested {
     round_robin::suggest(stage.bracket.matches(), |m| of(stage, m))
 }
 
+/// Quem está em jogo e a série sugerida a cada time, calculados uma vez para
+/// a fase inteira (quem monta a chave mostra todas as partidas).
+pub struct League {
+    pub playing: BTreeSet<ParticipantId>,
+    pub suggested: Suggested,
+}
+
+impl League {
+    pub fn of(stage: &Stage) -> Self {
+        Self {
+            playing: playing(stage),
+            suggested: suggestions(stage),
+        }
+    }
+}
+
 /// Os times com uma série em jogo; vazio fora do round robin.
 pub fn playing(stage: &Stage) -> BTreeSet<ParticipantId> {
     if !league(stage) {
@@ -106,6 +123,23 @@ pub fn opponent_playing(
         Side::B => a,
     };
     playing.contains(&opponent) && is_open(of(stage, m))
+}
+
+/// Round robin: o time `team` joga `m`, que ainda não começou, e a vez dele é
+/// outra série (a sugerida, `suggested`), que esta função devolve.
+pub fn turn_elsewhere(
+    stage: &Stage,
+    m: &Match,
+    team: Option<ParticipantId>,
+    suggested: &Suggested,
+) -> Option<MatchId> {
+    let (Some(team), MatchState::Ready { a, b }) = (team, m.state) else {
+        return None;
+    };
+    if !league(stage) || (team != a && team != b) || !is_open(of(stage, m)) {
+        return None;
+    }
+    suggested.get(&team).copied().filter(|id| *id != m.id)
 }
 
 const fn is_open(progress: SeriesProgress) -> bool {

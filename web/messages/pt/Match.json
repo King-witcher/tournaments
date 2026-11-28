@@ -143,6 +143,8 @@
     "notReady": "{name} ainda não está pronto.",
     "readyButton": "Pronto",
     "unreadyButton": "Não estou mais pronto",
+    "turnElsewhere": "Sua vez é contra {opponent}.",
+    "readyElsewhere": "O “Pronto” contra {opponent} passa para esta série.",
     "forceStart": "Começar o veto agora",
     "forceStartQuestion": "Começar o veto sem esperar os dois clicarem em “Pronto”? Quem não escolher a tempo leva uma escolha sorteada.",
     "yourTurn": "Sua vez: <action></action>.",

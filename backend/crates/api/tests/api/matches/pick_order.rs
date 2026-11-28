@@ -682,12 +682,15 @@ async fn the_reservation_between_series_does_not_tell_the_other_side() {
         let other = if x == p[0].id { y } else { x };
         p.iter().find(|u| other == u.id).unwrap()
     };
-    for key in &of_p1 {
-        ready(&app, &p[0], key).await;
-        ready(&app, opponent_in(key), key).await;
-    }
-    // P1 escolhe na primeira.
     let (first, second) = (&of_p1[0], &of_p1[1]);
+    ready(&app, &p[0], first).await;
+    ready(&app, opponent_in(first), first).await;
+    // Em jogo na primeira, P1 não marca "Pronto" na segunda: a organização
+    // começa.
+    let begin = format!("{COPA}/matches/{second}/veto/begin");
+    let (status, body) = post_empty(&app, &begin, &ana).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    // P1 escolhe na primeira.
     let steps = format!("{COPA}/matches/{first}/veto/steps");
     let (status, body) = post(
         &app,

@@ -8,7 +8,9 @@
 //!   (`handlers::ready`): com tudo no capitão, dele; senão, de todos do elenco de
 //!   agora (`Readiness`). Quem marcou desfaz enquanto o veto não começou
 //!   (`handlers::unready`). O veto começa com os dois lados prontos, ou quando o
-//!   organizador força (`handlers::start`).
+//!   organizador força (`handlers::start`). Um "Pronto" por time, e nenhum
+//!   para quem está em jogo noutra série (`elsewhere`, que importa no round
+//!   robin).
 //! - O que é do lado (veto de mapas, bans, voto, pick do duelo, pedir e responder
 //!   o desfazer) é de quem a regra do torneio deixa (`acting`): vale o primeiro
 //!   clique, e o histórico grava quem fez. O pick por jogador é de cada um ou do
@@ -46,6 +48,7 @@ mod advance;
 mod clock;
 mod db;
 mod due;
+mod elsewhere;
 pub(super) mod handlers;
 mod state;
 pub mod step;
@@ -63,6 +66,7 @@ pub use advance::advance;
 pub use clock::{VetoClock, VetoPass};
 pub use db::{Champion, NewVetoEvent};
 pub use due::{GRACE, any_due, apply_due, due_draws};
+pub use elsewhere::ready_in;
 pub use state::{Kind, MatchVeto, MatchVetoRow, Readiness, VetoLog, VetoRow, ev_side, turn_action};
 pub use types::{VetoChoice, VetoReadyBy, VetoStatus, VetoView};
 pub use view::{Board, Permissions, Shown, build, next_map, status, view};

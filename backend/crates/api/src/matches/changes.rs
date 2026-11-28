@@ -23,7 +23,7 @@
 //! só para quem pode agir pela regra do torneio (`acting`); `match.ready` só diz
 //! que a série está pronta, e vai para o time. O aviso que pedia uma ação e
 //! deixou de valer na mudança (mapa confirmado ou resolvido, veto começado ou
-//! acabado, série decidida) vira lido (`Mark::resolved`, `notifications::resolve`).
+//! acabado, série decidida, adversário que deixou de estar pronto) vira lido (`Mark::resolved`, `notifications::resolve`).
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -114,6 +114,8 @@ struct Mark {
     veto: (usize, Option<i64>),
     veto_phase: Option<VetoPhase>,
     team_pick: Option<u8>,
+    /// Os lados com alguém de "Pronto" marcado (`[a, b]`).
+    clicked: [bool; 2],
 }
 
 /// Até onde foi o veto da partida: os avisos de "Pronto" deixam de valer
@@ -167,6 +169,7 @@ impl Mark {
             Turn::Done { .. } => VetoPhase::Done,
             _ => VetoPhase::Begun,
         });
+        let clicked = stage.veto_of(m.id).map_or([false; 2], |v| v.clicked());
         Self {
             state: m.state,
             games,
@@ -174,6 +177,7 @@ impl Mark {
             veto,
             veto_phase,
             team_pick,
+            clicked,
         }
     }
 
@@ -216,6 +220,27 @@ impl Mark {
             out.push(Resolved::at(path, &[ActionNotice::TeamPickOpen]).with("game", game));
         }
         out
+    }
+
+    /// O lado que deixou de ter alguém pronto (desfez, ou marcou noutra série)
+    /// antes do veto começar: o "adversário pronto" do outro lado não vale
+    /// mais.
+    fn unready(&self, was: &Self, stage: &Stage, path: &str) -> Vec<Resolved> {
+        let Some((a, b)) = ready(self.state) else {
+            return Vec::new();
+        };
+        if self.veto_phase >= Some(VetoPhase::Begun) {
+            return Vec::new();
+        }
+        [(0, b), (1, a)]
+            .into_iter()
+            .filter(|&(i, _)| was.clicked[i] && !self.clicked[i])
+            .filter_map(|(_, opponent)| stage.entrant(opponent))
+            .map(|team| {
+                let users = team.members.iter().map(|m| m.user_id);
+                Resolved::at(path, &[ActionNotice::OpponentReady]).of(users)
+            })
+            .collect()
     }
 
     /// Ninguém enviou mapa nem mexeu no veto.
@@ -261,7 +286,9 @@ pub async fn settled(
         }
         let key = key::public(after.number, m.id);
         if let Some(was) = was {
-            resolved.extend(now.resolved(was, &match_path(&audience, &key)));
+            let path = match_path(&audience, &key);
+            resolved.extend(now.resolved(was, &path));
+            resolved.extend(now.unready(was, after, &path));
         }
         changed.push(Event::Tournament {
             tenant: audience.tenant.clone(),

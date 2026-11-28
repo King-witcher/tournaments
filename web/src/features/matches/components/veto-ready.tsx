@@ -2,20 +2,34 @@
 
 import { useTranslations } from "next-intl";
 import { shownNickname } from "@/features/members/lib/nickname";
+import { useTeamName } from "@/features/teams/hooks/use-team-name";
+import type { components } from "@/shared/api/schema";
 import { Button } from "@/shared/ui/button";
 import { ConfirmButton } from "@/shared/ui/confirm-button";
 import { IconIndicator } from "@/shared/ui/icon-indicator";
 import { Panel } from "@/shared/ui/panel";
 import { Section } from "@/shared/ui/section";
 import { useVetoBoard } from "../hooks/use-veto-board";
+import { TurnElsewhereNotice } from "./turn-elsewhere-notice";
 import { VetoError } from "./veto-error";
 import styles from "./veto-ready.module.scss";
+
+type Schemas = components["schemas"];
 
 type Props = {
   /** Passo já feito, à vista para ver como terminou: só a lista. */
   done?: boolean;
   /** Na sala de veto: "Começar agora" é da gestão, e os textos não falam em organização. */
   room?: boolean;
+  /**
+   * Na série de um torneio (round robin): a série da vez de quem vê, a em que
+   * o time dele já está pronto e o endereço das séries, sem a chave.
+   */
+  elsewhere?: {
+    turn: Schemas["OtherSeries"] | null;
+    ready: Schemas["OtherSeries"] | null;
+    matchesPath: string;
+  };
 };
 
 /**
@@ -23,12 +37,15 @@ type Props = {
  * para quem ainda precisa marcar, "Não estou mais pronto" para quem marcou e
  * cansou de esperar, o aviso de que é o capitão quem marca para o
  * colega e "Começar o veto agora" para a organização (na sala, para a gestão).
- * Feito, a lista e quem começou sem esperar, se foi a organização.
+ * No round robin, com a vez de quem vê em outra série, o aviso de qual é; com o
+ * time já pronto em outra, "Pronto" confirma antes de passar o "Pronto" para
+ * esta. Feito, a lista e quem começou sem esperar, se foi a organização.
  */
-export function VetoReady({ done = false, room = false }: Props) {
+export function VetoReady({ done = false, room = false, elsewhere }: Props) {
   const t = useTranslations("Match.veto");
   const tSteps = useTranslations("Match.steps");
   const tMember = useTranslations("Member");
+  const teamName = useTeamName();
   const { veto, mine, names, canManage, pending, actions } = useVetoBoard();
   if (!veto) return null;
   const ready = { a: veto.ready_a, b: veto.ready_b };
@@ -41,6 +58,8 @@ export function VetoReady({ done = false, room = false }: Props) {
   // O colega que não marca: o lado dele ainda espera o capitão.
   const waitsCaptain =
     !done && byCaptain && mine != null && !ready[mine] && !canReady;
+  const turn = !done ? elsewhere?.turn : null;
+  const readyIn = canReady ? elsewhere?.ready : null;
   const waiting = (side: "a" | "b") =>
     veto.ready_waiting
       .filter((p) => p.side === side)
@@ -50,6 +69,12 @@ export function VetoReady({ done = false, room = false }: Props) {
   return (
     <Panel>
       <Section title={tSteps("ready")}>
+        {turn && elsewhere && (
+          <TurnElsewhereNotice
+            series={turn}
+            matchesPath={elsewhere.matchesPath}
+          />
+        )}
         {!done && (
           <p>
             {t(
@@ -93,7 +118,21 @@ export function VetoReady({ done = false, room = false }: Props) {
         {waitsCaptain && <p>{t("captainActs.ready")}</p>}
         {(canReady || canUnready || canStart) && (
           <div className={styles.buttons}>
-            {canReady && (
+            {canReady && readyIn && (
+              <ConfirmButton
+                question={t("readyElsewhere", {
+                  opponent: readyIn.opponent ? teamName(readyIn.opponent) : "",
+                })}
+                onConfirm={actions.ready}
+                pending={pending === "ready"}
+                destructive={false}
+                kind="primary"
+                size="md"
+              >
+                {t("readyButton")}
+              </ConfirmButton>
+            )}
+            {canReady && !readyIn && (
               <Button pending={pending === "ready"} onClick={actions.ready}>
                 {t("readyButton")}
               </Button>

@@ -249,6 +249,7 @@
   "veto": {
     "off": "This tournament has no veto.",
     "already_begun": "The veto has already started.",
+    "team_playing": "Finish the match in progress first.",
     "not_begun": "The veto hasn't started yet.",
     "finished": "The veto is over.",
     "not_your_turn": "It's not your turn in the veto.",

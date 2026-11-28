@@ -249,6 +249,7 @@
   "veto": {
     "off": "Este torneo no tiene veto.",
     "already_begun": "El veto ya empezó.",
+    "team_playing": "Termina antes la serie en curso.",
     "not_begun": "El veto todavía no empezó.",
     "finished": "El veto ya terminó.",
     "not_your_turn": "No es tu turno en el veto.",

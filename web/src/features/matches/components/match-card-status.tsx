@@ -32,7 +32,12 @@ export function MatchCardStatus({ match: m }: Props) {
         {t("result.contested")}
       </StatusTag>
     );
-  } else if (m.task && isActionable(m.task) && !m.opponent_playing) {
+  } else if (
+    m.task &&
+    isActionable(m.task) &&
+    !m.opponent_playing &&
+    !m.turn_elsewhere
+  ) {
     content = (
       <StatusTag status="action" size="sm">
         {t(`task.${taskKey(m.task, m.veto)}`)}

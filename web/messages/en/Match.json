@@ -143,6 +143,8 @@
     "notReady": "{name} is not ready yet.",
     "readyButton": "Ready",
     "unreadyButton": "I'm no longer ready",
+    "turnElsewhere": "Your turn is against {opponent}.",
+    "readyElsewhere": "Your “Ready” against {opponent} moves to this match.",
     "forceStart": "Start the veto now",
     "forceStartQuestion": "Start the veto without waiting for both players to click “Ready”? Anyone who doesn't choose in time gets a random choice.",
     "yourTurn": "Your turn: <action></action>.",

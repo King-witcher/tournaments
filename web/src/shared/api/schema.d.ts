@@ -2976,6 +2976,12 @@ export interface components {
             state: components["schemas"]["MatchState"];
             task?: components["schemas"]["ViewerTask"] | null;
             task_detail?: components["schemas"]["TaskDetail"] | null;
+            /**
+             * @description Round robin: quem vê joga a série, que ainda não começou, e a vez dele é
+             *     outra (a sugerida): ela não pede nada agora, mas dá para jogar fora de
+             *     ordem.
+             */
+            turn_elsewhere: boolean;
             veto?: components["schemas"]["VetoStatus"] | null;
             /** @description Quem vê joga a partida. */
             yours: boolean;
@@ -4111,6 +4117,7 @@ export interface components {
              *     suíço, também as que ainda não foram pareadas).
              */
             part_rounds: number;
+            ready_elsewhere?: components["schemas"]["OtherSeries"] | null;
             /**
              * Format: int32
              * @description A fase da partida, de 1 em diante.
@@ -4118,6 +4125,7 @@ export interface components {
             stage: number;
             status: components["schemas"]["TournamentStatus"];
             summary: components["schemas"]["BracketMatch"];
+            turn_elsewhere?: components["schemas"]["OtherSeries"] | null;
             veto?: components["schemas"]["VetoView"] | null;
             viewer_side?: components["schemas"]["Side"] | null;
         };
@@ -5129,6 +5137,12 @@ export interface components {
          * @enum {string}
          */
         Origin: "user" | "system";
+        /** @description Outra série de quem vê, na mesma fase. */
+        OtherSeries: {
+            /** @example rr-2-1 */
+            key: string;
+            opponent?: components["schemas"]["Team"] | null;
+        };
         /** @description Valor de um parâmetro do erro: número ou texto curto. */
         ParamValue: number | string;
         /** @description Inscrito num torneio. */
@@ -15117,7 +15131,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Quem clica está pronto. Com tudo no capitão, só ele marca, e um basta por lado; senão, o lado fica pronto quando todos do elenco de agora marcaram. Com os dois lados prontos, o veto começa (aviso `match.veto_started`, para quem age nele); com o lado dele pronto pela primeira vez, quem falta do adversário recebe `match.opponent_ready` (depois de alguém desfazer, marcar de novo não avisa outra vez). Repetir não muda nada */
+            /** @description Quem clica está pronto. Com tudo no capitão, só ele marca, e um basta por lado; senão, o lado fica pronto quando todos do elenco de agora marcaram. Um "Pronto" por time: as marcas do time em outras séries ainda sem começar saem (`ready_elsewhere` diz qual, para a tela confirmar antes). Com os dois lados prontos, o veto começa (aviso `match.veto_started`, para quem age nele) e as marcas dos dois times nas outras séries saem; com o lado dele pronto pela primeira vez, quem falta do adversário recebe `match.opponent_ready` (depois de alguém desfazer, marcar de novo não avisa outra vez). Repetir não muda nada */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15153,7 +15167,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description tournament.not_in_progress, match.not_ready, match.series_decided, veto.off (torneio sem veto), veto.already_begun */
+            /** @description tournament.not_in_progress, match.not_ready, match.series_decided, veto.off (torneio sem veto), veto.already_begun, veto.team_playing (round robin: o time de quem clica está jogando outra série) */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -11,6 +11,7 @@ use engine::core::ParticipantId;
 use super::{
     Ctx, advance,
     db::{self, NewVetoEvent},
+    elsewhere,
     state::{Kind, MatchVeto, other, slot},
     step,
     types::{UndoAnswer, VetoChoice, VetoSeen},
@@ -71,11 +72,11 @@ fn seen(mv: &MatchVeto, step: Option<i64>) -> Result<(), ApiError> {
         ("match" = String, Path, description = "Partida: wb-1-3, lb-2-1, gf-1-1, rr-2-1, sw-3-2, pl-1-2; da fase 2 em diante, com o prefixo da fase (s2-pl-1-1)"),
     ),
     responses(
-        (status = OK, body = MatchDetail, description = "Quem clica está pronto. Com tudo no capitão, só ele marca, e um basta por lado; senão, o lado fica pronto quando todos do elenco de agora marcaram. Com os dois lados prontos, o veto começa (aviso `match.veto_started`, para quem age nele); com o lado dele pronto pela primeira vez, quem falta do adversário recebe `match.opponent_ready` (depois de alguém desfazer, marcar de novo não avisa outra vez). Repetir não muda nada"),
+        (status = OK, body = MatchDetail, description = "Quem clica está pronto. Com tudo no capitão, só ele marca, e um basta por lado; senão, o lado fica pronto quando todos do elenco de agora marcaram. Um \"Pronto\" por time: as marcas do time em outras séries ainda sem começar saem (`ready_elsewhere` diz qual, para a tela confirmar antes). Com os dois lados prontos, o veto começa (aviso `match.veto_started`, para quem age nele) e as marcas dos dois times nas outras séries saem; com o lado dele pronto pela primeira vez, quem falta do adversário recebe `match.opponent_ready` (depois de alguém desfazer, marcar de novo não avisa outra vez). Repetir não muda nada"),
         (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
         (status = FORBIDDEN, body = ErrorBody, description = "match.not_player, match.not_captain (tudo no capitão, e ele não é)"),
         (status = NOT_FOUND, body = ErrorBody, description = "tenant.not_found, tournament.not_found, bracket.not_found, match.not_found"),
-        (status = CONFLICT, body = ErrorBody, description = "tournament.not_in_progress, match.not_ready, match.series_decided, veto.off (torneio sem veto), veto.already_begun"),
+        (status = CONFLICT, body = ErrorBody, description = "tournament.not_in_progress, match.not_ready, match.series_decided, veto.off (torneio sem veto), veto.already_begun, veto.team_playing (round robin: o time de quem clica está jogando outra série)"),
         (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "champions.pool_exhausted `{required, available}` (com os dois prontos: campeões ativos de menos para os bans da série)"),
     )
 )]
@@ -91,15 +92,22 @@ pub async fn veto_ready(
     let who = member.user.id;
     let before = stage.readiness(m.id, sides);
     if before.awaits(who) {
+        let (mine, theirs) = acting::of_side(side, sides);
+        elsewhere::require_free(&stage, mine)?;
         let at = actions::at(&member, &tournament, &stage, &path.key);
         let event = NewVetoEvent::new(Kind::Ready, None, Some(side), Some(who));
         db::insert(&mut tx, &at, sides, &event).await?;
         let been_ready = before.been_ready[slot(side)];
         let after = before.without(who);
-        if after.both() {
+        // O começo tira as marcas dos dois times nas outras séries. Com o
+        // adversário em jogo noutra (a organização lançou um mapa dela, sem
+        // passar pelo veto), espera ele terminar (`advance`).
+        if after.both() && elsewhere::free(&stage, theirs) {
             advance::begin(&mut tx, &tournament, &stage, m, sides, None).await?;
-        } else if after.side(side) && !been_ready {
-            let (mine, _) = acting::of_side(side, sides);
+            return finish(tx, &member, tournament, stage, &path.key).await;
+        }
+        elsewhere::clear(&mut tx, &tournament, &stage, &[mine], m.id).await?;
+        if after.side(side) && !been_ready && !after.both() {
             let name = stage
                 .entrant(mine)
                 .map_or_else(|| member.nickname.clone(), |t| t.display_name());
@@ -107,8 +115,18 @@ pub async fn veto_ready(
             changes::opponent_ready(&mut tx, &tournament, &path.key.public(), to, &name).await?;
         }
     }
-    let detail =
-        actions::respond_to(&mut tx, &member, tournament, stage, Wrote::Veto, &path.key).await?;
+    finish(tx, &member, tournament, stage, &path.key).await
+}
+
+/// Relê o veto, emite o que mudou, grava e devolve a série.
+async fn finish(
+    mut tx: sqlx::Transaction<'_, sqlx::Postgres>,
+    member: &TenantMember,
+    tournament: StoredTournament,
+    stage: Stage,
+    key: &MatchKey,
+) -> Result<Json<MatchDetail>, ApiError> {
+    let detail = actions::respond_to(&mut tx, member, tournament, stage, Wrote::Veto, key).await?;
     tx.commit().await?;
     Ok(Json(detail))
 }

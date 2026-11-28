@@ -387,6 +387,21 @@ impl VetoLog {
         [Side::A, Side::B].map(|side| marks.iter().any(|(s, _)| *s == side))
     }
 
+    /// Quem do lado `side` está com "Pronto" marcado no histórico, conte para
+    /// o lado ou não (saiu do elenco, não é o capitão): é o que faz a série
+    /// parecer chamada (`clicked`). A marca sem autor (conta excluída) fica.
+    pub fn marked_by(&self, side: Side) -> Vec<i64> {
+        let mut marks = Vec::new();
+        for r in &self.rows {
+            mark(&mut marks, r);
+        }
+        marks
+            .into_iter()
+            .filter(|(s, _)| *s == side)
+            .filter_map(|(_, who)| who)
+            .collect()
+    }
+
     /// A regra que cobre o último passo da partida em andamento, o que o desfazer
     /// tiraria; `None` sem passo.
     pub fn last_step(&self) -> Option<TeamAction> {

@@ -1,8 +1,6 @@
 //! Fase refeita → resposta da API, do ponto de vista de quem vê (as partidas
 //! dele e o que cada uma espera dele, em `tasks`).
 
-use std::collections::BTreeSet;
-
 use engine::{
     core::{self as ec, Match, Occupant, ParticipantId, Slot},
     formats::{self as ef, table::Criterion},
@@ -96,12 +94,12 @@ pub fn bracket(
         .filter(|t| composite.iter().any(|p| p.participant.0 == t.id))
         .map(StoredTeam::view)
         .collect();
-    let playing = progress::playing(stage);
+    let league = progress::League::of(stage);
     let matches: Vec<BracketMatch> = stage
         .bracket
         .matches()
         .iter()
-        .map(|m| summary(tournament.status, stage, m, viewer, &playing))
+        .map(|m| summary(tournament.status, stage, m, viewer, &league))
         .collect();
     let touched = stage
         .bracket
@@ -248,14 +246,14 @@ pub fn viewer_side(stage: &Stage, m: &Match, viewer: &Viewer) -> Option<Side> {
     }
 }
 
-/// A partida `m` na chave; `playing`, os times com uma série em jogo
-/// (`progress::playing`), que quem monta a chave inteira calcula uma vez só.
+/// A partida `m` na chave; `league`, quem está em jogo e a série sugerida a
+/// cada time, que quem monta a chave inteira calcula uma vez só.
 pub fn summary(
     status: TournamentStatus,
     stage: &Stage,
     m: &Match,
     viewer: &Viewer,
-    playing: &BTreeSet<ParticipantId>,
+    league: &progress::League,
 ) -> BracketMatch {
     let (oa, ob) = occupants(stage, m);
     let mine = viewer_side(stage, m, viewer);
@@ -298,7 +296,9 @@ pub fn summary(
         veto: veto::status(stage, m),
         next_map: veto::next_map(status, stage, m, &games),
         in_progress: progress::in_progress(stage, m),
-        opponent_playing: progress::opponent_playing(stage, m, mine, playing),
+        opponent_playing: progress::opponent_playing(stage, m, mine, &league.playing),
+        turn_elsewhere: progress::turn_elsewhere(stage, m, viewer.participant, &league.suggested)
+            .is_some(),
         task_detail: tasks::task_detail(status, stage, m, task, mine, viewer),
     }
 }

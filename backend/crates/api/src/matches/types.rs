@@ -331,6 +331,10 @@ pub struct BracketMatch {
     /// Round robin: quem vê joga a série, que ainda não começou, e o adversário
     /// está jogando outra.
     pub opponent_playing: bool,
+    /// Round robin: quem vê joga a série, que ainda não começou, e a vez dele é
+    /// outra (a sugerida): ela não pede nada agora, mas dá para jogar fora de
+    /// ordem.
+    pub turn_elsewhere: bool,
     /// O que o aviso de `task` diz além dela; `null` sem tarefa que peça ação.
     pub task_detail: Option<TaskDetail>,
 }
@@ -417,9 +421,22 @@ pub struct MatchDetail {
     /// O veto de mapas e campeões; `null` sem veto no torneio, antes de a
     /// partida ficar pronta e na partida decidida sem veto.
     pub veto: Option<VetoView>,
+    /// Round robin, com `summary.turn_elsewhere`: a série da vez de quem vê.
+    pub turn_elsewhere: Option<OtherSeries>,
+    /// Round robin: a série sem veto começado em que o time de quem vê marcou
+    /// "Pronto", se não é esta. Marcar "Pronto" aqui tira a marca de lá.
+    pub ready_elsewhere: Option<OtherSeries>,
     /// A hora da API ao montar a resposta: com ela, quem vê corrige o próprio
     /// relógio nos prazos (`veto.deadline`, `confirm_by`).
     pub now: DateTime<Utc>,
+}
+
+/// Outra série de quem vê, na mesma fase.
+#[derive(Serialize, ToSchema)]
+pub struct OtherSeries {
+    #[schema(example = "rr-2-1")]
+    pub key: String,
+    pub opponent: Option<Team>,
 }
 
 /// Um mapa da série.

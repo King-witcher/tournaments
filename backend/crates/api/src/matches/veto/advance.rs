@@ -6,7 +6,9 @@
 //! pela metade: se o organizador lançou a partida 1 antes do fim dele, o que
 //! falta sai pelo sorteio do tempo esgotado (`due::draw_turn`) antes de a
 //! partida 2 começar. O começo do veto também fica aqui (`begin`), para o "Pronto"
-//! e o organizador que força.
+//! e o organizador que força, e tira as marcas de "Pronto" dos dois times nas
+//! outras séries (`elsewhere`); a série que começa sozinha espera o time que
+//! está em jogo noutra.
 
 use engine::{
     core::{Match, MatchState, ParticipantId},
@@ -18,7 +20,7 @@ use sqlx::PgConnection;
 use super::{
     Ctx,
     db::{self, NewVetoEvent},
-    due,
+    due, elsewhere,
     state::{Kind, ev_side},
 };
 use crate::{
@@ -26,7 +28,7 @@ use crate::{
         changes,
         db::MatchRef,
         games::{StoredGame, series_games},
-        key,
+        key, progress,
         result::Side,
         stage::Stage,
     },
@@ -83,6 +85,7 @@ async fn write_begin(
         key,
     };
     db::insert(conn, &at, sides, event).await?;
+    elsewhere::clear(conn, tournament, stage, &[sides.0, sides.1], m.id).await?;
     let public = key::public(stage.number, m.id);
     changes::veto_started(conn, tournament, stage, &public, sides).await
 }
@@ -107,6 +110,9 @@ pub async fn advance(
     stage: &Stage,
 ) -> Result<bool, ApiError> {
     let mut changed = false;
+    // Quem está em jogo, também pelo veto que começou nesta passada (a fase
+    // lida não o tem): um time não começa dois.
+    let mut busy = progress::playing(stage);
     for mv in &stage.vetoes {
         let Some(m) = stage.bracket.get(mv.match_id) else {
             continue;
@@ -131,12 +137,14 @@ pub async fn advance(
             continue;
         };
         if !mv.state.begun() {
-            if stage.readiness(m.id, mv.sides).both() {
+            let free = !busy.contains(&a) && !busy.contains(&b);
+            if free && stage.readiness(m.id, mv.sides).both() {
                 // Sem quem clicou para receber o erro: fica no log, e o
                 // organizador ainda pode resolver a série.
                 match begin_event(stage, m, mv.sides, None) {
                     Ok(event) => {
                         write_begin(conn, tournament, stage, m, mv.sides, &event).await?;
+                        busy.extend([a, b]);
                         changed = true;
                     }
                     Err(e) => tracing::warn!(code = e.code, key, "veto não começou"),

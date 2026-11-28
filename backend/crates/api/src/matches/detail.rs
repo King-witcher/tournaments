@@ -1,7 +1,7 @@
 //! Uma partida com lados, mapas e histórico: o que a página da partida
 //! mostra e o que toda ação sobre ela devolve.
 
-use engine::core::{Match, ParticipantId};
+use engine::core::{Match, MatchId, MatchState, ParticipantId};
 use sqlx::PgConnection;
 
 use super::{
@@ -11,7 +11,7 @@ use super::{
     progress,
     stage::Stage,
     tasks,
-    types::MatchDetail,
+    types::{MatchDetail, OtherSeries},
     veto,
     view::{self, Viewer},
 };
@@ -40,8 +40,8 @@ pub async fn load(
     viewer: &Viewer,
     m: &Match,
 ) -> Result<MatchDetail, ApiError> {
-    let playing = progress::playing(stage);
-    let summary = view::summary(tournament.status, stage, m, viewer, &playing);
+    let league = progress::League::of(stage);
+    let summary = view::summary(tournament.status, stage, m, viewer, &league);
     let games = stage.games_of(m.id);
     let mine = view::viewer_side(stage, m, viewer);
     let local = key::format(m.id);
@@ -96,7 +96,27 @@ pub async fn load(
             .collect::<Result<_, _>>()?,
         can_manage: viewer.organizer,
         veto: veto::view(stage, m, mine, Some(viewer.user_id)),
+        turn_elsewhere: progress::turn_elsewhere(stage, m, viewer.participant, &league.suggested)
+            .and_then(|id| other_series(stage, id, viewer.participant)),
+        ready_elsewhere: viewer
+            .participant
+            .filter(|_| mine.is_some())
+            .and_then(|team| veto::ready_in(stage, team, m.id))
+            .and_then(|id| other_series(stage, id, viewer.participant)),
         summary,
         now: chrono::Utc::now(),
+    })
+}
+
+/// A série `id` de `team`, com o adversário.
+fn other_series(stage: &Stage, id: MatchId, team: Option<ParticipantId>) -> Option<OtherSeries> {
+    let m = stage.bracket.get(id)?;
+    let MatchState::Ready { a, b } = m.state else {
+        return None;
+    };
+    let opponent = if team == Some(a) { b } else { a };
+    Some(OtherSeries {
+        key: key::public(stage.number, id),
+        opponent: stage.entrant(opponent).map(StoredTeam::view),
     })
 }

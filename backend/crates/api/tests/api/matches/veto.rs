@@ -897,16 +897,16 @@ async fn a_series_in_progress_reserves_its_champions_until_it_ends() {
     }
     assert_eq!(series.len(), 3);
     let uri = |key: &str, action: &str| format!("{COPA}/matches/{key}/veto/{action}");
-    for (key, opponent) in &series[..2] {
+    let (key, opponent) = &series[0];
+    for who in [&p[0], *opponent] {
         assert_eq!(
-            post_empty(&app, &uri(key, "ready"), &p[0]).await.0,
-            StatusCode::OK
-        );
-        assert_eq!(
-            post_empty(&app, &uri(key, "ready"), opponent).await.0,
+            post_empty(&app, &uri(key, "ready"), who).await.0,
             StatusCode::OK
         );
     }
+    // Em jogo numa, P1 não marca "Pronto" na outra: a organização começa.
+    let (status, body) = post_empty(&app, &uri(&series[1].0, "begin"), &ana).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
     // P1, o seed melhor, escolhe primeiro: o anarki na primeira série.
     let (first, second) = (&series[0].0, &series[1].0);
     let (status, body) = post(&app, &uri(first, "steps"), &p[0], champ("anarki")).await;
