@@ -39,6 +39,13 @@ type Props = {
   /** Uma das ações está em andamento: o indicador aparece ao lado do ⋯. */
   pending?: boolean;
   size?: "sm" | "md" | "lg";
+  /**
+   * O menu abre para a esquerda, alinhado pela direita do ⋯ (padrão: o ⋯ no
+   * fim da linha ou do cabeçalho). `false` quando o ⋯ fica no começo de uma
+   * linha de botões alinhada à esquerda: para a esquerda, o menu passaria
+   * por baixo do menu lateral, que fica acima dele.
+   */
+  flipped?: boolean;
 };
 
 /**
@@ -47,9 +54,16 @@ type Props = {
  * `ConfirmModal` e, ao fechar, o foco volta ao ⋯. O tooltip do ⋯ tem
  * `autoAlign`, como o do `IconButton`: muda de lado quando sairia da tela e,
  * posicionado em relação à janela, não alarga um contêiner com rolagem (a
- * coluna dos reservas no montador de times).
+ * coluna dos reservas no montador de times). O menu não muda de lado
+ * sozinho: `flipped` diz para onde ele abre.
  */
-export function OverflowActions({ items, label, pending, size = "md" }: Props) {
+export function OverflowActions({
+  items,
+  label,
+  pending,
+  size = "md",
+  flipped = true,
+}: Props) {
   const t = useTranslations("Common");
   const router = useRouter();
   const wrapper = useRef<HTMLSpanElement>(null);
@@ -81,7 +95,7 @@ export function OverflowActions({ items, label, pending, size = "md" }: Props) {
         aria-label={label ?? t("moreActions")}
         iconDescription={label ?? t("moreActions")}
         size={size}
-        flipped
+        flipped={flipped}
         autoAlign
       >
         {items.map((item, index) => (

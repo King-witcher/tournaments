@@ -15,9 +15,10 @@ type Props = {
 
 /**
  * O passo de uma partida: o título "Partida N" (o estado já está embaixo
- * do nome no indicador e na frase do cartão) e o conteúdo (o veto da partida e o cartão), em 12 das 16 colunas no lg e 10
- * no xlg, para os três blocos do cartão não ficarem longe um do outro numa
- * tela larga.
+ * do nome no indicador e na frase do cartão) e o conteúdo (o veto da partida
+ * e o cartão), em 12 das 16 colunas do lg para cima, para os três blocos do
+ * cartão não ficarem longe um do outro numa tela larga. O mesmo número em
+ * todas: com menos colunas no xlg, o cartão encolhia ao alargar a janela.
  */
 export function GameStep({ number, action, children }: Props) {
   const t = useTranslations("Match.games");
@@ -26,7 +27,7 @@ export function GameStep({ number, action, children }: Props) {
     // some) e de anulá-la.
     <div id={gameRowId(number)} tabIndex={-1} className={styles.step}>
       <Grid>
-        <Column sm={4} md={8} lg={12} xlg={10}>
+        <Column sm={4} md={8} lg={12}>
           <Section title={t("game", { number })} action={action}>
             {children}
           </Section>

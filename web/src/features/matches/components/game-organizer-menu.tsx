@@ -115,6 +115,8 @@ export function GameOrganizerMenu({ target, game, last, onEdit }: Props) {
         size="sm"
         pending={pending}
         label={t("more", { number: game.number })}
+        // Na confirmada, o ⋯ é o primeiro da linha, encostado no menu lateral.
+        flipped={false}
       />
       {error && (
         <div className={styles.error}>
