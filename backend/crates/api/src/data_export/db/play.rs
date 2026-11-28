@@ -191,11 +191,16 @@ pub async fn veto_choices(
 pub struct ScreenshotRow {
     pub community: String,
     pub tournament: String,
+    /// Os endereços de agora, para o nome do arquivo na cópia.
+    pub community_slug: String,
+    pub tournament_slug: String,
     pub stage: i16,
     pub match_key: String,
     pub game: i16,
     pub uploaded_at: DateTime<Utc>,
     pub object_key: String,
+    pub content_type: String,
+    pub size: i32,
 }
 
 /// As que entraram num mapa (o envio pela metade não conta).
@@ -205,8 +210,10 @@ pub async fn screenshots(
 ) -> Result<Vec<ScreenshotRow>, sqlx::Error> {
     sqlx::query_as!(
         ScreenshotRow,
-        r#"select tn.name as community, t.name as tournament, s.stage, s.match_key as match_key,
-                  s.number as game, s.created_at as uploaded_at, s.object_key
+        r#"select tn.name as community, t.name as tournament, tn.slug as community_slug,
+                  t.slug as tournament_slug, s.stage, s.match_key as match_key,
+                  s.number as game, s.created_at as uploaded_at, s.object_key, s.content_type,
+                  s.size
            from match_screenshots s
            join tournaments t on t.id = s.tournament_id
            join tenants tn on tn.id = s.tenant_id
@@ -235,14 +242,19 @@ pub async fn tickets(conn: &mut PgConnection, user: i64) -> Result<Vec<ExportTic
     .await
 }
 
-/// Uma mensagem que ela escreveu num chamado, com o nome das imagens.
+/// Uma mensagem que ela escreveu num chamado, com as imagens (o nome no
+/// bucket, o tipo e o tamanho de cada uma, na mesma ordem).
 pub struct TicketMessageRow {
     pub community: String,
     pub tournament: String,
+    pub community_slug: String,
+    pub tournament_slug: String,
     pub ticket: i32,
     pub at: DateTime<Utc>,
     pub text: String,
     pub image_keys: Vec<String>,
+    pub image_types: Vec<String>,
+    pub image_sizes: Vec<i32>,
 }
 
 /// Também nos chamados dos outros, quando ela organiza.
@@ -252,11 +264,18 @@ pub async fn ticket_messages(
 ) -> Result<Vec<TicketMessageRow>, sqlx::Error> {
     sqlx::query_as!(
         TicketMessageRow,
-        r#"select tn.name as community, t.name as tournament, k.number as ticket,
+        r#"select tn.name as community, t.name as tournament, tn.slug as community_slug,
+                  t.slug as tournament_slug, k.number as ticket,
                   m.created_at as at, m.body as text,
                   array(select i.object_key from ticket_images i
                         where i.tenant_id = m.tenant_id and i.message_id = m.id
-                        order by i.id) as "image_keys!"
+                        order by i.id) as "image_keys!",
+                  array(select i.content_type from ticket_images i
+                        where i.tenant_id = m.tenant_id and i.message_id = m.id
+                        order by i.id) as "image_types!",
+                  array(select i.size from ticket_images i
+                        where i.tenant_id = m.tenant_id and i.message_id = m.id
+                        order by i.id) as "image_sizes!"
            from ticket_messages m
            join tickets k on k.tenant_id = m.tenant_id and k.id = m.ticket_id
            join tournaments t on t.id = k.tournament_id

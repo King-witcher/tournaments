@@ -6,7 +6,7 @@ import { Panel } from "@/shared/ui/panel";
 import { Section } from "@/shared/ui/section";
 import { DataExportButton } from "./data-export-button";
 
-/** Os assuntos do arquivo, na ordem em que ele os traz. */
+/** Os assuntos do arquivo. */
 const CONTENTS = [
   "account",
   "security",
@@ -16,9 +16,9 @@ const CONTENTS = [
 ] as const;
 
 /**
- * A cópia dos dados, para quem não sabe o que é JSON: o que é o arquivo, o
- * que vem nele, como vão as imagens e o botão que o baixa. Só texto fixo: a
- * página não espera nada da API até o clique.
+ * A cópia dos dados: o que é o ZIP, o que vem nele, em que forma (texto,
+ * planilhas e imagens) e o botão que o baixa. Só texto fixo: a página não
+ * espera nada da API até o clique.
  */
 export async function DataExportSection() {
   const t = await getTranslations("DataExport");
@@ -36,7 +36,7 @@ export async function DataExportSection() {
               ))}
             </UnorderedList>
           </div>
-          <p>{t("images")}</p>
+          <p>{t("format")}</p>
           <p>{t("others")}</p>
           <DataExportButton />
         </Stack>

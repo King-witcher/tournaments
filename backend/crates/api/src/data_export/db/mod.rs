@@ -8,13 +8,13 @@ mod play;
 
 use sqlx::PgConnection;
 
-pub use account::{AccountRow, FeedbackRow};
+pub use account::{AccountRow, FeedbackRow, UploadRow};
 pub use play::{CommunityRow, ScreenshotRow, TicketMessageRow};
 
 use super::types::{
     ExportAccountEvent, ExportAction, ExportGame, ExportMatch, ExportMatchEvent,
     ExportNotification, ExportProvider, ExportPushSubscription, ExportRatingChange, ExportTicket,
-    ExportTournament, ExportUpload, ExportVetoChoice, ExportVetoRoom,
+    ExportTournament, ExportVetoChoice, ExportVetoRoom,
 };
 
 /// Tudo o que o banco guarda sobre a conta, ainda com os nomes das imagens
@@ -35,7 +35,7 @@ pub struct Collected {
     pub tickets: Vec<ExportTicket>,
     pub ticket_messages: Vec<TicketMessageRow>,
     pub feedback: Vec<FeedbackRow>,
-    pub uploads: Vec<ExportUpload>,
+    pub uploads: Vec<UploadRow>,
     pub notifications: Vec<ExportNotification>,
     pub push_subscriptions: Vec<ExportPushSubscription>,
     pub veto_rooms: Vec<ExportVetoRoom>,

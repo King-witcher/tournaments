@@ -6,7 +6,7 @@ pub mod audit;
 mod audit_log;
 pub mod auth;
 pub mod config;
-mod data_export;
+pub mod data_export;
 pub mod discord;
 pub mod feedback;
 mod health;
@@ -93,6 +93,8 @@ pub struct AppState {
     pub webhooks: discord::Webhooks,
     /// Limites em memória das rotas que chamam o Discord.
     pub limits: shared::WindowLimit,
+    /// As cópias dos dados sendo montadas agora (duas, no máximo).
+    pub data_exports: data_export::Running,
     /// O canal e os limites de conexão das salas de veto.
     pub veto_rooms: veto_rooms::Live,
     /// IPs de scanners de vulnerabilidade, que recebem 404 em tudo.

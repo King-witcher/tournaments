@@ -109,7 +109,7 @@
     "rights": {
       "title": "Tus derechos",
       "see": "<b>Ver y corregir.</b> En <account>Cuenta</account> están el nombre, la foto, el email y los <logins>accesos</logins>, las <sessions>sesiones</sessions> abiertas y la <activity>actividad</activity> de la cuenta.",
-      "download": "<b>Descargar una copia.</b> En <data>Cuenta › Tus datos</data>, el botón \"Descargar mis datos\" genera al momento un archivo con todo lo que guardamos sobre ti.",
+      "download": "<b>Descargar una copia.</b> En <data>Cuenta › Tus datos</data>, el botón \"Descargar mis datos\" genera al momento un archivo ZIP con todo lo que guardamos sobre ti, con las imágenes que enviaste.",
       "delete": "<b>Eliminar.</b> En <account>Cuenta</account>, \"Eliminar la cuenta\". El registro que queda después de la eliminación no se borra con la solicitud, por el mismo motivo: cumplir la ley e investigar delitos.",
       "ask": "<b>Lo demás.</b> Para ejercer cualquier otro derecho de la LGPD, escribe a <mail></mail>. Respondemos en hasta 15 días.",
       "anpd": "Si crees que tus datos fueron mal cuidados, también puedes reclamar ante la Autoridad Nacional de Protección de Datos de Brasil (ANPD)."

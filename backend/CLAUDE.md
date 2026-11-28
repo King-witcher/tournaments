@@ -27,7 +27,7 @@ crates/api/src/
   feedback/       feedback do site (texto, imagens no bucket privado, contexto) e o tratamento em /admin/feedback
   admin/          a área de administração (SuperAdmin): comunidades, contas e scanners banidos
   audit_log/      registro de auditoria, a leitura: /me/activity, /tenants/{slug}/audit, .../tournaments/{t}/audit, /admin/audit
-  data_export/    a cópia dos dados da conta (GET /me/export): lê direto as tabelas dos outros domínios, só leitura
+  data_export/    a cópia dos dados da conta (GET /me/export, um ZIP em fluxo): lê direto as tabelas dos outros domínios e as imagens da pessoa nos buckets, só leitura
   realtime/       WebSocket, despachante do outbox, agendador (acima de todos)
   scanners/       banimento de scanners de vulnerabilidade: middleware na frente de tudo e a rota que não existe
   health.rs  maps.rs   domínios pequenos, um arquivo cada

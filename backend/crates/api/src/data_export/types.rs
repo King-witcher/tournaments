@@ -1,21 +1,21 @@
-//! O arquivo da cópia dos dados: um objeto com uma lista por assunto, as
-//! chaves em inglês. De outras pessoas, só o que explica o registro (o nome
-//! da comunidade e do torneio, o adversário pelo apelido).
+//! Os dados da cópia: um objeto com uma lista por assunto, as chaves em
+//! inglês. É o `dados.json` do ZIP, e é dele que saem as planilhas e o
+//! `conta.txt` (`archive`). De outras pessoas, só o que explica o registro (o
+//! nome da comunidade e do torneio, o adversário pelo apelido). As imagens
+//! aparecem pelo caminho que têm dentro do ZIP.
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 use serde_json::Value;
-use utoipa::ToSchema;
 
 /// Tudo o que o banco guarda sobre a conta de quem pede.
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct DataExport {
     /// O que é o arquivo, numa frase, no idioma da conta.
     pub about: String,
     pub generated_at: DateTime<Utc>,
-    /// Até quando valem os links das imagens guardadas em privado (capturas
-    /// de tela, anexos de chamados e de feedback); nulo sem nenhuma.
-    pub private_links_valid_until: Option<DateTime<Utc>>,
+    /// As imagens que a pessoa enviou, ainda existem e não entraram no ZIP.
+    pub images_left_out: ExportLeftOut,
     pub account: ExportAccount,
     pub sign_in: ExportSignIn,
     pub sessions: Vec<ExportSession>,
@@ -47,7 +47,16 @@ pub struct DataExport {
     pub veto_rooms: Vec<ExportVetoRoom>,
 }
 
-#[derive(Serialize, ToSchema)]
+/// Quantas imagens ficaram fora do ZIP, por motivo.
+#[derive(Serialize, Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct ExportLeftOut {
+    /// Passaram do limite de tamanho ou de quantidade da cópia.
+    pub over_the_limit: usize,
+    /// Não puderam ser lidas no armazenamento.
+    pub unreadable: usize,
+}
+
+#[derive(Serialize)]
 pub struct ExportAccount {
     pub display_name: String,
     /// `pt`, `es` ou `en`.
@@ -56,8 +65,10 @@ pub struct ExportAccount {
     pub created_at: DateTime<Utc>,
     /// Nulo: conta de antes dos Termos de uso.
     pub terms_accepted_at: Option<DateTime<Utc>>,
-    /// A foto enviada.
+    /// A foto enviada: o endereço público e o caminho dentro do ZIP (nulo
+    /// se não entrou).
     pub photo_url: Option<String>,
+    pub photo_file: Option<String>,
     /// O avatar do Discord, atualizado a cada entrada por ele.
     pub discord_avatar_url: Option<String>,
     /// A data da exclusão agendada; nulo sem exclusão.
@@ -65,7 +76,7 @@ pub struct ExportAccount {
     pub site_admin: bool,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportSignIn {
     /// Quando a senha atual foi criada; nulo sem senha. A senha em si nunca
     /// é guardada, só um código que não permite recuperá-la, e não sai aqui.
@@ -73,7 +84,7 @@ pub struct ExportSignIn {
     pub providers: Vec<ExportProvider>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportProvider {
     /// `discord` ou `google`.
     pub provider: String,
@@ -82,7 +93,7 @@ pub struct ExportProvider {
     pub linked_at: DateTime<Utc>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportSession {
     pub browser: Option<String>,
     pub created_at: DateTime<Utc>,
@@ -91,7 +102,7 @@ pub struct ExportSession {
     pub current: bool,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportAccountEvent {
     /// O código da ação (`account.signed_in`).
     pub action: String,
@@ -99,11 +110,10 @@ pub struct ExportAccountEvent {
     pub ip: Option<String>,
     pub browser: Option<String>,
     /// O complemento da ação (`method`, `provider`), sem endereços.
-    #[schema(value_type = Object)]
     pub details: Value,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportAction {
     pub action: String,
     pub at: DateTime<Utc>,
@@ -112,7 +122,7 @@ pub struct ExportAction {
     pub tournament: Option<String>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportCommunity {
     pub name: String,
     pub url: String,
@@ -128,7 +138,7 @@ pub struct ExportCommunity {
     pub rating: Option<ExportRating>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportRating {
     pub rating: i32,
     pub games: i32,
@@ -137,7 +147,7 @@ pub struct ExportRating {
     pub last_game_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportRatingChange {
     pub community: String,
     pub at: DateTime<Utc>,
@@ -148,7 +158,7 @@ pub struct ExportRatingChange {
     pub adjustment_reason: Option<String>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportTournament {
     pub community: String,
     pub tournament: String,
@@ -162,7 +172,7 @@ pub struct ExportTournament {
     pub withdrawn_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportMatch {
     pub community: String,
     pub tournament: String,
@@ -182,7 +192,7 @@ pub struct ExportMatch {
     pub won: Option<bool>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportGame {
     pub community: String,
     pub tournament: String,
@@ -202,7 +212,7 @@ pub struct ExportGame {
     pub contest_comment: Option<String>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportMatchEvent {
     pub community: String,
     pub tournament: String,
@@ -217,7 +227,7 @@ pub struct ExportMatchEvent {
     pub at: DateTime<Utc>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportVetoChoice {
     pub community: String,
     pub tournament: String,
@@ -232,7 +242,7 @@ pub struct ExportVetoChoice {
     pub at: DateTime<Utc>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportScreenshot {
     pub community: String,
     pub tournament: String,
@@ -241,12 +251,11 @@ pub struct ExportScreenshot {
     pub match_key: String,
     pub game: i16,
     pub uploaded_at: DateTime<Utc>,
-    /// Link privado, até `private_links_valid_until`; nulo com o
-    /// armazenamento desligado.
-    pub url: Option<String>,
+    /// O caminho da imagem dentro do ZIP; nulo se não entrou.
+    pub file: Option<String>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportTicket {
     pub community: String,
     pub tournament: String,
@@ -258,18 +267,20 @@ pub struct ExportTicket {
     pub closed_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportTicketMessage {
     pub community: String,
     pub tournament: String,
     pub ticket: i32,
     pub at: DateTime<Utc>,
     pub text: String,
-    /// Links privados das imagens, até `private_links_valid_until`.
+    /// Os caminhos das imagens dentro do ZIP.
     pub images: Vec<String>,
+    /// Quantas imagens da mensagem não entraram no ZIP.
+    pub images_left_out: usize,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportFeedback {
     pub at: DateTime<Utc>,
     pub title: String,
@@ -283,17 +294,21 @@ pub struct ExportFeedback {
     pub window_height: Option<i32>,
     /// `light` ou `dark`.
     pub theme: String,
-    /// Links privados das imagens, até `private_links_valid_until`.
+    /// Os caminhos das imagens dentro do ZIP.
     pub images: Vec<String>,
+    /// Quantas imagens do feedback não entraram no ZIP.
+    pub images_left_out: usize,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportUpload {
     /// `avatar`, `logo`, `tenant_cover`, `tournament_cover`, `rules`,
     /// `screenshot`, `ticket` ou `feedback`.
     pub kind: String,
     /// O nome do arquivo no armazenamento.
     pub file: String,
+    /// O caminho dentro do ZIP; nulo se o arquivo já saiu ou não entrou.
+    pub included_as: Option<String>,
     pub size: i32,
     pub content_type: String,
     /// O endereço da comunidade e do torneio quando foi enviado.
@@ -307,16 +322,15 @@ pub struct ExportUpload {
     pub released_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportNotification {
     pub at: DateTime<Utc>,
     pub read_at: Option<DateTime<Utc>>,
     /// O aviso como foi gravado: o código, os parâmetros e a página.
-    #[schema(value_type = Object)]
     pub notice: Value,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportPushSubscription {
     /// O endereço que o navegador gerou para receber as notificações.
     pub endpoint: String,
@@ -325,7 +339,7 @@ pub struct ExportPushSubscription {
     pub last_used_at: Option<DateTime<Utc>>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize)]
 pub struct ExportVetoRoom {
     pub created_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,

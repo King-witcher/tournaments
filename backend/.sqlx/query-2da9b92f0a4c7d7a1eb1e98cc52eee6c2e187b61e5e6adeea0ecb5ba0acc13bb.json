@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select tn.name as community, t.name as tournament, s.stage, s.match_key as match_key,\n                  s.number as game, s.created_at as uploaded_at, s.object_key\n           from match_screenshots s\n           join tournaments t on t.id = s.tournament_id\n           join tenants tn on tn.id = s.tenant_id\n           where s.uploaded_by = $1 and s.attached_at is not null\n           order by s.created_at, s.id",
+  "query": "select tn.name as community, t.name as tournament, tn.slug as community_slug,\n                  t.slug as tournament_slug, s.stage, s.match_key as match_key,\n                  s.number as game, s.created_at as uploaded_at, s.object_key, s.content_type,\n                  s.size\n           from match_screenshots s\n           join tournaments t on t.id = s.tournament_id\n           join tenants tn on tn.id = s.tenant_id\n           where s.uploaded_by = $1 and s.attached_at is not null\n           order by s.created_at, s.id",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,28 @@
       },
       {
         "ordinal": 2,
+        "name": "community_slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "tournament_slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "stage",
         "type_info": "Int2",
         "origin": {
@@ -37,7 +59,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 5,
         "name": "match_key",
         "type_info": "Text",
         "origin": {
@@ -48,7 +70,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 6,
         "name": "game",
         "type_info": "Int2",
         "origin": {
@@ -59,7 +81,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 7,
         "name": "uploaded_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -70,13 +92,35 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 8,
         "name": "object_key",
         "type_info": "Text",
         "origin": {
           "Table": {
             "table": "match_screenshots",
             "name": "object_key"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "content_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_screenshots",
+            "name": "content_type"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "size",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "match_screenshots",
+            "name": "size"
           }
         }
       }
@@ -93,8 +137,12 @@
       false,
       false,
       false,
+      false,
+      false,
+      false,
+      false,
       false
     ]
   },
-  "hash": "b79b0ba00ed22e60277e636086979738568cb4fc12de7cf7930c08400577fa4f"
+  "hash": "2da9b92f0a4c7d7a1eb1e98cc52eee6c2e187b61e5e6adeea0ecb5ba0acc13bb"
 }

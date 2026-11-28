@@ -10,12 +10,16 @@ import { ActionWithNote } from "@/shared/ui/action-with-note";
 import { Button } from "@/shared/ui/button";
 
 /** O nome se a resposta não disser (não deveria). */
-const FALLBACK_NAME = "telefrag.json";
+const FALLBACK_NAME = "telefrag.zip";
 
 /**
- * "Baixar meus dados": pede a cópia à API (`GET /me/export`) e entrega o
- * arquivo ao navegador com o nome que ela deu. Por `fetch`, e não por link,
- * para o botão mostrar o andamento e o erro (o limite por hora) embaixo dele.
+ * "Baixar meus dados": pede a cópia à API (`GET /me/export`, um ZIP) e
+ * entrega o arquivo ao navegador com o nome que ela deu. Por `fetch`, e não
+ * por um link para a API, para o botão mostrar o andamento e o erro embaixo
+ * dele (o limite por hora, o site ocupado, o download que caiu no meio): numa
+ * navegação direta, o erro apareceria como o JSON cru da API. O custo é o
+ * arquivo passar pela memória do navegador, e ele tem teto (300 MB de
+ * imagens; o comum são poucos MB).
  */
 export function DataExportButton() {
   const t = useTranslations("DataExport");

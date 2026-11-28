@@ -109,7 +109,7 @@
     "rights": {
       "title": "Seus direitos",
       "see": "<b>Ver e corrigir.</b> Em <account>Conta</account> ficam o nome, a foto, o email e os <logins>logins</logins>, as <sessions>sessões</sessions> abertas e a <activity>atividade</activity> da conta.",
-      "download": "<b>Baixar uma cópia.</b> Em <data>Conta › Seus dados</data>, o botão \"Baixar meus dados\" gera na hora um arquivo com tudo o que guardamos sobre você.",
+      "download": "<b>Baixar uma cópia.</b> Em <data>Conta › Seus dados</data>, o botão \"Baixar meus dados\" gera na hora um arquivo ZIP com tudo o que guardamos sobre você, com as imagens que você enviou.",
       "delete": "<b>Excluir.</b> Em <account>Conta</account>, \"Excluir conta\". O registro que fica depois da exclusão não sai com o pedido, pelo mesmo motivo: atender à lei e investigar crimes.",
       "ask": "<b>O resto.</b> Para exercer qualquer outro direito da LGPD, escreva para <mail></mail>. Respondemos em até 15 dias.",
       "anpd": "Se achar que seus dados foram mal cuidados, você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD)."

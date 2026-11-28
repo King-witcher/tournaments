@@ -1,7 +1,9 @@
 //! Armazenamento de objetos pela API S3 genérica (AWS S3; R2 e MinIO pelo
 //! `endpoint`). O `rusty-s3` só assina (SigV4 em URL assinada) e o HTTP é o
 //! `reqwest`. O navegador manda e lê os objetos direto do bucket pelas URLs
-//! assinadas que a API entrega; a API só confere (HEAD) e apaga.
+//! assinadas que a API entrega; a API só confere (HEAD) e apaga. A exceção é
+//! a cópia dos dados (`data_export`), que lê as imagens da própria pessoa
+//! (`read`), uma por vez e com teto de tamanho.
 //!
 //! - **Envio** (`put_url`): PUT com `Content-Type` e `Content-Length`
 //!   assinados. O navegador põe o `Content-Length` do arquivo sozinho, e
@@ -106,6 +108,16 @@ pub struct ObjectInfo {
     pub size: u64,
 }
 
+/// O que `read` encontrou.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ObjectRead {
+    Found(Vec<u8>),
+    /// Não existe (ou o bucket não deixa ler: ver `head`).
+    Missing,
+    /// Tem mais bytes que o teto pedido; nada foi guardado.
+    TooLarge,
+}
+
 impl Storage {
     pub fn new(config: StorageConfig) -> anyhow::Result<Self> {
         let (endpoint, style) = match &config.endpoint {
@@ -197,6 +209,35 @@ impl Storage {
             content_type: text(header::CONTENT_TYPE).map(str::to_owned),
             size,
         }))
+    }
+
+    /// Lê `key` inteiro para a memória, até `max` bytes: o objeto maior é
+    /// recusado pelo `Content-Length` ou, sem ele, assim que passa do teto,
+    /// sem guardar o resto. A leitura toda cabe no `TIMEOUT`.
+    pub async fn read(&self, key: &str, max: usize) -> anyhow::Result<ObjectRead> {
+        let inner = &self.0;
+        let url = inner
+            .bucket
+            .get_object(Some(&inner.credentials), key)
+            .sign(OWN_EXPIRES);
+        let mut res = inner.http.get(url).send().await?;
+        match res.status() {
+            StatusCode::NOT_FOUND | StatusCode::FORBIDDEN => return Ok(ObjectRead::Missing),
+            s if !s.is_success() => bail!("GET no bucket respondeu {s}"),
+            _ => {}
+        }
+        let announced = res.content_length().map(usize::try_from);
+        if matches!(announced, Some(Err(_))) || matches!(announced, Some(Ok(len)) if len > max) {
+            return Ok(ObjectRead::TooLarge);
+        }
+        let mut body = Vec::with_capacity(announced.and_then(Result::ok).unwrap_or(0));
+        while let Some(chunk) = res.chunk().await? {
+            if body.len() + chunk.len() > max {
+                return Ok(ObjectRead::TooLarge);
+            }
+            body.extend_from_slice(&chunk);
+        }
+        Ok(ObjectRead::Found(body))
     }
 
     /// Apaga `keys` (até `DELETE_BATCH`) numa requisição só. Objeto que não

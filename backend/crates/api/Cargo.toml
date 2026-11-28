@@ -39,6 +39,9 @@ utoipa = { version = "6.0.0", features = ["axum_extras", "chrono"] }
 utoipa-axum = "0.3.0"
 utoipa-scalar = { version = "0.4.0", features = ["axum"] }
 web-push-native = "0.5.0"
+# Só escreve o ZIP da cópia dos dados, em fluxo (sem ler, cifrar nem os outros
+# métodos de compressão).
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]
 http-body-util = "0.1.5"

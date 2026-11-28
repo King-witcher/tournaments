@@ -1,6 +1,6 @@
 # Textos (messages)
 
-Todo texto visível do site sai daqui (next-intl); o resto do frontend está em `web/CLAUDE.md`. Os emails e os avisos do Discord, escritos na API, seguem "Termos da interface" e "Como escrever".
+Todo texto visível do site sai daqui (next-intl); o resto do frontend está em `web/CLAUDE.md`. Os emails, os avisos do Discord e o ZIP da cópia dos dados, escritos na API, seguem "Termos da interface" e "Como escrever".
 
 - Um arquivo por namespace de primeiro nível (`messages/pt/Tenant.json`, `messages/es/Tenant.json` e `messages/en/Tenant.json`); chave nova vai no namespace do seu fluxo, nos três idiomas. `es` e `en` precisam ter as mesmas chaves de `pt` (o `tsc` e o `build` acusam).
 - Namespace novo: crie os três arquivos e acrescente uma linha em cada lista (`pt`, `es` e `en`) de `src/i18n/namespaces.ts`, em ordem alfabética.

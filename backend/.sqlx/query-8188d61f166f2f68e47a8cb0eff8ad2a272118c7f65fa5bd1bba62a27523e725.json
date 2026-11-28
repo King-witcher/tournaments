@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select f.created_at as at, f.title, f.message, f.page_path as page, f.locale,\n                  f.user_agent as browser, f.viewport_width as window_width,\n                  f.viewport_height as window_height, f.theme,\n                  array(select i.object_key from feedback_images i\n                        where i.feedback_id = f.id order by i.position) as \"image_keys!\"\n           from feedback f\n           where f.author_id = $1\n           order by f.created_at, f.id",
+  "query": "select f.created_at as at, f.title, f.message, f.page_path as page, f.locale,\n                  f.user_agent as browser, f.viewport_width as window_width,\n                  f.viewport_height as window_height, f.theme,\n                  array(select i.object_key from feedback_images i\n                        where i.feedback_id = f.id order by i.position) as \"image_keys!\",\n                  array(select i.content_type from feedback_images i\n                        where i.feedback_id = f.id order by i.position) as \"image_types!\",\n                  array(select i.size from feedback_images i\n                        where i.feedback_id = f.id order by i.position) as \"image_sizes!\"\n           from feedback f\n           where f.author_id = $1\n           order by f.created_at, f.id",
   "describe": {
     "columns": [
       {
@@ -107,6 +107,18 @@
         "name": "image_keys!",
         "type_info": "TextArray",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "image_types!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "image_sizes!",
+        "type_info": "Int4Array",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -124,8 +136,10 @@
       true,
       true,
       false,
+      null,
+      null,
       null
     ]
   },
-  "hash": "c387dd2b8d6d091a2fe005468ed4f0694ef83f39130ad797d9fbe25300b1d7dd"
+  "hash": "8188d61f166f2f68e47a8cb0eff8ad2a272118c7f65fa5bd1bba62a27523e725"
 }

@@ -6,7 +6,7 @@ use sqlx::PgConnection;
 
 use crate::data_export::types::{
     ExportAccountEvent, ExportAction, ExportNotification, ExportProvider, ExportPushSubscription,
-    ExportUpload, ExportVetoRoom,
+    ExportVetoRoom,
 };
 
 /// A linha de `users`, com o nome da foto no bucket (vira URL depois).
@@ -88,7 +88,8 @@ pub async fn other_actions(
     .await
 }
 
-/// Um feedback, com o nome das imagens no bucket privado.
+/// Um feedback, com as imagens no bucket privado (o nome, o tipo e o tamanho
+/// de cada uma, na mesma ordem).
 pub struct FeedbackRow {
     pub at: DateTime<Utc>,
     pub title: String,
@@ -101,6 +102,8 @@ pub struct FeedbackRow {
     pub window_height: Option<i32>,
     pub theme: String,
     pub image_keys: Vec<String>,
+    pub image_types: Vec<String>,
+    pub image_sizes: Vec<i32>,
 }
 
 /// O que ela mandou, sem a nota e o responsável da administração.
@@ -111,7 +114,11 @@ pub async fn feedback(conn: &mut PgConnection, user: i64) -> Result<Vec<Feedback
                   f.user_agent as browser, f.viewport_width as window_width,
                   f.viewport_height as window_height, f.theme,
                   array(select i.object_key from feedback_images i
-                        where i.feedback_id = f.id order by i.position) as "image_keys!"
+                        where i.feedback_id = f.id order by i.position) as "image_keys!",
+                  array(select i.content_type from feedback_images i
+                        where i.feedback_id = f.id order by i.position) as "image_types!",
+                  array(select i.size from feedback_images i
+                        where i.feedback_id = f.id order by i.position) as "image_sizes!"
            from feedback f
            where f.author_id = $1
            order by f.created_at, f.id"#,
@@ -121,12 +128,26 @@ pub async fn feedback(conn: &mut PgConnection, user: i64) -> Result<Vec<Feedback
     .await
 }
 
+/// Um arquivo que ela enviou e o site registrou, com o nome no bucket.
+pub struct UploadRow {
+    pub kind: String,
+    pub object_key: String,
+    pub size: i32,
+    pub content_type: String,
+    pub community: Option<String>,
+    pub tournament: Option<String>,
+    pub ip: Option<String>,
+    pub browser: Option<String>,
+    pub at: DateTime<Utc>,
+    pub released_at: Option<DateTime<Utc>>,
+}
+
 /// Quem enviou cada arquivo, de onde (`upload_records`, o rastro que fica
 /// depois da exclusão): os dela.
-pub async fn uploads(conn: &mut PgConnection, user: i64) -> Result<Vec<ExportUpload>, sqlx::Error> {
+pub async fn uploads(conn: &mut PgConnection, user: i64) -> Result<Vec<UploadRow>, sqlx::Error> {
     sqlx::query_as!(
-        ExportUpload,
-        r#"select kind, object_key as file, size, content_type, tenant_slug as community,
+        UploadRow,
+        r#"select kind, object_key, size, content_type, tenant_slug as community,
                   tournament_slug as tournament, host(ip) as "ip?", user_agent as browser,
                   created_at as at, released_at
            from upload_records where user_id = $1

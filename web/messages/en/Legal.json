@@ -109,7 +109,7 @@
     "rights": {
       "title": "Your rights",
       "see": "<b>See and correct.</b> <account>Account</account> has the name, the photo, the email and the <logins>logins</logins>, the open <sessions>sessions</sessions> and the account's <activity>activity</activity>.",
-      "download": "<b>Download a copy.</b> In <data>Account › Your data</data>, the \"Download my data\" button instantly generates a file with everything we store about you.",
+      "download": "<b>Download a copy.</b> In <data>Account › Your data</data>, the \"Download my data\" button instantly generates a ZIP file with everything we store about you, including the images you uploaded.",
       "delete": "<b>Delete.</b> In <account>Account</account>, \"Delete account\". The record kept after deletion is not removed by the request, for the same reason: complying with the law and investigating crimes.",
       "ask": "<b>Everything else.</b> To exercise any other right under the LGPD, write to <mail></mail>. We answer within 15 days.",
       "anpd": "If you think your data was mishandled, you can also complain to Brazil's National Data Protection Authority (ANPD)."

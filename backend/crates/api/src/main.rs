@@ -118,6 +118,7 @@ async fn main() -> anyhow::Result<()> {
         mail,
         webhooks: Webhooks::new(discord_gate),
         limits: Default::default(),
+        data_exports: Default::default(),
         veto_rooms: Default::default(),
         bans: bans.clone(),
         api_docs: config.api_docs,

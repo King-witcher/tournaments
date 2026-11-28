@@ -3251,56 +3251,6 @@ export interface components {
              */
             photo_url?: string | null;
         };
-        /** @description Tudo o que o banco guarda sobre a conta de quem pede. */
-        DataExport: {
-            /** @description O que é o arquivo, numa frase, no idioma da conta. */
-            about: string;
-            account: components["schemas"]["ExportAccount"];
-            /**
-             * @description O registro das ações da conta (entradas, senha, email, logins), o
-             *     mesmo da página Atividade, por 1 ano.
-             */
-            account_activity: components["schemas"]["ExportAccountEvent"][];
-            communities: components["schemas"]["ExportCommunity"][];
-            feedback: components["schemas"]["ExportFeedback"][];
-            games: components["schemas"]["ExportGame"][];
-            /** Format: date-time */
-            generated_at: string;
-            /**
-             * @description Os eventos das séries em que a pessoa agiu (envio, confirmação,
-             *     contestação, W.O.), com o comentário que ela escreveu.
-             */
-            match_history: components["schemas"]["ExportMatchEvent"][];
-            matches: components["schemas"]["ExportMatch"][];
-            notifications: components["schemas"]["ExportNotification"][];
-            /**
-             * @description O que a pessoa fez nas comunidades e na administração e foi para o
-             *     registro de auditoria.
-             */
-            other_actions: components["schemas"]["ExportAction"][];
-            /**
-             * Format: date-time
-             * @description Até quando valem os links das imagens guardadas em privado (capturas
-             *     de tela, anexos de chamados e de feedback); nulo sem nenhuma.
-             */
-            private_links_valid_until?: string | null;
-            push_subscriptions: components["schemas"]["ExportPushSubscription"][];
-            rating_history: components["schemas"]["ExportRatingChange"][];
-            screenshots: components["schemas"]["ExportScreenshot"][];
-            sessions: components["schemas"]["ExportSession"][];
-            sign_in: components["schemas"]["ExportSignIn"];
-            ticket_messages: components["schemas"]["ExportTicketMessage"][];
-            tickets: components["schemas"]["ExportTicket"][];
-            tournaments: components["schemas"]["ExportTournament"][];
-            /**
-             * @description Cada arquivo que a pessoa enviou e o site registrou (foto, logo,
-             *     capas, imagens das regras, capturas, anexos): quando, de qual IP e
-             *     navegador e quando o arquivo saiu.
-             */
-            uploads: components["schemas"]["ExportUpload"][];
-            veto_choices: components["schemas"]["ExportVetoChoice"][];
-            veto_rooms: components["schemas"]["ExportVetoRoom"][];
-        };
         DeleteSubscription: {
             endpoint: string;
         };
@@ -3454,317 +3404,6 @@ export interface components {
              *     `null` no W.O. e nos eventos de um mapa.
              */
             winner_maps?: number | null;
-        };
-        ExportAccount: {
-            /** Format: date-time */
-            created_at: string;
-            /**
-             * Format: date-time
-             * @description A data da exclusão agendada; nulo sem exclusão.
-             */
-            deletion_scheduled_for?: string | null;
-            /** @description O avatar do Discord, atualizado a cada entrada por ele. */
-            discord_avatar_url?: string | null;
-            display_name: string;
-            email?: string | null;
-            /** @description `pt`, `es` ou `en`. */
-            locale: string;
-            /** @description A foto enviada. */
-            photo_url?: string | null;
-            site_admin: boolean;
-            /**
-             * Format: date-time
-             * @description Nulo: conta de antes dos Termos de uso.
-             */
-            terms_accepted_at?: string | null;
-        };
-        ExportAccountEvent: {
-            /** @description O código da ação (`account.signed_in`). */
-            action: string;
-            /** Format: date-time */
-            at: string;
-            browser?: string | null;
-            /** @description O complemento da ação (`method`, `provider`), sem endereços. */
-            details: Record<string, never>;
-            ip?: string | null;
-        };
-        ExportAction: {
-            action: string;
-            /** Format: date-time */
-            at: string;
-            /** @description O nome da comunidade e do torneio no momento. */
-            community?: string | null;
-            tournament?: string | null;
-        };
-        ExportCommunity: {
-            /** Format: date-time */
-            joined_at: string;
-            /**
-             * Format: date-time
-             * @description Nulo: ainda é membro.
-             */
-            left_at?: string | null;
-            name: string;
-            nickname: string;
-            rating?: components["schemas"]["ExportRating"] | null;
-            /** @description Saiu porque a organização tirou. */
-            removed: boolean;
-            /** @description `owner`, `organizer` ou `player`. */
-            role: string;
-            url: string;
-        };
-        ExportFeedback: {
-            /** Format: date-time */
-            at: string;
-            browser: string;
-            /** @description Links privados das imagens, até `private_links_valid_until`. */
-            images: string[];
-            locale: string;
-            /** @description Nulo: só o título. */
-            message?: string | null;
-            /** @description A página em que a pessoa estava. */
-            page: string;
-            /** @description `light` ou `dark`. */
-            theme: string;
-            title: string;
-            /** Format: int32 */
-            window_height?: number | null;
-            /** Format: int32 */
-            window_width?: number | null;
-        };
-        ExportGame: {
-            community: string;
-            /** @description O comentário da sua contestação. */
-            contest_comment?: string | null;
-            contested_by_you: boolean;
-            map?: string | null;
-            match: string;
-            /** Format: int32 */
-            number: number;
-            /** Format: int32 */
-            opponent_frags?: number | null;
-            /** Format: date-time */
-            reported_at: string;
-            reported_by_you: boolean;
-            /** Format: int32 */
-            stage: number;
-            status: string;
-            tournament: string;
-            won: boolean;
-            /** Format: int32 */
-            your_frags?: number | null;
-        };
-        ExportMatch: {
-            /** Format: int32 */
-            best_of: number;
-            community: string;
-            /** @description A série na chave (`wb-1-1`). */
-            match: string;
-            /** @description O time adversário, ou o apelido do capitão dele. */
-            opponent?: string | null;
-            /** Format: int32 */
-            opponent_maps?: number | null;
-            /**
-             * Format: int32
-             * @description A fase (1 é a primeira).
-             */
-            stage: number;
-            /** @description `pending`, `contested` ou `confirmed`. */
-            status: string;
-            tournament: string;
-            /** @description Nulo: sem vencedor (pendente ou empate). */
-            won?: boolean | null;
-            /** Format: int32 */
-            your_maps?: number | null;
-        };
-        ExportMatchEvent: {
-            /** Format: date-time */
-            at: string;
-            comment?: string | null;
-            community: string;
-            /**
-             * Format: int32
-             * @description O mapa, nos eventos de um mapa.
-             */
-            game?: number | null;
-            /** @description `reported`, `confirmed`, `contested`, `walkover`... */
-            kind: string;
-            match: string;
-            /** Format: int32 */
-            stage: number;
-            tournament: string;
-        };
-        ExportNotification: {
-            /** Format: date-time */
-            at: string;
-            /** @description O aviso como foi gravado: o código, os parâmetros e a página. */
-            notice: Record<string, never>;
-            /** Format: date-time */
-            read_at?: string | null;
-        };
-        ExportProvider: {
-            /** @description O identificador da conta no provedor. */
-            account_id: string;
-            /** Format: date-time */
-            linked_at: string;
-            /** @description `discord` ou `google`. */
-            provider: string;
-        };
-        ExportPushSubscription: {
-            /** Format: date-time */
-            created_at: string;
-            /** @description O endereço que o navegador gerou para receber as notificações. */
-            endpoint: string;
-            /** Format: date-time */
-            last_used_at?: string | null;
-            locale: string;
-        };
-        ExportRating: {
-            /** Format: int32 */
-            games: number;
-            /** Format: date-time */
-            last_game_at?: string | null;
-            /** Format: int32 */
-            losses: number;
-            /** Format: int32 */
-            rating: number;
-            /** Format: int32 */
-            wins: number;
-        };
-        ExportRatingChange: {
-            adjustment_reason?: string | null;
-            /** Format: date-time */
-            at: string;
-            community: string;
-            /** Format: int32 */
-            delta: number;
-            /** Format: int32 */
-            rating_after: number;
-            /** @description Nulo: ajuste da organização, não partida. */
-            won?: boolean | null;
-        };
-        ExportScreenshot: {
-            community: string;
-            /** Format: int32 */
-            game: number;
-            match: string;
-            /** Format: int32 */
-            stage: number;
-            tournament: string;
-            /** Format: date-time */
-            uploaded_at: string;
-            /**
-             * @description Link privado, até `private_links_valid_until`; nulo com o
-             *     armazenamento desligado.
-             */
-            url?: string | null;
-        };
-        ExportSession: {
-            browser?: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** @description A sessão que pediu o arquivo. */
-            current: boolean;
-            /** Format: date-time */
-            expires_at: string;
-        };
-        ExportSignIn: {
-            /**
-             * Format: date-time
-             * @description Quando a senha atual foi criada; nulo sem senha. A senha em si nunca
-             *     é guardada, só um código que não permite recuperá-la, e não sai aqui.
-             */
-            password_set_at?: string | null;
-            providers: components["schemas"]["ExportProvider"][];
-        };
-        ExportTicket: {
-            /** Format: date-time */
-            closed_at?: string | null;
-            community: string;
-            /** Format: int32 */
-            number: number;
-            /** Format: date-time */
-            opened_at: string;
-            /** @description `open` ou `closed`. */
-            status: string;
-            title: string;
-            tournament: string;
-        };
-        ExportTicketMessage: {
-            /** Format: date-time */
-            at: string;
-            community: string;
-            /** @description Links privados das imagens, até `private_links_valid_until`. */
-            images: string[];
-            text: string;
-            /** Format: int32 */
-            ticket: number;
-            tournament: string;
-        };
-        ExportTournament: {
-            captain: boolean;
-            /** Format: date-time */
-            checked_in_at?: string | null;
-            community: string;
-            /** Format: date-time */
-            registered_at: string;
-            status: string;
-            /** @description O nome do time; nulo no duelo e no time sem nome. */
-            team?: string | null;
-            tournament: string;
-            url: string;
-            /** Format: date-time */
-            withdrawn_at?: string | null;
-        };
-        ExportUpload: {
-            /** Format: date-time */
-            at: string;
-            browser?: string | null;
-            /** @description O endereço da comunidade e do torneio quando foi enviado. */
-            community?: string | null;
-            content_type: string;
-            /** @description O nome do arquivo no armazenamento. */
-            file: string;
-            ip?: string | null;
-            /**
-             * @description `avatar`, `logo`, `tenant_cover`, `tournament_cover`, `rules`,
-             *     `screenshot`, `ticket` ou `feedback`.
-             */
-            kind: string;
-            /**
-             * Format: date-time
-             * @description Quando o arquivo deixou de ser usado e saiu do armazenamento; nulo:
-             *     ainda está lá.
-             */
-            released_at?: string | null;
-            /** Format: int32 */
-            size: number;
-            tournament?: string | null;
-        };
-        ExportVetoChoice: {
-            /** Format: date-time */
-            at: string;
-            champion?: string | null;
-            community: string;
-            /** Format: int32 */
-            game?: number | null;
-            /** @description `ready`, `ban`, `pick`, `vote`, `undo_request`... */
-            kind: string;
-            map?: string | null;
-            match: string;
-            /** Format: int32 */
-            stage: number;
-            tournament: string;
-        };
-        ExportVetoRoom: {
-            /** Format: int32 */
-            best_of: number;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            expires_at: string;
-            /** Format: int32 */
-            team_size: number;
         };
         FeedbackAssignment: {
             assignee: components["schemas"]["FeedbackPerson"];
@@ -10771,15 +10410,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description A cópia de tudo o que o banco guarda sobre a conta, como arquivo para baixar (JSON indentado). Vai ao registro como `account.data_exported` */
+            /** @description A cópia de tudo o que o banco guarda sobre a conta, como um ZIP para baixar, no idioma da conta: LEIA-ME, conta, uma planilha CSV por assunto, as imagens que a pessoa enviou e os mesmos dados em JSON. Enviado em fluxo; se a montagem falha no meio, a conexão cai. Vai ao registro como `account.data_exported` */
             200: {
                 headers: {
-                    /** @description attachment; filename="telefrag-dados-<dia em UTC>.json" (dados, datos ou data, no idioma da conta) */
+                    /** @description attachment; filename="telefrag-meus-dados-<dia em UTC>.zip" (meus-dados, mis-datos ou my-data, no idioma da conta) */
                     "content-disposition"?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DataExport"];
+                    "application/zip": number[];
                 };
             };
             /** @description auth.unauthenticated */
@@ -10791,8 +10430,35 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description request.cross_origin (o pedido veio de uma página de outro site) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description data_export.in_progress (a conta já tem uma cópia sendo montada) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description data_export.rate_limited {minutes} (5 por hora por conta) */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description data_export.busy (duas cópias já estão sendo montadas no site) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -344,6 +344,8 @@
     "images_not_configured": "Images are turned off on the site."
   },
   "data_export": {
-    "rate_limited": "Too many copies requested this hour. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+    "rate_limited": "Too many copies requested this hour. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+    "busy": "The site is preparing other copies right now. Try again in a few minutes.",
+    "in_progress": "A copy of your data is already downloading. Wait for it to finish."
   }
 }

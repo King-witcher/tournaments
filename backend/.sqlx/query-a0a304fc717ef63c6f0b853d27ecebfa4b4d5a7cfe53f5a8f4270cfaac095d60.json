@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select object_key from upload_records where user_id = $1 order by id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "object_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "upload_records",
+            "name": "object_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a0a304fc717ef63c6f0b853d27ecebfa4b4d5a7cfe53f5a8f4270cfaac095d60"
+}
