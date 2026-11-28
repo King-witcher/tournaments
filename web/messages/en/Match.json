@@ -168,7 +168,8 @@
       "mute": "Mute veto sounds",
       "unmute": "Unmute veto sounds",
       "muteMusic": "Mute veto music",
-      "unmuteMusic": "Unmute veto music"
+      "unmuteMusic": "Unmute veto music",
+      "unlock": "Turn on sound"
     },
     "maps": {
       "banned": "Banned by {name}",

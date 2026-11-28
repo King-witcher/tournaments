@@ -3,11 +3,18 @@
  * os arquivos do `sound-player`). O navegador só deixa tocar depois de um
  * gesto da pessoa: `unlockAudioOnGesture` cria o contexto no primeiro clique
  * ou tecla (e o retoma se o sistema o suspender); antes disso não há contexto,
- * e nada toca.
+ * e nada toca. Recarregar a página volta a esse começo (o navegador esquece o
+ * gesto); `subscribeAudio` e `audioRunning` dizem à tela quando o som espera
+ * por ele.
  */
 
 let context: AudioContext | undefined;
 const waiting = new Set<() => void>();
+const listeners = new Set<() => void>();
+
+function notify() {
+  for (const listener of listeners) listener();
+}
 
 function create() {
   if (context) return context;
@@ -16,6 +23,8 @@ function create() {
     (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Context) return undefined;
   context = new Context();
+  context.addEventListener("statechange", notify);
+  notify();
   for (const ready of waiting) ready();
   waiting.clear();
   return context;
@@ -35,22 +44,37 @@ export function whenAudioReady(ready: () => void) {
   };
 }
 
+/** Prepara o som; o navegador só deixa dentro de um clique ou tecla. */
+export function unlockAudio() {
+  try {
+    const audio = create();
+    if (audio?.state === "suspended") audio.resume().catch(() => {});
+  } catch {
+    // Sem Web Audio: a página fica sem som.
+  }
+}
+
 /** Prepara o som no próximo clique ou tecla; devolve a função que desfaz. */
 export function unlockAudioOnGesture() {
-  const unlock = () => {
-    try {
-      const audio = create();
-      if (audio?.state === "suspended") audio.resume().catch(() => {});
-    } catch {
-      // Sem Web Audio: a página fica sem som.
-    }
-  };
-  window.addEventListener("pointerdown", unlock, true);
-  window.addEventListener("keydown", unlock, true);
+  window.addEventListener("pointerdown", unlockAudio, true);
+  window.addEventListener("keydown", unlockAudio, true);
   return () => {
-    window.removeEventListener("pointerdown", unlock, true);
-    window.removeEventListener("keydown", unlock, true);
+    window.removeEventListener("pointerdown", unlockAudio, true);
+    window.removeEventListener("keydown", unlockAudio, true);
   };
+}
+
+/** Avisa quando o som passa a tocar ou deixa de poder (`audioRunning`). */
+export function subscribeAudio(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Se o som toca agora: não antes do primeiro gesto, nem com o áudio suspenso. */
+export function audioRunning() {
+  return context?.state === "running";
 }
 
 /** O contexto, se um gesto já o criou (para decodificar arquivos). */
