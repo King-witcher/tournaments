@@ -45,7 +45,7 @@ async fn a_ready_match_mentions_the_players_who_linked_discord() {
     assert_eq!(
         hits[0].body,
         json!({
-            "content": "Série pronta em **Copa de Outubro** (1.1): <@111222333> vs P2\nhttp://localhost:4001/pt/quake-br/copa/matches/wb-1-1",
+            "content": "Série pronta em **Copa de Outubro** (1.1): <@111222333> vs P2\nhttp://localhost:4001/quake-br/copa/matches/wb-1-1",
             "allowed_mentions": { "parse": [], "users": ["111222333"] }
         })
     );
@@ -120,7 +120,7 @@ async fn check_in_and_start() {
     assert_eq!(
         s.fake.texts(),
         [
-            "O check-in de **Copa de Outubro** abriu. Faça o seu para jogar.\nhttp://localhost:4001/pt/quake-br/copa"
+            "O check-in de **Copa de Outubro** abriu. Faça o seu para jogar.\nhttp://localhost:4001/quake-br/copa"
         ]
     );
 
@@ -138,7 +138,7 @@ async fn check_in_and_start() {
     pump(&s, Utc::now()).await;
     assert_eq!(
         s.fake.texts()[1],
-        "**Copa de Outubro** começou. A chave está aqui: http://localhost:4001/pt/quake-br/copa"
+        "**Copa de Outubro** começou. A chave está aqui: http://localhost:4001/quake-br/copa"
     );
 }
 
@@ -154,8 +154,8 @@ async fn the_series_and_the_podium_of_a_finished_tournament() {
     assert_eq!(
         s.fake.texts(),
         [
-            "**Copa de Outubro**, série 1.1: P2 venceu P1 (2-1).\nhttp://localhost:4001/pt/quake-br/copa/matches/wb-1-1",
-            "**Copa de Outubro** terminou. Pódio:\n1. P2\n2. P1\nhttp://localhost:4001/pt/quake-br/copa",
+            "**Copa de Outubro**, série 1.1: P2 venceu P1 (2-1).\nhttp://localhost:4001/quake-br/copa/matches/wb-1-1",
+            "**Copa de Outubro** terminou. Pódio:\n1. P2\n2. P1\nhttp://localhost:4001/quake-br/copa",
         ]
     );
 }
@@ -195,7 +195,7 @@ async fn a_tied_series_goes_by_the_series_result_switch() {
     assert_eq!(
         s.fake.texts(),
         [
-            "**Copa de Outubro**, série 1.1: P1 e P2 empataram (1-1).\nhttp://localhost:4001/pt/quake-br/copa/matches/rr-1-1"
+            "**Copa de Outubro**, série 1.1: P1 e P2 empataram (1-1).\nhttp://localhost:4001/quake-br/copa/matches/rr-1-1"
         ]
     );
 }
@@ -263,7 +263,7 @@ async fn the_organization_is_mentioned_on_a_contested_map() {
     let hit = &s.fake.hits()[0];
     assert_eq!(
         hit.body["content"],
-        "<@999> P1 contestou a partida 1 da série 1.1 de **Copa de Outubro**. A organização precisa resolver.\nhttp://localhost:4001/pt/quake-br/copa/matches/wb-1-1"
+        "<@999> P1 contestou a partida 1 da série 1.1 de **Copa de Outubro**. A organização precisa resolver.\nhttp://localhost:4001/quake-br/copa/matches/wb-1-1"
     );
     assert_eq!(hit.body["allowed_mentions"]["users"], json!(["999"]));
 }
@@ -284,7 +284,7 @@ async fn the_text_follows_the_language_and_the_translated_name() {
     assert_eq!(
         s.fake.texts(),
         [
-            "**Copa \\*de\\* Octubre** empezó. La llave está aquí: http://localhost:4001/es/quake-br/copa"
+            "**Copa \\*de\\* Octubre** empezó. La llave está aquí: http://localhost:4001/quake-br/copa"
         ]
     );
 }
@@ -301,7 +301,7 @@ async fn the_text_in_english_without_a_translation_uses_the_original_name() {
     assert_eq!(
         s.fake.texts(),
         [
-            "**Copa de Outubro** has started. The bracket is here: http://localhost:4001/en/quake-br/copa"
+            "**Copa de Outubro** has started. The bracket is here: http://localhost:4001/quake-br/copa"
         ]
     );
 }
@@ -518,7 +518,7 @@ async fn the_veto_notices_reach_the_channel() {
     // P2 também: o veto começa, uma mensagem para os dois lados.
     assert_eq!(post_empty(&s.app, &ready, &p[1]).await.0, StatusCode::OK);
     assert_eq!(pump(&s, Utc::now()).await, 1);
-    let link = "http://localhost:4001/pt/quake-br/copa/matches/wb-1-1";
+    let link = "http://localhost:4001/quake-br/copa/matches/wb-1-1";
     assert_eq!(
         s.fake.texts(),
         [

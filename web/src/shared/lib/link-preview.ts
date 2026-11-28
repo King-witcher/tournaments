@@ -41,22 +41,22 @@ export async function siteOpenGraph(locale?: Locale) {
 
 /**
  * As tags de uma página aberta a buscadores (o layout deixa as outras de fora):
- * o endereço canônico e a prévia com a imagem do site. `path` vem sem o idioma.
+ * o endereço canônico e a prévia com a imagem do site. O endereço é um só para
+ * os três idiomas (`i18n/routing.ts`): o buscador lê o do `Accept-Language`
+ * dele, e sem ele o português.
  */
 export async function publicPageMetadata(
   path: string,
   preview: { title: string; description: string },
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
-  const locale = await getLocale();
-  const url = `/${locale}${path}`;
   return {
-    alternates: { canonical: url },
+    alternates: { canonical: path },
     robots: { index: true, follow: true },
     openGraph: {
       ...(await siteOpenGraph()),
       ...preview,
-      url,
+      url: path,
       images: (await parent).openGraph?.images,
     },
   };

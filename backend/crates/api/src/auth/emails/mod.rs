@@ -45,10 +45,12 @@ const fn login_valid_for(locale: Locale) -> &'static str {
     }
 }
 
-fn page(web: &str, locale: Locale, path: &str) -> String {
-    format!("{web}/{}{path}", locale.as_str())
+/// O endereço de uma página do front, que não leva o idioma: quem abre vê o do
+/// navegador (o cookie ou o `Accept-Language`).
+fn page(web: &str, path: &str) -> String {
+    format!("{web}{path}")
 }
 
 fn compose(web: &str, locale: Locale, to: &str, content: Content) -> Email {
-    mail::compose(locale, &page(web, locale, ""), to, content)
+    mail::compose(locale, &page(web, "/"), to, content)
 }

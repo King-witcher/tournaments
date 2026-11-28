@@ -13,7 +13,7 @@ use crate::{
 /// cadastro, e o link, que abre a página com o botão que cria a conta. Vale o que
 /// vier primeiro.
 pub fn signup_confirmation(web: &str, locale: Locale, to: &str, token: &str, code: &str) -> Email {
-    let url = format!("{}#{token}", page(web, locale, "/signup/confirm"));
+    let url = format!("{}#{token}", page(web, "/signup/confirm"));
     let valid = valid_for(locale);
     let content = match locale {
         Locale::Pt => Content {
@@ -72,7 +72,7 @@ pub fn signup_confirmation(web: &str, locale: Locale, to: &str, token: &str, cod
 /// sabendo, sem a resposta do cadastro revelar nada, e recebe o caminho de
 /// entrar por email, que serve a toda conta com email.
 pub fn account_exists(web: &str, locale: Locale, to: &str) -> Email {
-    let url = page(web, locale, "/login/email");
+    let url = page(web, "/login/email");
     let (title, paragraphs, label, note) = match locale {
         Locale::Pt => (
             "Você já tem uma conta",
@@ -155,7 +155,7 @@ pub fn email_in_use(web: &str, locale: Locale, to: &str) -> Email {
         alert: None,
         action: Action {
             label: label.into(),
-            url: page(web, locale, "/login/email"),
+            url: page(web, "/login/email"),
         },
         note: Some(note.into()),
     };
@@ -165,7 +165,7 @@ pub fn email_in_use(web: &str, locale: Locale, to: &str) -> Email {
 /// Entrar por email: o código, para digitar na página de entrar, e o link, que
 /// abre uma página com o botão de entrar. Vale o que vier primeiro.
 pub fn email_login(web: &str, locale: Locale, to: &str, token: &str, code: &str) -> Email {
-    let url = format!("{}#{token}", page(web, locale, "/login/email/confirm"));
+    let url = format!("{}#{token}", page(web, "/login/email/confirm"));
     let login_valid = login_valid_for(locale);
     let content = match locale {
         Locale::Pt => Content {
@@ -222,7 +222,7 @@ pub fn email_login(web: &str, locale: Locale, to: &str, token: &str, code: &str)
 /// mudar os logins. Sem link: é digitado na aba Logins, na sessão que o pediu. É
 /// também o aviso de que alguém tentou, se não foi a pessoa.
 pub fn email_proof(web: &str, locale: Locale, to: &str, code: &str) -> Email {
-    let url = page(web, locale, "/account/sessions");
+    let url = page(web, "/account/sessions");
     let login_valid = login_valid_for(locale);
     let content = match locale {
         Locale::Pt => Content {
@@ -281,7 +281,7 @@ pub fn email_proof(web: &str, locale: Locale, to: &str, code: &str) -> Email {
 /// O código, para digitar na aba Logins, e o link que confirmam o email novo da
 /// conta. Vale o que vier primeiro.
 pub fn email_change(web: &str, locale: Locale, to: &str, token: &str, code: &str) -> Email {
-    let url = format!("{}#{token}", page(web, locale, "/email/confirm"));
+    let url = format!("{}#{token}", page(web, "/email/confirm"));
     let valid = valid_for(locale);
     let content = match locale {
         Locale::Pt => Content {

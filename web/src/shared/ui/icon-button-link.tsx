@@ -7,7 +7,7 @@ import type { ButtonSize } from "./button";
 import { Button as CarbonButton } from "./carbon/button";
 
 type Props = {
-  /** Destino, com o prefixo de idioma posto pelo `Link` do i18n. */
+  /** Destino, sem o idioma (`Link` do i18n). */
   href: Href;
   /** O ícone do `@carbon/icons-react` (`<Launch />`). */
   children: ReactNode;

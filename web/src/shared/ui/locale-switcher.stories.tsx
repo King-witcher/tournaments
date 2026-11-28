@@ -6,7 +6,7 @@ const meta = {
   title: "Página/LocaleSwitcher",
   component: LocaleSwitcher,
   parameters: {
-    nextjs: { navigation: { pathname: "/pt/arena-brasil/copa-de-duelo" } },
+    nextjs: { navigation: { pathname: "/arena-brasil/copa-de-duelo" } },
   },
 } satisfies Meta<typeof LocaleSwitcher>;
 

@@ -11,39 +11,9 @@ const EXTENSIONS: &[&str] = &[
     "zip", "dump",
 ];
 
-/// Pedaços de caminho de produtos que este site não usa.
-const NAMES: &[&str] = &[
-    "wp-admin",
-    "wp-content",
-    "wp-includes",
-    "wp-json",
-    "wordpress",
-    "phpmyadmin",
-    "pma",
-    "myadmin",
-    "adminer",
-    "cgi-bin",
-    "boaform",
-    "hnap1",
-    "actuator",
-    "server-status",
-    "server-info",
-    "vendor",
-    "phpunit",
-    "owa",
-    "ecp",
-    "autodiscover",
-    "solr",
-    "geoserver",
-    "_ignition",
-    "telescope",
-    "jenkins",
-    "nacos",
-    "druid",
-    "sslvpn",
-    "dana-na",
-    "global-protect",
-];
+/// Pedaços de caminho de produtos que este site não usa (também slugs
+/// reservados).
+const NAMES: &[&str] = crate::shared::slug::SCANNER_PATHS;
 
 /// Crawlers e leitores de link que dizem quem são. Um link para `/wp-admin` em
 /// qualquer site não pode banir o Google (o site sairia da busca) nem o Discord

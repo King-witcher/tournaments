@@ -53,21 +53,21 @@ async fn password_changes() {
         patch(&app, "/auth/password", &me, change).await.0,
         StatusCode::OK
     );
-    expect_notice(&db, to, "Sua senha foi trocada", "/pt/login/email").await;
+    expect_notice(&db, to, "Sua senha foi trocada", "/login/email").await;
 
     let change = json!({ "current_password": NEW_PASSWORD, "password": PASSWORD });
     assert_eq!(
         patch(&app, "/auth/password", &me, change).await.0,
         StatusCode::OK
     );
-    expect_notice(&db, to, "Sua senha foi trocada", "/pt/login/email").await;
+    expect_notice(&db, to, "Sua senha foi trocada", "/login/email").await;
 
     assert_eq!(remove(&app, "/auth/password", &me).await, StatusCode::OK);
     expect_notice(
         &db,
         to,
         "senha da sua conta foi removida",
-        "/pt/account/sessions",
+        "/account/sessions",
     )
     .await;
 }
@@ -85,7 +85,7 @@ async fn creating_a_password() {
         post(&app, "/auth/password", &me, body).await.0,
         StatusCode::CREATED
     );
-    let text = expect_notice(&db, "q@outlook.com", "agora tem senha", "/pt/login/email").await;
+    let text = expect_notice(&db, "q@outlook.com", "agora tem senha", "/login/email").await;
     assert!(text.contains("com este email e a senha"), "{text}");
 }
 
@@ -101,7 +101,7 @@ async fn discord_link_and_unlink() {
         &db,
         "rapha@example.com",
         "Um Discord foi vinculado",
-        "/pt/account/logins",
+        "/account/logins",
     )
     .await;
     assert!(text.contains("quaker"), "o nome no Discord: {text}");
@@ -111,7 +111,7 @@ async fn discord_link_and_unlink() {
         &db,
         "rapha@example.com",
         "Discord foi desvinculado",
-        "/pt/login/email",
+        "/login/email",
     )
     .await;
 }
@@ -135,7 +135,7 @@ async fn email_change_warns_the_old_address() {
         &db,
         "rapha@example.com",
         "O email da sua conta foi trocado",
-        "/pt/account",
+        "/account",
     )
     .await;
     assert!(text.contains("novo@outlook.com"), "{text}");
@@ -171,7 +171,7 @@ async fn first_email_and_email_removal() {
         &db,
         "q@outlook.com",
         "Este email foi removido",
-        "/pt/account/sessions",
+        "/account/sessions",
     )
     .await;
 }
@@ -199,7 +199,7 @@ async fn new_password_right_after_the_link() {
         &db,
         "rapha@example.com",
         "Tu cuenta tiene una contraseña nueva",
-        "/es/login/email",
+        "/login/email",
     )
     .await;
 }

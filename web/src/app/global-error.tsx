@@ -9,16 +9,25 @@ import { digestOf } from "@/features/errors/lib/digest";
 
 const subscribe = () => () => {};
 
-/** O idioma pelo primeiro segmento do endereço; sem ele (ou no servidor), português. */
-function currentLocale(): "pt" | "es" | "en" {
-  const first = window.location.pathname.split("/")[1];
-  return first === "es" || first === "en" ? first : "pt";
+type SiteLocale = "pt" | "es" | "en";
+
+const isSiteLocale = (value: string | undefined): value is SiteLocale =>
+  value === "pt" || value === "es" || value === "en";
+
+/**
+ * O idioma como o proxy o escolhe (`i18n/routing.ts`): o cookie do next-intl,
+ * senão o do navegador; sem nenhum (ou no servidor), português.
+ */
+function currentLocale(): SiteLocale {
+  const cookie = document.cookie.match(/(?:^|; )NEXT_LOCALE=([a-z]+)/)?.[1];
+  const wanted = [cookie, ...navigator.languages.map((l) => l.slice(0, 2))];
+  return wanted.find(isSiteLocale) ?? "pt";
 }
 
 /**
  * Erro no layout raiz (ou no que o `error.tsx` não alcança): substitui a
  * página inteira, sem o provider do next-intl, por isso o idioma sai do
- * endereço e os textos vêm direto dos arquivos de mensagens.
+ * cookie e os textos vêm direto dos arquivos de mensagens.
  */
 export default function GlobalError({
   error,
@@ -27,7 +36,7 @@ export default function GlobalError({
   error: unknown;
   retry: () => void;
 }) {
-  const locale = useSyncExternalStore<"pt" | "es" | "en">(
+  const locale = useSyncExternalStore<SiteLocale>(
     subscribe,
     currentLocale,
     () => "pt",

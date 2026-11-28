@@ -64,3 +64,4 @@ Cada uma diz o que falta e onde. As conferências no navegador e nos ambientes a
 - **Email, depois**: captcha (Turnstile) se aparecer abuso; webhook de bounce do Resend; aviso de login novo (fora pela cota de 100 por dia).
 - **Discord, fora por ora**: webhook por torneio ou canal, bot e DM.
 - **Apresentação** (`/` sem sessão): as capturas mudam à mão quando a tela delas mudar (o script fica fora do git).
+- **Endereço sem idioma** (27/11, `interface.md`): conferir no staging, num navegador de verdade, a troca de idioma no rodapé, um link antigo com `/pt` ou `/es` (volta sem o prefixo e grava o idioma) e a prévia de um convite no Discord e no WhatsApp (o robô cai no `Accept-Language` dele). Slugs já gravados iguais a um nome de scanner (`SCANNER_PATHS`) não são renomeados: conferir em staging e produção.

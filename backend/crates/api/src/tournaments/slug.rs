@@ -1,8 +1,11 @@
-use crate::shared::{ApiError, slug::is_well_formed};
+use crate::shared::{
+    ApiError,
+    slug::{SCANNER_PATHS, is_well_formed},
+};
 
-/// Slugs que colidem com rotas do front em `/{locale}/{tenant}/...` (hoje
-/// `new`, `about`, `ranking`, `members` e `settings`) ou que ficam guardados
-/// para rotas futuras do tenant.
+/// Slugs que colidem com rotas do front em `/{tenant}/...` (hoje `new`,
+/// `about`, `ranking`, `members` e `settings`) ou que ficam guardados para
+/// rotas futuras do tenant. Os de `SCANNER_PATHS` também.
 const RESERVED_SLUGS: &[&str] = &[
     "about",
     "admin",
@@ -30,7 +33,7 @@ pub fn validate_slug(slug: &str) -> Result<(), ApiError> {
     if !is_well_formed(slug) {
         return Err(ApiError::invalid("tournament.slug_invalid"));
     }
-    if RESERVED_SLUGS.contains(&slug) {
+    if RESERVED_SLUGS.contains(&slug) || SCANNER_PATHS.contains(&slug) {
         return Err(ApiError::invalid("tournament.slug_reserved"));
     }
     Ok(())
@@ -47,9 +50,11 @@ mod tests {
             validate_slug("copa_outubro").unwrap_err().code,
             "tournament.slug_invalid"
         );
-        assert_eq!(
-            validate_slug("new").unwrap_err().code,
-            "tournament.slug_reserved"
-        );
+        for reserved in ["new", "jenkins"] {
+            assert_eq!(
+                validate_slug(reserved).unwrap_err().code,
+                "tournament.slug_reserved"
+            );
+        }
     }
 }

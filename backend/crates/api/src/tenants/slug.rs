@@ -1,8 +1,11 @@
-use crate::shared::{ApiError, slug::is_well_formed};
+use crate::shared::{
+    ApiError,
+    slug::{SCANNER_PATHS, is_well_formed},
+};
 
-/// Slugs que colidem com rotas do front em `/{locale}/...` (hoje `new`,
-/// `invite`, `login`, `signup`, `account`, `email` e `veto`) ou que ficam
-/// guardados para rotas futuras.
+/// Slugs que colidem com rotas do front na raiz (hoje `new`, `invite`, `login`,
+/// `signup`, `account`, `email`, `help`, `admin`, `auth` e `veto`) ou que ficam
+/// guardados para rotas futuras. Os de `SCANNER_PATHS` também.
 const RESERVED_SLUGS: &[&str] = &[
     "about",
     "account",
@@ -39,7 +42,7 @@ pub fn validate_slug(slug: &str) -> Result<(), ApiError> {
     if !is_well_formed(slug) {
         return Err(ApiError::invalid("tenant.slug_invalid"));
     }
-    if RESERVED_SLUGS.contains(&slug) {
+    if RESERVED_SLUGS.contains(&slug) || SCANNER_PATHS.contains(&slug) {
         return Err(ApiError::invalid("tenant.slug_reserved"));
     }
     Ok(())
@@ -56,7 +59,7 @@ mod tests {
             validate_slug("Quake").unwrap_err().code,
             "tenant.slug_invalid"
         );
-        for reserved in ["invite", "veto"] {
+        for reserved in ["invite", "veto", "solr"] {
             assert_eq!(
                 validate_slug(reserved).unwrap_err().code,
                 "tenant.slug_reserved"

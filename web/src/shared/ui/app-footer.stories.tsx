@@ -7,7 +7,7 @@ const meta = {
   component: AppFooter,
   parameters: {
     layout: "fullscreen",
-    nextjs: { navigation: { pathname: "/pt/arena-brasil/copa-de-duelo" } },
+    nextjs: { navigation: { pathname: "/arena-brasil/copa-de-duelo" } },
   },
 } satisfies Meta<typeof AppFooter>;
 

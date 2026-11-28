@@ -19,7 +19,8 @@ type Own = {
   /**
    * A mesma página em outro idioma (só o `LocaleSwitcher` usa): `<a>` comum,
    * que carrega tudo de novo. A navegação do Next troca o `<html>` sem rodar
-   * o script do tema, e o tema escolhido se perde.
+   * o script do tema, e o tema escolhido se perde. Leva o prefixo do idioma
+   * (`/es/...`), que o proxy grava no cookie e tira do endereço.
    */
   locale?: ComponentProps<typeof IntlLink>["locale"];
   className?: string;
@@ -33,7 +34,7 @@ type Props = Own &
   >;
 
 /**
- * Link do Carbon sobre o `Link` do i18n (mantém o prefixo de idioma). Solto,
+ * Link do Carbon sobre o `Link` do i18n. Solto,
  * fica azul e, no celular, com 48px de altura para o dedo; no meio do texto,
  * use `inline` (sublinhado). Repassa `aria-label` e as outras props de
  * acessibilidade ao link.
@@ -51,7 +52,10 @@ export function Link({
   return (
     <CarbonLink
       {...(locale
-        ? { href: getPathname({ href, locale }), hrefLang: locale }
+        ? {
+            href: getPathname({ href, locale, forcePrefix: true }),
+            hrefLang: locale,
+          }
         : // O Carbon tipa href como string; quem o recebe é o Link do i18n.
           { as: IntlLink, href: href as string })}
       inline={inline}

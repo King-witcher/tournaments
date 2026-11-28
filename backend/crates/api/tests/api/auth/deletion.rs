@@ -81,7 +81,7 @@ async fn scheduling_ends_every_session_and_emails_the_date() {
     let when = scheduled.format("%d/%m/%Y %H:%M").to_string();
     assert!(email.text.contains(&when), "{}", email.text);
     assert!(
-        email.text.contains(&format!("{WEB}/pt/login")),
+        email.text.contains(&format!("{WEB}/login")),
         "{}",
         email.text
     );

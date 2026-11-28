@@ -1,4 +1,4 @@
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { memo, useState } from "react";
 
 import { useIsClient } from "@/shared/hooks/use-is-client";
@@ -38,13 +38,12 @@ export const TournamentIdentityFields = memo(function TournamentIdentityFields({
   slugReadOnly = false,
 }: Props) {
   const t = useTranslations("TournamentForm");
-  const locale = useLocale();
   const isClient = useIsClient();
   const [slugEdited, setSlugEdited] = useState(false);
   const [nameLeft, setNameLeft] = useState(false);
   // O domínio só no navegador: o servidor não sabe por qual endereço entraram.
   const host = isClient ? window.location.host : "";
-  const address = `${host}/${locale}/${tenant}/${values.slug || t("slugPlaceholder")}`;
+  const address = `${host}/${tenant}/${values.slug || t("slugPlaceholder")}`;
 
   return (
     <>

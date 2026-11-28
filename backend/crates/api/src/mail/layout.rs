@@ -242,7 +242,7 @@ mod tests {
             }),
             action: Action {
                 label: "Abrir".into(),
-                url: "https://site.test/pt/x#abc".into(),
+                url: "https://site.test/x#abc".into(),
             },
             note: Some("Vale 1 hora.".into()),
         }
@@ -250,7 +250,7 @@ mod tests {
 
     #[test]
     fn html_escapes_every_text() {
-        let email = compose(Locale::Pt, "https://site.test/pt", "a@b.com", content(true));
+        let email = compose(Locale::Pt, "https://site.test/", "a@b.com", content(true));
         assert!(email.html.contains("Título &lt;b&gt;"));
         assert!(email.html.contains("Primeiro &amp; único."));
         assert!(email.html.contains("Faça &quot;isto&quot;."));
@@ -260,7 +260,7 @@ mod tests {
 
     #[test]
     fn text_and_html_carry_the_same_content() {
-        let email = compose(Locale::Es, "https://site.test/es", "a@b.com", content(true));
+        let email = compose(Locale::Es, "https://site.test/", "a@b.com", content(true));
         assert_eq!(email.subject, "Título <b> · Telefrag");
         for part in [
             "Primeiro & único.",
@@ -271,11 +271,11 @@ mod tests {
         ] {
             assert!(email.text.contains(part), "{part}");
         }
-        assert!(email.text.contains("Abrir: https://site.test/pt/x#abc\n"));
+        assert!(email.text.contains("Abrir: https://site.test/x#abc\n"));
         assert_eq!(
             email
                 .html
-                .matches("href=\"https://site.test/pt/x#abc\"")
+                .matches("href=\"https://site.test/x#abc\"")
                 .count(),
             2
         );
@@ -299,12 +299,7 @@ mod tests {
 
     #[test]
     fn alert_only_when_given() {
-        let email = compose(
-            Locale::Pt,
-            "https://site.test/pt",
-            "a@b.com",
-            content(false),
-        );
+        let email = compose(Locale::Pt, "https://site.test/", "a@b.com", content(false));
         assert!(!email.html.contains("#fcf4d6"));
         assert!(!email.text.contains("Não foi você?"));
         assert!(!email.html.contains("042917"));

@@ -47,9 +47,7 @@ async fn account_is_created_only_by_the_link() {
     let email = mailbox(&db).next().await;
     assert_eq!(email.to, "joaosilva@gmail.com");
     assert!(
-        email
-            .text
-            .contains("http://localhost:4001/pt/signup/confirm#"),
+        email.text.contains("http://localhost:4001/signup/confirm#"),
         "{}",
         email.text
     );
@@ -91,7 +89,7 @@ async fn signup_uses_the_locale_and_refuses_bad_input() {
     let (status, _, _) = send_json(&app, Method::POST, "/auth/signup", None, body).await;
     assert_eq!(status, StatusCode::ACCEPTED);
     let email = mailbox(&db).next().await;
-    assert!(email.text.contains("/es/signup/confirm#"));
+    assert!(email.text.contains("/signup/confirm#"));
     assert!(
         email.subject.contains("Confirma tu email"),
         "{}",
@@ -104,7 +102,7 @@ async fn signup_uses_the_locale_and_refuses_bad_input() {
     let (status, _, _) = send_json(&app, Method::POST, "/auth/signup", None, body).await;
     assert_eq!(status, StatusCode::ACCEPTED);
     let email = mailbox(&db).next().await;
-    assert!(email.text.contains("/en/signup/confirm#"));
+    assert!(email.text.contains("/signup/confirm#"));
     assert!(
         email.subject.contains("Confirm your email"),
         "{}",
@@ -201,7 +199,7 @@ async fn email_in_use_warns_its_owner_without_revealing_it() {
         "{}",
         email.subject
     );
-    assert!(email.text.contains("/pt/login/email\n"), "{}", email.text);
+    assert!(email.text.contains("/login/email\n"), "{}", email.text);
     assert!(!email.text.contains('#'), "não leva link de cadastro");
     let pending: bool = redis(&db)
         .query(&Cmd::exists(redis(&db).key("signup:dona@outlook.com")))
@@ -223,7 +221,7 @@ async fn email_in_use_warns_its_owner_without_revealing_it() {
         StatusCode::ACCEPTED
     );
     let email = mailbox(&db).next().await;
-    assert!(email.text.contains("/pt/login/email\n"), "{}", email.text);
+    assert!(email.text.contains("/login/email\n"), "{}", email.text);
 }
 
 #[tokio::test]

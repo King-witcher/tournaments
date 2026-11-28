@@ -10,7 +10,7 @@
  *   visível, não mostra nada (a página já mostrou o toast pelo WebSocket);
  *   senão, a notificação no idioma da inscrição, com `tag` por código e
  *   caminho (o aviso repetido substitui o anterior, tocando de novo) e o
- *   endereço `/{locale}{path}`. O corpo é a frase do aviso (nem todo código
+ *   endereço `path` (o idioma não vai no endereço). O corpo é a frase do aviso (nem todo código
  *   tem) e, na última linha, o torneio ou a comunidade, menos quando o título
  *   já o tem (a regra de `useNoticeText`).
  * - `notificationclick`: foca a janela que já está nesse endereço ou abre
@@ -97,7 +97,7 @@ async function show(notice) {
     renotify: true,
     icon: "/icon",
     lang: content.locale,
-    data: { url: "/" + content.locale + path },
+    data: { url: path },
   });
 }
 

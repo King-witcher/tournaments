@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ConfirmModal } from "./confirm-modal";
@@ -8,7 +8,7 @@ import { ConfirmModal } from "./confirm-modal";
 type Props = {
   /** Há mudança não salva: sair pergunta. */
   unsaved: boolean;
-  /** O endereço da página, sem o idioma (`/{tenant}/settings`). */
+  /** O endereço da página (`/{tenant}/settings`). */
   path: string;
   /** As páginas abaixo de `path` não contam como sair: o que foi mudado continua lá. */
   subpaths?: boolean;
@@ -28,14 +28,12 @@ type Props = {
  */
 export function LeaveGuard({ unsaved, path, subpaths = false, text }: Props) {
   const t = useTranslations("Common.leave");
-  const locale = useLocale();
   const [leaving, setLeaving] = useState<HTMLAnchorElement>();
   // O clique de "Sair sem salvar", que segue o link sem perguntar de novo.
   const bypass = useRef(false);
 
   useEffect(() => {
     if (!unsaved) return;
-    const prefix = `/${locale}${path}`;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
     };
@@ -65,8 +63,8 @@ export function LeaveGuard({ unsaved, path, subpaths = false, text }: Props) {
       // Fora do site, o navegador descarrega a página: vale o `beforeunload`.
       if (url.origin !== window.location.origin) return;
       if (
-        url.pathname === prefix ||
-        (subpaths && url.pathname.startsWith(`${prefix}/`))
+        url.pathname === path ||
+        (subpaths && url.pathname.startsWith(`${path}/`))
       ) {
         return;
       }
@@ -80,7 +78,7 @@ export function LeaveGuard({ unsaved, path, subpaths = false, text }: Props) {
       window.removeEventListener("beforeunload", onBeforeUnload);
       window.removeEventListener("click", onClick, true);
     };
-  }, [unsaved, locale, path, subpaths]);
+  }, [unsaved, path, subpaths]);
 
   return (
     <ConfirmModal

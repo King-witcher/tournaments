@@ -349,7 +349,7 @@ async fn new_email_counts_only_after_the_link() {
 
     let email = mailbox(&db).next().await;
     assert_eq!(email.to, "raphaq@gmail.com");
-    assert!(email.text.contains("/pt/email/confirm#"), "{}", email.text);
+    assert!(email.text.contains("/email/confirm#"), "{}", email.text);
     // O link não pede login: pode abrir em outro aparelho.
     assert_eq!(
         confirm(&app, &link_token(&email)).await.0,

@@ -33,7 +33,7 @@ pub async fn message(state: &AppState, job: &Job) -> Result<Option<Value>, sqlx:
     let to = addressed(spec.to, &people, job.mention_players, job.locale);
 
     let mut extra = vec![
-        ("link", link(&state.auth.web_origin, job.locale, &job.path)),
+        ("link", link(&state.auth.web_origin, &job.path)),
         ("to", to.text),
         ("score_part", score_part(&job.params)),
     ];
@@ -53,7 +53,7 @@ pub async fn message(state: &AppState, job: &Job) -> Result<Option<Value>, sqlx:
 pub fn test_message(origin: &str, slug: &str, community: &str, locale: Locale) -> Value {
     let extra = [
         ("community", escape(community)),
-        ("link", link(origin, locale, &format!("/{slug}"))),
+        ("link", link(origin, &format!("/{slug}"))),
     ];
     let content = catalog::render(catalog::test_text(locale), &Value::Null, &extra);
     body(&content, &[])
@@ -67,8 +67,10 @@ fn body(content: &str, mentioned: &[String]) -> Value {
     })
 }
 
-fn link(origin: &str, locale: Locale, path: &str) -> String {
-    format!("{origin}/{}{path}", locale.as_str())
+/// Sem o idioma, como todo endereço do front: quem abre vê o do próprio
+/// navegador (o cookie ou o `Accept-Language`; sem nenhum, o português).
+fn link(origin: &str, path: &str) -> String {
+    format!("{origin}{path}")
 }
 
 /// ` (2-1)` quando o aviso traz o placar.

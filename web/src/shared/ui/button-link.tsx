@@ -9,7 +9,7 @@ import { Button as CarbonButton } from "./carbon/button";
 import { DescribedByContext } from "./described-by-context";
 
 type Props = {
-  /** Destino, com o prefixo de idioma posto pelo `Link` do i18n. */
+  /** Destino, sem o idioma (`Link` do i18n). */
   href: Href;
   children: ReactNode;
   kind?: ButtonKind;

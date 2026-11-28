@@ -62,7 +62,7 @@ async fn the_link_puts_the_email_and_enters() {
 
     let email = granted(&app, &db, &root, ana.id).await;
     assert_eq!(email.to, ADDRESS);
-    assert!(email.text.contains("/pt/email/grant#"), "{}", email.text);
+    assert!(email.text.contains("/email/grant#"), "{}", email.text);
     assert!(email.text.contains("conta Ana"), "{}", email.text);
     assert_eq!(email_of_account(&db, ana.id).await, None, "só com o clique");
 

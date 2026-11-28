@@ -127,7 +127,7 @@ pub fn notice(web: &str, locale: Locale, to: &str, notice: &Notice) -> Email {
         }),
         action: Action {
             label: label.into(),
-            url: page(web, locale, path),
+            url: page(web, path),
         },
         note: Some(why.into()),
     };
@@ -151,7 +151,7 @@ pub fn account_deletion_scheduled(
     to: &str,
     due: DateTime<Utc>,
 ) -> Email {
-    let url = page(web, locale, "/login");
+    let url = page(web, "/login");
     let when = due.format(date_format(locale));
     let content = match locale {
         Locale::Pt => Content {
@@ -219,7 +219,7 @@ pub fn account_deletion_scheduled(
 /// O lembrete na véspera da exclusão da conta: a data (em UTC) e que entrar
 /// cancela. O botão leva ao login.
 pub fn account_deletion_reminder(web: &str, locale: Locale, to: &str, due: DateTime<Utc>) -> Email {
-    let url = page(web, locale, "/login");
+    let url = page(web, "/login");
     let when = due.format(date_format(locale));
     let content = match locale {
         Locale::Pt => Content {

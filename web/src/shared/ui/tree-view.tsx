@@ -28,7 +28,7 @@ type TreeNodeProps = Omit<ComponentProps<typeof CarbonTreeNode>, "href"> & {
 
 /**
  * Um nó do `TreeView` (`TreeNode` do Carbon); os filhos são outros nós. Com
- * `href`, vira link para página interna: o endereço tem o prefixo de idioma
+ * `href`, vira link para página interna: um `<a>` de verdade
  * (abre em outra aba com Ctrl ou o botão do meio) e o clique comum navega
  * sem recarregar.
  */

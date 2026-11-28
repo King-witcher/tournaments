@@ -4,7 +4,7 @@ import { CodeSnippetSkeleton } from "./carbon/code-snippet";
 import { Stack } from "./carbon/stack";
 import { CodeSnippet } from "./code-snippet";
 
-const link = "https://telefrag.gg/pt/invite/7Hq2xKp9Lm4vRt8sWz3nYb6cDf1gJe5a";
+const link = "https://telefrag.gg/invite/7Hq2xKp9Lm4vRt8sWz3nYb6cDf1gJe5a";
 
 const rules = Array.from(
   { length: 20 },

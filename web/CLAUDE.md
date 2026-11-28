@@ -6,7 +6,7 @@
 - Bun para pacotes e scripts; Biome para lint e formatação (não ESLint/Prettier; confere também os `.scss`). `src/shared/api/schema.d.ts` é gerado: não edite à mão, rode `bun run gen:api`.
 - Todo texto visível vem de `messages/<idioma>/<Namespace>.json` (next-intl), nada de texto no JSX; chave nova entra em `pt`, `es` e `en`. Códigos da API (status, erros) são traduzidos aqui.
 - O idioma é o segmento raiz `[locale]`; no servidor, `getTranslations` já lê o idioma de `next/root-params` (não passe locale à mão).
-- Links e redirects pelo `src/i18n/navigation.ts`, não por `next/link`/`next/navigation`, para manter o prefixo de idioma. Link visível: `Link`/`ButtonLink` de `shared/ui`. Tipo de destino: `Href`, de `@/i18n/navigation`.
+- Links e redirects pelo `src/i18n/navigation.ts`, não por `next/link`/`next/navigation` (o idioma não vai no endereço: `i18n/routing.ts`). Link visível: `Link`/`ButtonLink` de `shared/ui`. Tipo de destino: `Href`, de `@/i18n/navigation`.
 - Cache Components está ligado: dado buscado a cada requisição fica dentro de `<Suspense>`.
 - Interface: Carbon Design System v11 (`@carbon/react`, `@carbon/icons-react`). O que cada página é está em `docs/design.md`; aqui fica o como.
 

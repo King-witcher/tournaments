@@ -35,7 +35,7 @@ type Props = {
   /**
    * Os idiomas, na ordem em que aparecem; o primeiro vale para o `<html>` e o
    * cabeçalho. Mais de um quando não dá para saber qual a pessoa lê (404 de
-   * um endereço sem prefixo de idioma).
+   * um endereço fora das rotas com idioma).
    */
   locales: Locale[];
   /** `failed`: erro de execução (com `retry`); `notFound`: endereço inexistente. */

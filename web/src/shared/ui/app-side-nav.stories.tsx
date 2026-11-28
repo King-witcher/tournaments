@@ -62,7 +62,7 @@ export const Area: Story = {
  */
 export const Except: Story = {
   parameters: {
-    nextjs: { navigation: { pathname: "/pt/arena-sul/members/7" } },
+    nextjs: { navigation: { pathname: "/arena-sul/members/7" } },
   },
   args: {
     label: "Menu da comunidade",

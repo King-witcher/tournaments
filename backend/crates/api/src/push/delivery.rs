@@ -1,7 +1,7 @@
 //! O envio de um aviso por Web Push, que o despachante do tempo real chama:
 //! uma requisição por inscrição das pessoas do aviso. O corpo é o `Notice`
 //! em JSON com o idioma da inscrição (`{code, params, path, locale}`), que o
-//! service worker usa para traduzir e montar o endereço (`/{locale}{path}`).
+//! service worker usa para traduzir; o endereço é o `path`, sem o idioma.
 
 use serde::Serialize;
 use serde_json::Value;

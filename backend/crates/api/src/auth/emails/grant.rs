@@ -14,7 +14,7 @@ pub const EMAIL_GRANT_TTL_SECS: u64 = 24 * 60 * 60;
 
 /// `name` é o nome exibido da conta, para a pessoa saber qual é.
 pub fn email_grant(web: &str, locale: Locale, to: &str, token: &str, name: &str) -> Email {
-    let url = format!("{}#{token}", page(web, locale, "/email/grant"));
+    let url = format!("{}#{token}", page(web, "/email/grant"));
     let content = match locale {
         Locale::Pt => Content {
             title: "Entre na sua conta".into(),

@@ -157,7 +157,7 @@ const exemplo = (
 /** A anatomia da página: casca, cabeçalho, abas e seções. */
 export const Complete: Story = {
   parameters: {
-    nextjs: { navigation: { pathname: "/pt/arena-brasil/copa-de-duelo" } },
+    nextjs: { navigation: { pathname: "/arena-brasil/copa-de-duelo" } },
     docs: { story: { inline: false, height: "600px" } },
   },
   render: () => exemplo,

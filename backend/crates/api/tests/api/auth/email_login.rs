@@ -99,7 +99,7 @@ async fn code_enters_and_the_link_stops_working() {
     let email = mailbox(&db).next().await;
     assert_eq!(email.to, ADDRESS);
     assert!(
-        email.text.contains("/pt/login/email/confirm#"),
+        email.text.contains("/login/email/confirm#"),
         "{}",
         email.text
     );
@@ -163,7 +163,7 @@ async fn any_account_with_email_enters_and_in_its_language() {
         email.subject
     );
     assert!(
-        email.text.contains("/es/login/email/confirm#"),
+        email.text.contains("/login/email/confirm#"),
         "{}",
         email.text
     );
@@ -189,7 +189,7 @@ async fn any_account_with_email_enters_and_in_its_language() {
         "{}",
         email.subject
     );
-    assert!(email.text.contains("/en/login/email/confirm#"));
+    assert!(email.text.contains("/login/email/confirm#"));
     assert!(
         email.text.contains("valid for 15 minutes"),
         "{}",
@@ -450,7 +450,7 @@ async fn notices_do_not_block_entering() {
         StatusCode::ACCEPTED
     );
     let notice = mailbox(&db).next().await;
-    assert!(notice.text.contains("/pt/login/email\n"), "{}", notice.text);
+    assert!(notice.text.contains("/login/email\n"), "{}", notice.text);
 
     assert_eq!(request(&app, ADDRESS).await, StatusCode::ACCEPTED);
     let email = mailbox(&db).next().await;
