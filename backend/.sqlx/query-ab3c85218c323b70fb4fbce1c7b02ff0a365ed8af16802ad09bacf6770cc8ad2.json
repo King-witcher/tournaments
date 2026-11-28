@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select f.id, f.message, f.status, f.note, f.created_at, f.page_path, f.locale,\n                  f.user_agent, f.viewport_width, f.viewport_height, f.theme,\n                  f.author_id, a.display_name as \"author_name?\",\n                  exists (select 1 from tenant_members m\n                          where m.tenant_id = f.tenant_id and m.user_id = f.author_id\n                            and m.left_at is null) as \"author_member!\",\n                  f.assignee_id, s.display_name as \"assignee_name?\",\n                  t.slug as \"tenant_slug?\", t.name as \"tenant_name?\",\n                  tr.slug as \"tournament_slug?\", tr.name as \"tournament_name?\"\n           from feedback f\n           left join users a on a.id = f.author_id\n           left join users s on s.id = f.assignee_id\n           left join tenants t on t.id = f.tenant_id\n           left join tournaments tr on tr.id = f.tournament_id\n           where f.id = $1",
+  "query": "select f.id as \"id!\", f.message as \"message!\", f.status as \"status!\", f.note,\n                  f.created_at as \"created_at!\", f.page_path as \"page_path!\", f.locale as \"locale!\",\n                  f.user_agent as \"user_agent!\", f.viewport_width, f.viewport_height, f.theme as \"theme!\",\n                  f.author_id, a.display_name as \"author_name?\",\n                  exists (select 1 from tenant_members m\n                          where m.tenant_id = f.tenant_id and m.user_id = f.author_id\n                            and m.left_at is null) as \"author_member!\",\n                  f.assignee_id, s.display_name as \"assignee_name?\",\n                  t.slug as \"tenant_slug?\", t.name as \"tenant_name?\",\n                  tr.slug as \"tournament_slug?\", tr.name as \"tournament_name?\"\n           from feedback f\n           left join users a on a.id = f.author_id\n           left join users s on s.id = f.assignee_id\n           left join tenants t on t.id = f.tenant_id\n           left join tournaments tr on tr.id = f.tournament_id\n           where f.id = $1",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
+        "name": "id!",
         "type_info": "Int8",
         "origin": {
           "Table": {
@@ -16,7 +16,7 @@
       },
       {
         "ordinal": 1,
-        "name": "message",
+        "name": "message!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -27,7 +27,7 @@
       },
       {
         "ordinal": 2,
-        "name": "status",
+        "name": "status!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -49,7 +49,7 @@
       },
       {
         "ordinal": 4,
-        "name": "created_at",
+        "name": "created_at!",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
@@ -60,7 +60,7 @@
       },
       {
         "ordinal": 5,
-        "name": "page_path",
+        "name": "page_path!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -71,7 +71,7 @@
       },
       {
         "ordinal": 6,
-        "name": "locale",
+        "name": "locale!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -82,7 +82,7 @@
       },
       {
         "ordinal": 7,
-        "name": "user_agent",
+        "name": "user_agent!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -115,7 +115,7 @@
       },
       {
         "ordinal": 10,
-        "name": "theme",
+        "name": "theme!",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -247,5 +247,5 @@
       true
     ]
   },
-  "hash": "33f06bf285836145ecdc553292d5ce61c466010929f803017d76582a99826c2c"
+  "hash": "ab3c85218c323b70fb4fbce1c7b02ff0a365ed8af16802ad09bacf6770cc8ad2"
 }

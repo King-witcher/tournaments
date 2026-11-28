@@ -25,7 +25,8 @@ pub async fn page(
     .fetch_one(db)
     .await?;
     let rows = sqlx::query!(
-        r#"select f.id, left(f.message, 200) as "excerpt!", f.status, f.created_at,
+        r#"select f.id as "id!", left(f.message, 200) as "excerpt!", f.status as "status!",
+                  f.created_at as "created_at!",
                   f.author_id, a.display_name as "author_name?",
                   f.assignee_id, s.display_name as "assignee_name?",
                   t.slug as "tenant_slug?", t.name as "tenant_name?",
@@ -73,8 +74,9 @@ pub struct Detail {
 
 pub async fn detail(db: &PgPool, id: i64) -> Result<Option<Detail>, ApiError> {
     let Some(r) = sqlx::query!(
-        r#"select f.id, f.message, f.status, f.note, f.created_at, f.page_path, f.locale,
-                  f.user_agent, f.viewport_width, f.viewport_height, f.theme,
+        r#"select f.id as "id!", f.message as "message!", f.status as "status!", f.note,
+                  f.created_at as "created_at!", f.page_path as "page_path!", f.locale as "locale!",
+                  f.user_agent as "user_agent!", f.viewport_width, f.viewport_height, f.theme as "theme!",
                   f.author_id, a.display_name as "author_name?",
                   exists (select 1 from tenant_members m
                           where m.tenant_id = f.tenant_id and m.user_id = f.author_id
