@@ -24,9 +24,10 @@ type Props = { tenant: string; slug: string; matchKey: string };
  * código e lados com o placar depois da primeira partida enviada, estado e,
  * embaixo, como terminou), os passos (Pronto, Mapas e Campeões com veto no
  * torneio, e uma partida por passo, cada uma num cartão com o envio ou o
- * resultado e o que dá para fazer nela), o aviso de correção recusada, as
- * outras séries que esperam quem vê e, fechado no fim, o histórico (o da
- * série e o do veto). Lê a sessão: fica em `<Suspense>`.
+ * resultado, o que dá para fazer nela e o que aconteceu nela), o aviso de
+ * correção recusada, as outras séries que esperam quem vê e, fechado no fim e
+ * só para a organização, o registro (a série e o veto juntos). Lê a sessão:
+ * fica em `<Suspense>`.
  */
 export async function MatchView({ tenant, slug, matchKey }: Props) {
   // Os screenshots de cada partida (GameScreenshots) saem deste pedido:

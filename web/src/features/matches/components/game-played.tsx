@@ -7,6 +7,7 @@ import { Tile } from "@/shared/ui/carbon/tile";
 import { gameRowId, type MatchTarget } from "../lib/match-target";
 import { GameAcceptContest } from "./game-accept-contest";
 import styles from "./game-card.module.scss";
+import { GameEvents } from "./game-events";
 import { GameFrags } from "./game-frags";
 import { GameOrganizerActions } from "./game-organizer-actions";
 import { GameOutcome } from "./game-outcome";
@@ -34,7 +35,7 @@ type Props = {
  * e os campeões), os frags embaixo de cada lado, o que ela diz (quem venceu,
  * o estado), o que quem vê pode fazer nela (confirmar, contestar, aceitar a
  * contestação, as ações da organização; ao colega que não pode, que é o capitão
- * quem responde) e os screenshots.
+ * quem responde), os screenshots e, no rodapé, o que aconteceu nela.
  */
 export function GamePlayed({
   target,
@@ -96,6 +97,7 @@ export function GamePlayed({
           number={g.number}
           focusId={gameRowId(g.number)}
         />
+        <GameEvents number={g.number} />
       </Layer>
     </Tile>
   );

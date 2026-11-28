@@ -15,14 +15,15 @@ type Props = {
 
 /**
  * O passo Mapas (modo veto): o título com o desfazer ao lado, de quem é a
- * vez e o tempo, a grade do pool e o erro da última ação.
+ * vez e o tempo, a grade do pool (cada mapa que saiu com o número do passo e
+ * quem agiu; feito o passo, na ordem do veto) e o erro da última ação.
  */
 export function MapsStep({ done = false }: Props) {
   const t = useTranslations("Match.steps");
   return (
     <Section title={t("maps")} action={done ? undefined : <VetoUndo />}>
       <VetoTurnArea turn={!done}>
-        <VetoMapBoard />
+        <VetoMapBoard ordered={done} />
       </VetoTurnArea>
       {!done && <VetoError />}
     </Section>

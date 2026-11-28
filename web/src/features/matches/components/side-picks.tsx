@@ -6,6 +6,7 @@ import type { components } from "@/shared/api/schema";
 import { cn } from "@/shared/lib/cn";
 import { StatusTag } from "@/shared/ui/status-tag";
 import { perPlayer } from "../lib/veto";
+import { type DraftOrder, draftPickKey } from "../lib/veto-order";
 import { ChampionFigure } from "./champion-figure";
 import styles from "./side-picks.module.scss";
 
@@ -21,6 +22,11 @@ type Props = {
    * partida, com o retrato quadrado (`big`), por lado e por jogador.
    */
   size?: "sm" | "md" | "lg";
+  /**
+   * A ordem dos picks (`draftOrder`), no resumo do draft: o número do passo
+   * e, no que o capitão fez por um colega, por quem.
+   */
+  order?: DraftOrder["picks"];
 };
 
 /**
@@ -28,16 +34,29 @@ type Props = {
  * duelo alternado, um (ou o quadro vazio, a escolher); no pick por jogador, um por
  * jogador, com quem está escolhendo agora, quem falta e quem já escolheu às cegas
  * (sem dizer o quê), com quem vê marcado como "Você" e o capitão marcado. Na sala
- * sem nomes (`nameless`), só os retratos: os lugares não têm dono.
+ * sem nomes (`nameless`), só os retratos: os lugares não têm dono. Com
+ * `order`, embaixo de cada campeão, em texto discreto, o número do passo, o
+ * sorteado e, quando o capitão escolheu por um colega, "por" ele ("6º · por
+ * Ana").
  */
-export function SidePicks({ veto, game, side, viewerId, size = "md" }: Props) {
+export function SidePicks({
+  veto,
+  game,
+  side,
+  viewerId,
+  size = "md",
+  order,
+}: Props) {
   const t = useTranslations("Match.veto.draft");
   const tMember = useTranslations("Member");
   if (!perPlayer(veto)) {
+    const step = order?.[draftPickKey(game.game, side)];
     return (
       <ChampionFigure
         champion={game[`pick_${side}`]}
         empty={t("toPick")}
+        order={step?.order}
+        drawn={step?.drawn}
         size={size}
       />
     );
@@ -78,6 +97,17 @@ export function SidePicks({ veto, game, side, viewerId, size = "md" }: Props) {
         status: choosing ? ("choosing" as const) : null,
       })),
   ];
+  // O que vem embaixo do campeão escolhido: "6º · sorteado", "5º · por Ana".
+  const detail = (userId: number, drawn: boolean) => {
+    const step = order?.[draftPickKey(game.game, side, userId)];
+    return [
+      step?.order != null && t("order", { order: step.order }),
+      drawn && t("drawn"),
+      step?.by != null && t("pickedBy", { name: nick(step.by) }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
   if (players.length === 0) {
     return <ChampionFigure champion={null} empty={t("toPick")} size={size} />;
   }
@@ -123,8 +153,8 @@ export function SidePicks({ veto, game, side, viewerId, size = "md" }: Props) {
                 {t(p.status)}
               </span>
             )}
-            {p.champion && p.drawn && (
-              <span className={styles.status}>{t("drawn")}</span>
+            {p.champion && detail(p.id, p.drawn) && (
+              <span className={styles.status}>{detail(p.id, p.drawn)}</span>
             )}
           </div>
         </li>

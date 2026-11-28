@@ -10,6 +10,8 @@ import { IconIndicator } from "@/shared/ui/icon-indicator";
 import { Panel } from "@/shared/ui/panel";
 import { Section } from "@/shared/ui/section";
 import { useVetoBoard } from "../hooks/use-veto-board";
+import { readyMarks } from "../lib/ready-marks";
+import { ReadyMarks } from "./ready-marks";
 import { TurnElsewhereNotice } from "./turn-elsewhere-notice";
 import { VetoError } from "./veto-error";
 import styles from "./veto-ready.module.scss";
@@ -39,7 +41,9 @@ type Props = {
  * colega e "Começar o veto agora" para a organização (na sala, para a gestão).
  * No round robin, com a vez de quem vê em outra série, o aviso de qual é; com o
  * time já pronto em outra, "Pronto" confirma antes de passar o "Pronto" para
- * esta. Feito, a lista e quem começou sem esperar, se foi a organização.
+ * esta. Embaixo de cada lado, desde quando está pronto (nos times, quem já
+ * marcou e quando). Feito, a lista e quem começou sem esperar, se foi a
+ * organização.
  */
 export function VetoReady({ done = false, room = false, elsewhere }: Props) {
   const t = useTranslations("Match.veto");
@@ -65,6 +69,16 @@ export function VetoReady({ done = false, room = false, elsewhere }: Props) {
       .filter((p) => p.side === side)
       .map((p) => shownNickname(p.nickname, tMember("deletedAccount")))
       .join(", ");
+  const readyAt = readyMarks(veto.history);
+  // Por nome só nos times com nomes; no duelo o nome já está no lado, e na
+  // sala sem nomes vale a hora em que o lado ficou pronto (a última marca).
+  const byName = teams && !veto.nameless;
+  const marks = (side: "a" | "b") => {
+    const list = readyAt[side];
+    if (byName) return list;
+    const last = list.at(-1);
+    return ready[side] && last ? [{ ...last, actor: null }] : [];
+  };
 
   return (
     <Panel>
@@ -95,12 +109,13 @@ export function VetoReady({ done = false, room = false, elsewhere }: Props) {
                   name: names[side],
                 })}
               />
+              <ReadyMarks marks={marks(side)} byName={byName} />
               {!done &&
                 teams &&
                 !veto.nameless &&
                 !ready[side] &&
                 waiting(side) && (
-                  <p className={styles.waiting}>
+                  <p className={styles.detail}>
                     {t("waitingFor", { names: waiting(side) })}
                   </p>
                 )}

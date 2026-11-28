@@ -8,6 +8,7 @@ import { Tile } from "@/shared/ui/carbon/tile";
 import { gameRowId, type MatchTarget } from "../lib/match-target";
 import styles from "./game-card.module.scss";
 import { GameCardGate } from "./game-card-gate";
+import { GameEvents } from "./game-events";
 import { GameForm } from "./game-form";
 import { GameVersus } from "./game-versus";
 
@@ -30,6 +31,7 @@ type Props = {
  * de tela no fim; sem veto, com a escolha do mapa); para os outros, os
  * screenshots e "aguardando envio" (ao colega, que é o capitão quem envia) e,
  * para a organização que não envia, o lançamento fechado num bloco (é exceção).
+ * No rodapé, o que já aconteceu nela (o envio anulado para jogar de novo).
  * Durante a votação, sem nada a
  * mostrar ainda, quem joga não vê o cartão (`GameCardGate`, pela série ao
  * vivo).
@@ -93,6 +95,8 @@ export function GameCard({ target, detail, number, names, maps }: Props) {
               />
             </Accordion>
           )}
+          {/* Os envios anulados para jogar de novo, com a nota da organização. */}
+          <GameEvents number={number} />
         </Layer>
       </Tile>
     </GameCardGate>

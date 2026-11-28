@@ -22,7 +22,7 @@ type Props = {
    * leva a marca), com a altura fixa. O nome fica para o leitor de tela.
    */
   portrait?: boolean;
-  /** Etiqueta curta embaixo do nome ("Partida 2", "Voto de Ana"); só nos mapas. */
+  /** Etiqueta curta embaixo do nome ("1º · Time A", "Partida 2", "Voto de Ana"); só nos mapas. */
   note?: string;
   /**
    * O motivo de quem vê não poder escolher o campeão, na dica discreta do
@@ -30,7 +30,10 @@ type Props = {
    * botão desabilitado, para o motivo abrir também pelo teclado e pelo toque.
    */
   hint?: string;
-  /** O estado por extenso para o leitor de tela ("Banido por Ana"), quando não é botão. */
+  /**
+   * O estado por extenso para o leitor de tela ("Passo 1. Banido por Ana"),
+   * quando não é botão: no lugar da etiqueta, que ele então não lê.
+   */
   described?: string;
   /** Na vez de quem vê: o cartão inteiro vira o botão, com a ação escrita nele. */
   action?: "ban" | "pick";
@@ -121,7 +124,11 @@ export const VetoTile = memo(function VetoTile({
         <span className={portrait ? styles.srOnly : styles.name}>{name}</span>
         {!portrait && (note || Icon) && (
           <span className={styles.state}>
-            <span id={noteId} className={styles.note}>
+            <span
+              id={noteId}
+              className={styles.note}
+              aria-hidden={!action && described ? true : undefined}
+            >
               {note}
             </span>
             {Icon && <Icon aria-hidden size={16} className={styles.icon} />}

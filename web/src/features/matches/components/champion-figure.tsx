@@ -13,6 +13,8 @@ type Props = {
   banned?: boolean;
   /** Sorteado pelo fim do tempo. */
   drawn?: boolean;
+  /** O número do passo no draft ("3º"), onde há ordem. */
+  order?: number | null;
   /** `sm`: bans e linhas compactas; `md`: o resumo do draft; `lg`: o cartão da partida (quadrado). */
   size?: "sm" | "md" | "lg";
 };
@@ -20,13 +22,16 @@ type Props = {
 /**
  * Um campeão no resumo do draft e nos cartões: só o retrato (o nome fica para
  * o leitor de tela). O lugar de quem ainda não escolheu fica com o contorno tracejado, do
- * mesmo tamanho, e embaixo o que falta.
+ * mesmo tamanho, e embaixo o que falta. Embaixo do retrato, em texto
+ * discreto, o número do passo ("3º") e, uma linha abaixo, "sorteado": cada um
+ * na sua linha, porque o retrato do ban é estreito.
  */
 export function ChampionFigure({
   champion,
   empty,
   banned = false,
   drawn = false,
+  order,
   size = "md",
 }: Props) {
   const t = useTranslations("Match.veto.draft");
@@ -45,6 +50,9 @@ export function ChampionFigure({
         )}
       </span>
       {!champion && <span className={styles.empty}>{empty}</span>}
+      {champion && order != null && (
+        <span className={styles.note}>{t("order", { order })}</span>
+      )}
       {drawn && <span className={styles.note}>{t("drawn")}</span>}
     </span>
   );

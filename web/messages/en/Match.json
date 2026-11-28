@@ -66,7 +66,7 @@
   "organizer": {
     "walkover": "Award walkover",
     "walkoverTitle": "Award walkover for match",
-    "comment": "Note in history",
+    "comment": "Note",
     "winner": "Who wins the match?",
     "walkoverEffect": "{name} wins by walkover, with no score. Confirmed games stay, and pending ones are removed.",
     "walkoverEffectDecided": "{name} wins by walkover, with no score, replacing the current result. Confirmed games stay, and pending ones are removed.",
@@ -80,8 +80,7 @@
     "allowed": "You can still correct the map or frags without changing the result."
   },
   "history": {
-    "title": "History",
-    "empty": "Nothing has happened in this match yet.",
+    "title": "Log",
     "drawn": "Tied {maps} to {maps}",
     "score": "{winner} won {winnerMaps} to {loserMaps}",
     "walkover": "Walkover for {winner}",
@@ -118,7 +117,7 @@
     "submit": "Submit game {number}",
     "enter": "Enter game {number}",
     "save": "Save game {number}",
-    "comment": "Note in history",
+    "comment": "Note",
     "vetoedMap": "Map played: {map}."
   },
   "gameOrganizer": {
@@ -128,7 +127,7 @@
     "replay": "Void and replay",
     "replayQuestion": "The result is removed from the match, and the players play and report game {number} again.",
     "replaySubmit": "Void game {number}",
-    "note": "Note in history",
+    "note": "Note",
     "correct": "Correct",
     "correctHint": "The bracket follows the correction. Games that fall after the match is decided are voided.",
     "more": "More actions for game {number}"
@@ -174,8 +173,10 @@
       "unlock": "Turn on sound"
     },
     "maps": {
-      "banned": "Banned by {name}",
-      "picked": "Picked by {name} for game {game}",
+      "banned": "Step {order}. Banned by {name}{drawn, select, yes {, drawn} other {}}",
+      "picked": "Step {order}. Picked by {name} for game {game}{drawn, select, yes {, drawn} other {}}",
+      "order": "{order, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+      "drawn": "drawn",
       "decider": "Decider map, game {game}",
       "kept": "Kept for game {game}",
       "ban": "Ban",
@@ -223,7 +224,6 @@
       "organizerQuestion": "Undo the last veto step? The turn goes back to whoever made it, with full time."
     },
     "history": {
-      "title": "Veto history",
       "timeout": "drawn when time ran out",
       "kinds": {
         "ready": "{name} marked ready.",
@@ -252,13 +252,18 @@
       "drawn": "drawn",
       "you": "You",
       "hidden": "picked",
-      "captain": "Captain"
+      "captain": "Captain",
+      "order": "{order, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+      "pickedBy": "by {name}"
     },
     "blindPick": "Everyone <b>picks</b> at the same time. Champions appear when everyone finishes.",
     "blindPickYours": "<b>Pick</b> a champion for each game. Your picks are final, and the other side only sees them when everyone finishes.",
     "pickedWaitingMate": "You already picked for game {game}. Waiting for {names}.",
     "waitingReadyCaptains": "The veto starts when both captains click “Ready.”",
     "waitingFor": "Waiting for: {names}.",
+    "readyAt": "Ready <when></when>.",
+    "readyList": "Ready:",
+    "readyBy": "{name} <when></when>",
     "forceStartNow": "Start now",
     "forceStartRoomQuestion": "Start without waiting for the others? Anyone who doesn't choose in time gets a random choice.",
     "captainActs": {

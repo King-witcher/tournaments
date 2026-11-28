@@ -13,7 +13,8 @@ import { Section } from "@/shared/ui/section";
 
 /**
  * O fim da sala: o texto para o chat, à vista e com o botão de copiar, e como
- * ficou (o resumo do draft, com os mapas; sem draft, os mapas).
+ * ficou (o resumo do draft, com os mapas; sem draft, os mapas na ordem do
+ * veto).
  */
 export function VetoRoomResult() {
   const t = useTranslations("VetoRoom");
@@ -38,7 +39,7 @@ export function VetoRoomResult() {
           </Column>
         </Grid>
       ) : (
-        <VetoMapBoard />
+        <VetoMapBoard ordered />
       )}
     </Section>
   );

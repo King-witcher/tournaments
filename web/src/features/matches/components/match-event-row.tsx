@@ -6,13 +6,21 @@ import type { components } from "@/shared/api/schema";
 import { LocalDateTime } from "@/shared/ui/local-date-time";
 import styles from "./match-event-row.module.scss";
 
-type Props = { event: components["schemas"]["MatchEvent"] };
+type Props = {
+  event: components["schemas"]["MatchEvent"];
+  /**
+   * No cartão da própria partida: sem "Partida N" e a hora na mesma linha,
+   * em texto de apoio (o assunto do cartão é a partida; o evento é rodapé).
+   */
+  inGame?: boolean;
+};
 
 /**
- * Um evento do histórico: quando, o mapa (quando é de um mapa), quem fez o
- * quê, o resultado que ficou e o comentário.
+ * Um evento da série: quando, a partida (quando é de uma), quem fez o quê, o
+ * resultado que ficou e a nota. No registro da organização (`MatchLog`) e,
+ * os de cada partida, no cartão dela (`GameEvents`).
  */
-export function MatchEventRow({ event }: Props) {
+export function MatchEventRow({ event, inGame = false }: Props) {
   const t = useTranslations("Match.history");
   const tGame = useTranslations("Match.games");
   const tMember = useTranslations("Member");
@@ -44,13 +52,15 @@ export function MatchEventRow({ event }: Props) {
     });
   }
   const parts = [
-    event.game != null ? tGame("game", { number: event.game }) : null,
+    event.game != null && !inGame
+      ? tGame("game", { number: event.game })
+      : null,
     kind,
     outcome,
   ].filter(Boolean);
 
   return (
-    <li className={styles.event}>
+    <li className={inGame ? styles.inGame : styles.event}>
       <span className={styles.time}>
         <LocalDateTime value={event.at} />
       </span>

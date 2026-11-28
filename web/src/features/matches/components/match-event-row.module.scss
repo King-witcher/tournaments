@@ -17,7 +17,24 @@
   color: theme.$text-secondary;
 }
 
-// O comentário de quem contestou ou da organização, como citação.
+// A nota de quem contestou ou da organização, como citação.
 .comment {
   color: theme.$text-secondary;
+}
+
+// No cartão da partida: a hora e o fato na mesma linha (quebra no celular) e
+// a nota embaixo, tudo em texto de apoio.
+.inGame {
+  @include type.type-style("helper-text-01");
+
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: spacing.$spacing-03;
+  row-gap: spacing.$spacing-01;
+  color: theme.$text-secondary;
+  overflow-wrap: anywhere;
+
+  .comment {
+    flex-basis: 100%;
+  }
 }

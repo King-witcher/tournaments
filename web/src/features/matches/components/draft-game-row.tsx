@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { MapThumbnail } from "@/features/maps/components/map-thumbnail";
 import type { components } from "@/shared/api/schema";
 import { cn } from "@/shared/lib/cn";
+import type { DraftOrder } from "../lib/veto-order";
 import styles from "./draft-game-row.module.scss";
 import { SidePicks } from "./side-picks";
 
@@ -12,17 +13,23 @@ type Props = {
   veto: Schemas["VetoView"];
   game: Schemas["VetoGame"];
   viewerId: number | null;
+  /** A ordem dos picks do draft (`draftOrder`). */
+  picks: DraftOrder["picks"];
   /** A partida da vez no draft: em destaque. */
   current: boolean;
   /** Sem mapa, não guarda o lugar dele. */
   hideEmptyMap: boolean;
 };
 
-/** Uma partida no resumo do draft: [campeão de A] mapa [campeão de B]. */
+/**
+ * Uma partida no resumo do draft: [campeão de A] mapa [campeão de B], cada
+ * campeão com o número do passo, onde há ordem.
+ */
 export function DraftGameRow({
   veto,
   game,
   viewerId,
+  picks,
   current,
   hideEmptyMap,
 }: Props) {
@@ -30,7 +37,13 @@ export function DraftGameRow({
   return (
     <tr className={cn(current && styles.current)}>
       <td>
-        <SidePicks veto={veto} game={game} side="a" viewerId={viewerId} />
+        <SidePicks
+          veto={veto}
+          game={game}
+          side="a"
+          viewerId={viewerId}
+          order={picks}
+        />
       </td>
       <th scope="row" className={styles.middle}>
         {(game.map || !hideEmptyMap) && (
@@ -46,7 +59,13 @@ export function DraftGameRow({
         {game.map && <span className={styles.mapName}>{game.map.name}</span>}
       </th>
       <td>
-        <SidePicks veto={veto} game={game} side="b" viewerId={viewerId} />
+        <SidePicks
+          veto={veto}
+          game={game}
+          side="b"
+          viewerId={viewerId}
+          order={picks}
+        />
       </td>
     </tr>
   );

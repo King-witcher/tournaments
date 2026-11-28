@@ -66,7 +66,7 @@
   "organizer": {
     "walkover": "Dar W.O.",
     "walkoverTitle": "Dar W.O. en la serie",
-    "comment": "Nota en el historial",
+    "comment": "Nota",
     "winner": "¿Quién gana la serie?",
     "walkoverEffect": "{name} gana por W.O., sin marcador. Las partidas confirmadas quedan y las pendientes se van.",
     "walkoverEffectDecided": "{name} gana por W.O., sin marcador, en lugar del resultado actual. Las partidas confirmadas quedan y las pendientes se van.",
@@ -80,8 +80,7 @@
     "allowed": "Todavía se puede corregir el mapa o los frags sin cambiar el resultado."
   },
   "history": {
-    "title": "Historial",
-    "empty": "Todavía no pasó nada en esta serie.",
+    "title": "Registro",
     "drawn": "Empate {maps} a {maps}",
     "score": "{winner} ganó {winnerMaps} a {loserMaps}",
     "walkover": "W.O. para {winner}",
@@ -118,7 +117,7 @@
     "submit": "Enviar partida {number}",
     "enter": "Cargar partida {number}",
     "save": "Guardar partida {number}",
-    "comment": "Nota en el historial",
+    "comment": "Nota",
     "vetoedMap": "Mapa jugado: {map}."
   },
   "gameOrganizer": {
@@ -128,7 +127,7 @@
     "replay": "Anular y jugar de nuevo",
     "replayQuestion": "El resultado sale de la serie, y los jugadores juegan y envían la partida {number} de nuevo.",
     "replaySubmit": "Anular la partida {number}",
-    "note": "Nota en el historial",
+    "note": "Nota",
     "correct": "Corregir",
     "correctHint": "La llave sigue la corrección. Las partidas que queden después de la decisión de la serie se anulan.",
     "more": "Más acciones de la partida {number}"
@@ -174,8 +173,10 @@
       "unlock": "Activar el sonido"
     },
     "maps": {
-      "banned": "Baneado por {name}",
-      "picked": "Elegido por {name} para la partida {game}",
+      "banned": "Paso {order}. Baneado por {name}{drawn, select, yes {, sorteado} other {}}",
+      "picked": "Paso {order}. Elegido por {name} para la partida {game}{drawn, select, yes {, sorteado} other {}}",
+      "order": "{order}º",
+      "drawn": "sorteado",
       "decider": "Mapa decisivo, partida {game}",
       "kept": "Queda para la partida {game}",
       "ban": "Banear",
@@ -223,7 +224,6 @@
       "organizerQuestion": "¿Deshacer el último paso del veto? El turno vuelve a quien lo hizo, con el tiempo completo."
     },
     "history": {
-      "title": "Historial del veto",
       "timeout": "sorteado por el fin del tiempo",
       "kinds": {
         "ready": "{name} está listo",
@@ -252,13 +252,18 @@
       "drawn": "sorteado",
       "you": "Tú",
       "hidden": "eligió",
-      "captain": "Capitán"
+      "captain": "Capitán",
+      "order": "{order}º",
+      "pickedBy": "por {name}"
     },
     "blindPick": "Todos <b>eligen</b> al mismo tiempo. Los campeones aparecen cuando todos terminan.",
     "blindPickYours": "<b>Elige</b> un campeón para cada partida. La elección es definitiva, y el otro lado solo la ve cuando todos terminan.",
     "pickedWaitingMate": "Ya elegiste en la partida {game}. Falta {names}.",
     "waitingReadyCaptains": "El veto empieza cuando los dos capitanes hagan clic en “Listo”.",
     "waitingFor": "Falta: {names}.",
+    "readyAt": "Listo <when></when>.",
+    "readyList": "{count, plural, one {Listo:} other {Listos:}}",
+    "readyBy": "{name} <when></when>",
     "forceStartNow": "Empezar ahora",
     "forceStartRoomQuestion": "¿Empezar sin esperar a quien falta? Quien no elija a tiempo recibe una elección sorteada.",
     "captainActs": {

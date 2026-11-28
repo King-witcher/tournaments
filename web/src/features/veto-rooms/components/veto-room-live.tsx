@@ -2,11 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
-import { VetoHistory } from "@/features/matches/components/veto-history";
+import { MatchLog } from "@/features/matches/components/match-log";
 import { VetoReady } from "@/features/matches/components/veto-ready";
 import { VetoSoundToggle } from "@/features/matches/components/veto-sound-toggle";
 import { useVetoBoard } from "@/features/matches/hooks/use-veto-board";
-import { Accordion } from "@/shared/ui/carbon/accordion";
 import { PageColumns } from "@/shared/ui/page-columns";
 import { PageHeader } from "@/shared/ui/page-header";
 import { useVetoRoom } from "../hooks/use-veto-room";
@@ -19,7 +18,8 @@ import { VetoRoomSteps } from "./veto-room-steps";
  * A página da sala, que se adapta ao link: quem joga entra no lugar e faz os
  * passos; o espectador assiste; a gestão vê os links e o andamento (antes do
  * começo, os links são a tarefa e vêm na coluna principal; depois, o veto
- * ocupa a largura toda, como no link de quem joga, e os links ficam embaixo).
+ * ocupa a largura toda, como no link de quem joga, e embaixo ficam o registro
+ * do veto, só dela, e os links).
  */
 export function VetoRoomLive({ signedIn }: { signedIn: boolean }) {
   const t = useTranslations("VetoRoom");
@@ -35,11 +35,6 @@ export function VetoRoomLive({ signedIn }: { signedIn: boolean }) {
     room.role === "player"
       ? room.seat?.name
       : t(`roles.${room.role as "manager" | "spectator"}`);
-  const history = veto && veto.history.length > 0 && (
-    <Accordion>
-      <VetoHistory veto={veto} names={names} />
-    </Accordion>
-  );
   const waiting = room.veto.status === "waiting_ready";
   const needsName = room.role === "player" && !room.seat?.name;
 
@@ -55,16 +50,13 @@ export function VetoRoomLive({ signedIn }: { signedIn: boolean }) {
       {needsName ? (
         <VetoRoomJoin signedIn={signedIn} />
       ) : room.role !== "manager" ? (
-        <>
-          <VetoRoomSteps />
-          {history}
-        </>
+        <VetoRoomSteps />
       ) : waiting ? (
         <PageColumns main={<VetoRoomLinks />} aside={<VetoReady room />} />
       ) : (
         <>
           <VetoRoomSteps />
-          {history}
+          <MatchLog veto={veto} names={names} />
           <VetoRoomLinks />
         </>
       )}
