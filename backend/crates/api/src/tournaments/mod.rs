@@ -20,9 +20,12 @@
 //! andamento (`StageProgress`: início, check-in aberto, fim), que `matches` e
 //! `stages` acertam (`db::stages`). O PATCH fica em `update`, com a rota no
 //! `lifecycle`: o pódio do encerramento por ele é da chave. O que o torneio emite no outbox fica em
-//! `changes` (todo domínio que mexe num torneio chama `changed`).
+//! `changes` (todo domínio que mexe num torneio chama `changed`). O escopo dos
+//! eventos do registro de auditoria sobre o torneio (`StoredTournament::audit`)
+//! e o antes/depois do PATCH ficam em `audit`.
 
 mod admission;
+mod audit;
 mod changes;
 mod contest;
 mod db;

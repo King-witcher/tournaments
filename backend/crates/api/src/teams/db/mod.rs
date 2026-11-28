@@ -270,39 +270,56 @@ pub async fn save_draw_seed(
     Ok(())
 }
 
+/// O time da desistência marcada por `withdraw`.
+pub struct Withdrawal {
+    /// Na chave (com seed); fora dela, nada muda.
+    pub in_bracket: bool,
+    /// Desistiu agora (já tinha desistido: `false`).
+    pub withdrew: bool,
+    /// O nome do time (`None` no duelo e nos sem nome).
+    pub name: Option<String>,
+    pub captain: i64,
+}
+
 /// Marca a desistência do time `team` no torneio em andamento (`by`: o
 /// organizador que marcou). O time que já tinha desistido fica como estava.
-/// `None` se o time não é do torneio; `Some(false)` se é, mas ficou fora da
-/// chave (sem seed).
+/// `None` se o time não é do torneio.
 pub async fn withdraw(
     conn: &mut PgConnection,
     tournament: TournamentId,
     team: i64,
     by: Option<i64>,
-) -> Result<Option<bool>, sqlx::Error> {
-    let seed = sqlx::query_scalar!(
-        "select seed from teams where tournament_id = $1 and id = $2",
+) -> Result<Option<Withdrawal>, sqlx::Error> {
+    let Some(row) = sqlx::query!(
+        r#"select seed is not null as "in_bracket!", withdrawn_at is null as "active!", name,
+                  captain
+           from teams where tournament_id = $1 and id = $2"#,
         tournament.get(),
         team
     )
     .fetch_optional(&mut *conn)
-    .await?;
-    match seed {
-        None => Ok(None),
-        Some(None) => Ok(Some(false)),
-        Some(Some(_)) => {
-            sqlx::query!(
-                r#"update teams set withdrawn_at = now(), withdrawn_by = $3
-                   where tournament_id = $1 and id = $2 and withdrawn_at is null"#,
-                tournament.get(),
-                team,
-                by
-            )
-            .execute(conn)
-            .await?;
-            Ok(Some(true))
-        }
+    .await?
+    else {
+        return Ok(None);
+    };
+    let withdrew = row.in_bracket && row.active;
+    if withdrew {
+        sqlx::query!(
+            r#"update teams set withdrawn_at = now(), withdrawn_by = $3
+               where tournament_id = $1 and id = $2 and withdrawn_at is null"#,
+            tournament.get(),
+            team,
+            by
+        )
+        .execute(conn)
+        .await?;
     }
+    Ok(Some(Withdrawal {
+        in_bracket: row.in_bracket,
+        withdrew,
+        name: row.name,
+        captain: row.captain,
+    }))
 }
 
 /// `user_id` está saindo da comunidade (`by`: quem removeu; `None`, saiu

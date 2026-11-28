@@ -1,15 +1,19 @@
 //! Handlers das traduções de um torneio: uma por idioma diferente do original.
 
 use axum::{Json, extract::State, http::StatusCode};
+use serde_json::{Value, json};
 
 use super::{
-    changes, db, rules_images,
+    changes,
+    db::{self, StoredTournament},
+    rules_images,
     texts::Texts,
     types::{PutTranslation, TournamentTranslation, TranslationPath},
 };
 use crate::{
     AppState,
-    shared::{ApiError, ErrorBody, JsonBody, PathParams},
+    audit::{self, Action, Changes},
+    shared::{ApiError, ErrorBody, JsonBody, Locale, PathParams},
     tenants::{Organizer, TenantMember},
 };
 
@@ -47,11 +51,8 @@ pub async fn put_translation(
         return Err(ApiError::invalid("tournament.translation_same_locale"));
     }
     let texts = Texts::clean(&body.name, &body.description, &body.rules)?;
-    let saved_rules = found
-        .translations
-        .iter()
-        .find(|t| t.locale == path.locale)
-        .map_or("", |t| t.rules.as_str());
+    let saved = found.translations.iter().find(|t| t.locale == path.locale);
+    let saved_rules = saved.map_or("", |t| t.rules.as_str());
     if found.status.is_finished() && texts.rules != saved_rules {
         return Err(ApiError::conflict("tournament.finished"));
     }
@@ -60,6 +61,16 @@ pub async fn put_translation(
         let cdn = rules_images::cdn(&state);
         let locale = Some(path.locale);
         rules_images::save(&mut tx, member.tenant, found.id, locale, &texts.rules, cdn).await?;
+    }
+    let before = saved.map_or_else(
+        || json!({}),
+        |t| texts_json(&t.name, &t.description, &t.rules),
+    );
+    let after = texts_json(&texts.name, &texts.description, &texts.rules);
+    let diff = Changes::between(&before, &after);
+    if !diff.is_empty() {
+        let entry = translation_entry(&found, member.user.id, path.locale, false);
+        audit::record(&mut tx, entry.changes(diff)).await?;
     }
     changes::changed(&mut tx, found.id).await?;
     tx.commit().await?;
@@ -100,7 +111,28 @@ pub async fn delete_translation(
     if !db::delete_translation(&mut tx, found.id, path.locale).await? {
         return Err(ApiError::not_found("tournament.translation_not_found"));
     }
+    let entry = translation_entry(&found, member.user.id, path.locale, true);
+    audit::record(&mut tx, entry).await?;
     changes::changed(&mut tx, found.id).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Os textos da tradução nos nomes do PUT, para o antes/depois.
+fn texts_json(name: &str, description: &str, rules: &str) -> Value {
+    json!({ "name": name, "description": description, "rules": rules })
+}
+
+/// `tournament.translation_changed` do idioma `locale` (`removed`: a
+/// tradução saiu).
+fn translation_entry(
+    tournament: &StoredTournament,
+    by: i64,
+    locale: Locale,
+    removed: bool,
+) -> audit::Entry {
+    tournament
+        .audit_by(Action::TournamentTranslationChanged, by)
+        .detail("locale", locale)
+        .detail("removed", removed)
 }

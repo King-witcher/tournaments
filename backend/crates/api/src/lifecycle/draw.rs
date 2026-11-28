@@ -9,7 +9,9 @@ use axum::{Json, extract::State};
 use engine::{core::PlayerId, teams as et};
 
 use crate::{
-    AppState, ratings,
+    AppState,
+    audit::{self, Action},
+    ratings,
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     teams::{self, DrawMethod, DrawTeams, TeamFormation},
     tenants::{Organizer, TenantMember},
@@ -77,6 +79,11 @@ pub async fn draw_teams(
         teams::create_team(&mut tx, member.tenant, tournament.id, &ids).await?;
     }
     teams::save_teams_seed(&mut tx, tournament.id, seed).await?;
+    let entry = tournament
+        .audit_by(Action::TeamDrawn, member.user.id)
+        .detail("method", body.method)
+        .detail("teams", formation.teams.len());
+    audit::record(&mut tx, entry).await?;
     tournaments::changed(&mut tx, tournament.id).await?;
     let view = teams::formation(&mut tx, &tournament).await?;
     tx.commit().await?;

@@ -14,6 +14,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Changes},
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{Organizer, TenantMember},
     tournaments::{self, StoredTournament, TournamentPath},
@@ -77,7 +78,9 @@ pub async fn shuffle_seeding(
     let mut tx = state.db.begin().await?;
     let tournament = editable(&mut tx, &member, &path.tournament).await?;
     let eligible = eligible(&mut tx, &tournament).await?;
+    let before = seed_order::ids(&seed_order::current_order(eligible.clone()));
     let order = draw(&mut tx, &tournament, eligible).await?;
+    record_seeding(&mut tx, &member, &tournament, &before, &order, true).await?;
     let seeded = in_order(&mut tx, &tournament, &order).await?;
     tournaments::changed(&mut tx, tournament.id).await?;
     tx.commit().await?;
@@ -110,7 +113,10 @@ pub async fn put_seeding(
 ) -> Result<Json<Vec<Team>>, ApiError> {
     let mut tx = state.db.begin().await?;
     let tournament = editable(&mut tx, &member, &path.tournament).await?;
-    let order = seed_order::manual_order(eligible(&mut tx, &tournament).await?, &body.team_ids)?;
+    let eligible = eligible(&mut tx, &tournament).await?;
+    let before = seed_order::ids(&seed_order::current_order(eligible.clone()));
+    let order = seed_order::manual_order(eligible, &body.team_ids)?;
+    record_seeding(&mut tx, &member, &tournament, &before, &order, false).await?;
     db::save_seeds(&mut tx, tournament.id, &seed_order::ids(&order)).await?;
     let seeded = in_order(&mut tx, &tournament, &order).await?;
     tournaments::changed(&mut tx, tournament.id).await?;
@@ -155,6 +161,28 @@ pub async fn finalize(
         order
     };
     Ok(order.iter().map(|e| ParticipantId(e.id)).collect())
+}
+
+/// `team.seeding_changed` com a ordem de antes e a de agora (`team_ids`, os
+/// nomes do PUT; `shuffled`: pelo sorteio). A ordem manual igual à de antes
+/// não grava; o sorteio, sempre (a seed é outra).
+async fn record_seeding(
+    conn: &mut PgConnection,
+    member: &TenantMember<Organizer>,
+    tournament: &StoredTournament,
+    before: &[i64],
+    order: &[Entrant],
+    shuffled: bool,
+) -> Result<(), sqlx::Error> {
+    let diff = Changes::new().set("team_ids", before, seed_order::ids(order));
+    if diff.is_empty() && !shuffled {
+        return Ok(());
+    }
+    let entry = tournament
+        .audit_by(Action::TeamSeedingChanged, member.user.id)
+        .detail("shuffled", shuffled)
+        .changes(diff);
+    audit::record(conn, entry).await
 }
 
 /// O torneio travado, antes de começar (409 `tournament.participants_locked`

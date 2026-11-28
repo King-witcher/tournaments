@@ -7,6 +7,7 @@
 use std::collections::{HashMap, HashSet};
 
 use axum::{Json, extract::State};
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 
 use super::{
@@ -15,6 +16,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Changes},
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{Organizer, TenantMember},
     tournaments::{self, StoredTournament, TournamentPath},
@@ -123,6 +125,43 @@ fn checked(
     Ok(teams)
 }
 
+/// A formação de antes (`current` e os times de `players`) e a salva, nos nomes
+/// do `FormationDraft` (`teams`: id, jogadores e capitão de cada time, pelo id,
+/// os novos no fim), para o registro. Vazio se nada mudou.
+fn formation_changes(
+    current: &HashMap<i64, i64>,
+    players: &[db::Player],
+    saved: &[db::ArrangedTeam],
+) -> Changes {
+    let draft = |mut teams: Vec<(Option<i64>, Vec<i64>, i64)>| {
+        teams.sort_by_key(|(id, _, _)| (id.is_none(), *id));
+        let teams: Vec<Value> = teams
+            .into_iter()
+            .map(|(id, mut members, captain)| {
+                members.sort_unstable();
+                json!({ "id": id, "members": members, "captain": captain })
+            })
+            .collect();
+        json!({ "teams": teams })
+    };
+    let before = current
+        .iter()
+        .map(|(&id, &captain)| {
+            let members = players
+                .iter()
+                .filter(|p| p.team_id == Some(id))
+                .map(|p| p.user_id)
+                .collect();
+            (Some(id), members, captain)
+        })
+        .collect();
+    let after = saved
+        .iter()
+        .map(|t| (t.id, t.members.clone(), t.captain))
+        .collect();
+    Changes::between(&draft(before), &draft(after))
+}
+
 /// Grava, emite a mudança e devolve a formação.
 async fn respond(
     conn: &mut PgConnection,
@@ -185,7 +224,12 @@ pub async fn save_team_formation(
     let current = db::captains(&mut tx, tournament.id).await?;
     let players = db::players(&mut tx, tournament.id).await?;
     let teams = checked(body, &current, &players, tournament.setup.team_size)?;
+    let diff = formation_changes(&current, &players, &teams);
     db::arrange(&mut tx, member.tenant, tournament.id, &current, &teams).await?;
+    if !diff.is_empty() {
+        let entry = tournament.audit_by(Action::TeamFormationChanged, member.user.id);
+        audit::record(&mut tx, entry.changes(diff)).await?;
+    }
     let formation = respond(&mut tx, &tournament).await?;
     tx.commit().await?;
     Ok(Json(formation))

@@ -163,7 +163,7 @@ pub async fn find(
                   t.screenshots_required, t.created_at, t.team_size, t.team_pick_seconds, t.veto_order,
                   t.pick_order, t.started_at, t.cover_key, t.veto_by, t.ban_by, t.pick_by,
                   t.report_by,
-                  (select n.slug from tenants n where n.id = t.tenant_id) as "tenant_slug!",
+                  n.slug as tenant_slug, n.name as tenant_name,
                   (select count(*) from participants p where p.tournament_id = t.id) as "participants!",
                   exists(select 1 from participants p
                          where p.tournament_id = t.id and p.user_id = $3) as "registered!",
@@ -194,6 +194,7 @@ pub async fn find(
                             where r.tournament_id = t.id), '[]')
                       as "translations!: Json<Vec<TranslationRow>>"
            from tournaments t
+           join tenants n on n.id = t.tenant_id
            where t.tenant_id = $1 and t.slug = $2"#,
         tenant.get(),
         slug,
@@ -253,6 +254,7 @@ pub async fn find(
         id,
         tenant,
         tenant_slug: row.tenant_slug,
+        tenant_name: row.tenant_name,
         slug: row.slug,
         locale: Locale::from_db(&row.locale)?,
         texts: Texts {

@@ -5,6 +5,7 @@ use chrono::{DateTime, Utc};
 use engine::core::ParticipantId;
 
 use super::types::{Team, TeamMember};
+use crate::audit::{Target, TargetType};
 
 /// Um time do torneio, com os inscritos dele (o capitão primeiro, depois na
 /// ordem de inscrição).
@@ -138,6 +139,11 @@ impl StoredTeam {
         })
     }
 
+    /// O time como alvo do registro de auditoria (`audit_target`).
+    pub fn audit_target(&self, teams: bool) -> Target {
+        audit_target(teams, self.id, self.name.as_deref(), self.captain)
+    }
+
     /// Como a API mostra o time.
     pub fn view(&self) -> Team {
         Team {
@@ -158,6 +164,17 @@ impl StoredTeam {
                 .collect(),
         }
     }
+}
+
+/// O time `id` como alvo do registro de auditoria: no TDM (`teams`), o time,
+/// pelo nome, ou `#id` sem nome (o "Time de {capitão}" da tela seria nome de
+/// pessoa, que o registro não copia); no duelo, o jogador (`captain`).
+pub fn audit_target(teams: bool, id: i64, name: Option<&str>, captain: i64) -> Target {
+    if !teams {
+        return Target::user(captain);
+    }
+    let label = name.map_or_else(|| format!("#{id}"), str::to_owned);
+    Target::new(TargetType::Team, Some(id), label)
 }
 
 #[cfg(test)]

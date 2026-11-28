@@ -7,13 +7,27 @@ use super::{
     types::{StageEntry, StagePath, StageTeamPath},
 };
 use crate::{
-    AppState, matches,
+    AppState,
+    audit::{self, Action, Target},
+    matches,
     outbox::{self, Event, Notice, NoticeKind},
     shared::{ApiError, ErrorBody, PathParams},
     teams,
     tenants::{self, Organizer, Role, TenantMember},
     tournaments::{self, StoredTournament, find_visible, find_visible_for_update},
 };
+
+/// Um evento da fase `stage` no registro (`details.stage`).
+fn stage_entry<R>(
+    tournament: &StoredTournament,
+    member: &TenantMember<R>,
+    action: Action,
+    stage: i16,
+) -> audit::Entry {
+    tournament
+        .audit_by(action, member.user.id)
+        .detail("stage", stage)
+}
 
 /// A fase `number` como ficou, para a resposta das rotas que mudam.
 async fn entry<R>(
@@ -82,6 +96,12 @@ pub async fn open_stage_check_in(
     let next = matches::next_stage(&mut tx, &tournament, path.stage).await?;
     rules::check_open(&tournament, path.stage, &next)?;
     tournaments::open_stage_check_in(&mut tx, tournament.id, path.stage).await?;
+    let action = Action::StageCheckInOpened;
+    audit::record(
+        &mut tx,
+        stage_entry(&tournament, &member, action, path.stage),
+    )
+    .await?;
     let players = next
         .candidates
         .iter()
@@ -105,14 +125,16 @@ pub async fn open_stage_check_in(
 /// O time `team` como candidato da fase `number`, para confirmar ou desfazer
 /// a presença: com o check-in aberto (409 `stage.check_in_not_open`), um dos
 /// que jogaram a anterior e não desistiram (409 `stage.not_candidate`) e
-/// `member` jogador dele ou da organização (403 `stage.not_your_team`).
+/// `member` jogador dele ou da organização (403 `stage.not_your_team`). Devolve o
+/// alvo do registro quando quem age é da organização e não joga pelo time
+/// (o check-in pelo time de outros); `None` quando é do time.
 async fn candidate<R>(
     conn: &mut PgConnection,
     member: &TenantMember<R>,
     tournament: &StoredTournament,
     number: i16,
     team: i64,
-) -> Result<(), ApiError> {
+) -> Result<Option<Target>, ApiError> {
     rules::check_in_open(tournament, number)?;
     let next = matches::next_stage(conn, tournament, number).await?;
     let found = next
@@ -120,10 +142,13 @@ async fn candidate<R>(
         .iter()
         .find(|c| c.team.id == team && !c.team.withdrawn)
         .ok_or(ApiError::conflict("stage.not_candidate"))?;
-    if member.role < Role::Organizer && !found.team.has(member.user.id) {
+    if found.team.has(member.user.id) {
+        return Ok(None);
+    }
+    if member.role < Role::Organizer {
         return Err(ApiError::forbidden("stage.not_your_team"));
     }
-    Ok(())
+    Ok(Some(found.team.audit_target(tournament.setup.teams())))
 }
 
 #[utoipa::path(
@@ -151,9 +176,14 @@ pub async fn check_in_team(
 ) -> Result<Json<StageEntry>, ApiError> {
     let mut tx = state.db.begin().await?;
     let tournament = find_visible_for_update(&mut tx, &member, &path.tournament).await?;
-    candidate(&mut tx, &member, &tournament, path.stage, path.team).await?;
+    let by_staff = candidate(&mut tx, &member, &tournament, path.stage, path.team).await?;
     let at = (tournament.tenant, tournament.id);
     if teams::check_in_stage(&mut tx, at, path.stage, path.team, member.user.id).await? {
+        if let Some(target) = by_staff {
+            let action = Action::ParticipantCheckedIn;
+            let entry = stage_entry(&tournament, &member, action, path.stage).target(target);
+            audit::record(&mut tx, entry).await?;
+        }
         tournaments::changed(&mut tx, tournament.id).await?;
     }
     let entry = entry(&mut tx, &member, &path.tournament, path.stage).await?;
@@ -186,8 +216,13 @@ pub async fn undo_team_check_in(
 ) -> Result<Json<StageEntry>, ApiError> {
     let mut tx = state.db.begin().await?;
     let tournament = find_visible_for_update(&mut tx, &member, &path.tournament).await?;
-    candidate(&mut tx, &member, &tournament, path.stage, path.team).await?;
+    let by_staff = candidate(&mut tx, &member, &tournament, path.stage, path.team).await?;
     if teams::undo_stage_check_in(&mut tx, tournament.id, path.stage, path.team).await? {
+        if let Some(target) = by_staff {
+            let action = Action::ParticipantCheckInUndone;
+            let entry = stage_entry(&tournament, &member, action, path.stage).target(target);
+            audit::record(&mut tx, entry).await?;
+        }
         tournaments::changed(&mut tx, tournament.id).await?;
     }
     let entry = entry(&mut tx, &member, &path.tournament, path.stage).await?;
@@ -229,6 +264,12 @@ pub async fn start_stage(
     tournaments::mark_stage_started(&mut tx, tournament.id, path.stage).await?;
     let seeded: Vec<ParticipantId> = next.entrants;
     matches::start_stage(&mut tx, &tournament, path.stage, &seeded).await?;
+    let action = Action::StageStarted;
+    audit::record(
+        &mut tx,
+        stage_entry(&tournament, &member, action, path.stage),
+    )
+    .await?;
     tournaments::changed(&mut tx, tournament.id).await?;
     // Sai do que espera a organização ("fase N pronta para iniciar").
     tenants::organizing_changed(&mut tx, tournament.tenant).await?;
@@ -273,6 +314,12 @@ pub async fn undo_stage_start(
         return Err(ApiError::conflict("tournament.not_in_progress"));
     }
     matches::discard_stage(&mut tx, &tournament, path.stage).await?;
+    let action = Action::StageStartUndone;
+    audit::record(
+        &mut tx,
+        stage_entry(&tournament, &member, action, path.stage),
+    )
+    .await?;
     tournaments::changed(&mut tx, tournament.id).await?;
     tenants::organizing_changed(&mut tx, tournament.tenant).await?;
     let entry = entry(&mut tx, &member, &path.tournament, path.stage).await?;

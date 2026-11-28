@@ -2,7 +2,9 @@ use axum::{Json, extract::State};
 
 use super::transition::{self, Transition};
 use crate::{
-    AppState, matches,
+    AppState,
+    audit::{self, Action},
+    matches,
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{Organizer, TenantMember},
     tournaments::{self, Tournament, TournamentPath, UpdateTournament},
@@ -156,6 +158,13 @@ async fn run(
     let updated = tournaments::find(&mut tx, member.tenant, slug, viewer)
         .await?
         .ok_or_else(ApiError::internal)?;
+    let action = match transition {
+        Transition::OpenCheckIn => Action::TournamentCheckInOpened,
+        Transition::CloseCheckIn => Action::TournamentCheckInClosed,
+        Transition::Start => Action::TournamentStarted,
+        Transition::UndoStart => Action::TournamentStartUndone,
+    };
+    audit::record(&mut tx, updated.audit_by(action, member.user.id)).await?;
     tx.commit().await?;
     Ok(Json(updated.into()))
 }

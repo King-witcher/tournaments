@@ -12,7 +12,9 @@ use chrono::Utc;
 use sqlx::PgConnection;
 
 use crate::{
-    AppState, matches,
+    AppState,
+    audit::{self, Action, Actor, Target},
+    matches,
     matches::Place,
     outbox::{self, Event, Notice, NoticeKind},
     participants,
@@ -53,12 +55,20 @@ pub async fn withdraw_team(
     if t.status != TournamentStatus::InProgress {
         return Err(ApiError::conflict("tournament.not_in_progress"));
     }
-    match teams::withdraw(&mut tx, t.id, path.team, Some(member.user.id)).await? {
-        None => return Err(ApiError::not_found("team.not_found")),
-        Some(false) => return Err(ApiError::conflict("team.not_in_bracket")),
-        Some(true) => {}
+    let by = member.user.id;
+    let withdrawal = teams::withdraw(&mut tx, t.id, path.team, Some(by))
+        .await?
+        .ok_or(ApiError::not_found("team.not_found"))?;
+    if !withdrawal.in_bracket {
+        return Err(ApiError::conflict("team.not_in_bracket"));
     }
     matches::settle_withdrawals(&mut tx, &t).await?;
+    if withdrawal.withdrew {
+        let (tdm, name) = (t.setup.teams(), withdrawal.name.as_deref());
+        let target = teams::audit_target(tdm, path.team, name, withdrawal.captain);
+        let entry = t.audit_by(withdrew(tdm), by).target(target);
+        audit::record(&mut tx, entry).await?;
+    }
     tournaments::changed(&mut tx, t.id).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
@@ -104,10 +114,23 @@ pub async fn withdraw_self(
     still_playing(t.status, place.place)?;
     teams::withdraw(&mut tx, t.id, team.id, Some(user)).await?;
     matches::settle_withdrawals(&mut tx, &t).await?;
+    let target = team.audit_target(t.setup.teams());
+    let entry = t.audit_by(withdrew(t.setup.teams()), user).target(target);
+    audit::record(&mut tx, entry).await?;
     notify_staff(&mut tx, &t, &team, user).await?;
     tournaments::changed(&mut tx, t.id).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// A desistência no registro: a do time no TDM, a do jogador no duelo (o
+/// time de um).
+fn withdrew(teams: bool) -> Action {
+    if teams {
+        Action::TeamWithdrew
+    } else {
+        Action::ParticipantWithdrew
+    }
 }
 
 /// O time de `user` na chave de `t`, se ele pode desistir por ele: o
@@ -194,6 +217,9 @@ pub async fn leave_tournaments(
     user_id: i64,
     by: Option<i64>,
 ) -> Result<(), ApiError> {
+    // No registro, a saída de cada torneio é do sistema (a da comunidade é
+    // de quem saiu ou removeu), gravada de uma vez no fim.
+    let mut entries = Vec::new();
     for slug in tournaments::slugs_for_member(conn, tenant, user_id).await? {
         let viewer = Some(user_id);
         let Some(t) = tournaments::find_for_update(conn, tenant, &slug, viewer).await? else {
@@ -204,6 +230,8 @@ pub async fn leave_tournaments(
         }
         if t.status.participants_editable() {
             participants::unregister(conn, t.id, user_id).await?;
+            let entry = t.audit(Action::ParticipantUnregistered, Actor::System);
+            entries.push(entry.target(Target::user(user_id)));
             tournaments::changed_with(conn, t.id, &[user_id]).await?;
             continue;
         }
@@ -211,10 +239,13 @@ pub async fn leave_tournaments(
         if t.status == TournamentStatus::InProgress
             && teams::withdraw_departing(conn, t.id, user_id, by).await?
         {
+            let entry = t.audit(Action::ParticipantWithdrew, Actor::System);
+            entries.push(entry.target(Target::user(user_id)));
             matches::settle_withdrawals(conn, &t).await?;
             tournaments::changed(conn, t.id).await?;
         }
     }
+    audit::record_all(conn, entries).await?;
     Ok(())
 }
 

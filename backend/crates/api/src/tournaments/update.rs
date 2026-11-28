@@ -8,13 +8,14 @@ use chrono::Utc;
 use sqlx::PgConnection;
 
 use super::{
-    changes,
+    audit, changes,
     db::{self, StoredTournament},
     edit, rules_images, screenshots,
     types::UpdateTournament,
     veto,
 };
 use crate::{
+    audit::Action,
     shared::ApiError,
     tenants::{self, Organizer, TenantMember},
 };
@@ -108,6 +109,11 @@ pub async fn update(
     let tournament = db::find(&mut *tx, member.tenant, slug, viewer)
         .await?
         .ok_or_else(ApiError::internal)?;
+    let diff = audit::settings_changes(&current, &tournament);
+    if !diff.is_empty() {
+        let entry = tournament.audit_by(Action::TournamentSettingsChanged, member.user.id);
+        crate::audit::record(&mut *tx, entry.changes(diff)).await?;
+    }
     Ok(Updated {
         tournament,
         finished: edit.finishes,

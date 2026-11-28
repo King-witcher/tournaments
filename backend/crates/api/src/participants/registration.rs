@@ -6,6 +6,7 @@ use sqlx::PgConnection;
 
 use super::db;
 use crate::{
+    audit::{self, Action, Target},
     shared::ApiError,
     tenants::TenantId,
     tournaments::{self, Admission, StoredTournament, TournamentStatus},
@@ -93,6 +94,14 @@ pub async fn register(
     if !entered {
         return Err(ApiError::not_found("member.not_found"));
     }
+    let entry = match entry {
+        Entry::Member => tournament.audit_by(Action::ParticipantRegistered, user_id),
+        Entry::Invite => tournament
+            .audit_by(Action::ParticipantRegistered, user_id)
+            .detail("via", "invite"),
+        Entry::Organizer(by) => tournament.audit_by(Action::ParticipantAdded, by),
+    };
+    audit::record(conn, entry.target(Target::user(user_id))).await?;
     tournaments::changed(conn, tournament.id).await?;
     Ok(true)
 }

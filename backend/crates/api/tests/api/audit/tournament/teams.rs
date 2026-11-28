@@ -1,0 +1,149 @@
+//! Os times: o sorteio e a formação antes do início, o nome, o capitão e a
+//! substituição depois, a desistência do time pelo capitão e o seeding.
+
+use axum::http::StatusCode;
+use serde_json::{Value, json};
+
+use super::{actor, all, codes, log, one};
+use crate::common::*;
+use crate::matches::{COPA, copa, players, single};
+use crate::teams::{draw, formed, new_team, save, tdm};
+
+#[tokio::test]
+async fn drawing_and_arranging_the_teams() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 4).await;
+    create_tournament(&app, &ana, tdm(2, json!({}))).await;
+    publish(&app, &ana, "copa").await;
+    register(&app, "copa", &[&p[0], &p[1], &p[2], &p[3]]).await;
+    let (status, body) = draw(&app, &ana, "balanced").await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let first = body["teams"][0]["id"].as_i64().unwrap();
+    let mut teams = vec![
+        json!({ "id": first, "members": [p[0].id, p[1].id], "captain": p[1].id }),
+        new_team(&[&p[2], &p[3]]),
+    ];
+    for _ in 0..2 {
+        // A mesma formação de novo não muda nada.
+        let (status, body) = save(&app, &ana, Value::Array(teams.clone())).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        teams[1] = json!({
+            "id": body["teams"][1]["id"],
+            "members": [p[2].id, p[3].id],
+            "captain": p[2].id,
+        });
+    }
+
+    let items = log(&app, &ana, "copa").await;
+    assert_eq!(codes(&items)[..2], ["team.formation_changed", "team.drawn"]);
+    let drawn = one(&items, "team.drawn");
+    assert_eq!(actor(drawn), ana.id);
+    assert_eq!(
+        drawn["details"],
+        json!({ "method": "balanced", "teams": 2 })
+    );
+    // A formação inteira, antes e depois, pelos ids (os novos sem id).
+    let changes = &one(&items, "team.formation_changed")["changes"]["teams"];
+    let after = &changes["to"];
+    assert_eq!(
+        after,
+        &json!([
+            { "id": first, "members": [p[0].id, p[1].id], "captain": p[1].id },
+            { "id": null, "members": [p[2].id, p[3].id], "captain": p[2].id },
+        ])
+    );
+    assert_eq!(changes["from"].as_array().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn the_team_after_the_start() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, bia) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 4).await;
+    let who = [&p[0], &p[1], &p[2], &p[3]];
+    let teams = formed(&app, &ana, tdm(2, single(3, 3)), 2, &who).await;
+    let order = json!({ "team_ids": teams });
+    let (status, body) = put(&app, &format!("{COPA}/seeding"), &ana, order).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) = post_empty(&app, &format!("{COPA}/start"), &ana).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let team = format!("{COPA}/teams/{}", teams[0]);
+    // O capitão dá o nome; o organizador troca o capitão (e o nome igual não
+    // conta).
+    let (status, body) = patch(&app, &team, &p[0], json!({ "name": "Os Bons" })).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let captain = json!({ "name": "Os Bons", "captain": p[1].id });
+    let (status, body) = patch(&app, &team, &ana, captain).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let sub = json!({ "out": p[0].id, "in": bia.id });
+    let (status, body) = post(&app, &format!("{team}/substitution"), &ana, sub).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    // O capitão desiste pelo time.
+    let (status, body) = post_empty(&app, &format!("{COPA}/withdrawal"), &p[1]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+
+    let items = log(&app, &ana, "copa").await;
+    assert_eq!(
+        codes(&items)[..4],
+        [
+            "team.withdrew",
+            "team.substituted",
+            "team.roster_changed",
+            "team.roster_changed",
+        ]
+    );
+    let target = json!({ "type": "team", "id": teams[0], "label": "Os Bons", "name": null });
+    for item in &items[..4] {
+        assert_eq!(item["target"], target, "{item}");
+    }
+    let roster = all(&items, "team.roster_changed");
+    assert_eq!(
+        (actor(roster[1]), &roster[1]["changes"]),
+        (
+            &json!(p[0].id),
+            &json!({ "name": { "from": null, "to": "Os Bons" } })
+        )
+    );
+    assert_eq!(
+        (actor(roster[0]), &roster[0]["changes"]),
+        (
+            &json!(ana.id),
+            &json!({ "captain": { "from": p[0].id, "to": p[1].id } })
+        )
+    );
+    assert_eq!(items[1]["details"], json!({ "out": p[0].id, "in": bia.id }));
+    assert_eq!(actor(&items[0]), p[1].id);
+}
+
+#[tokio::test]
+async fn seeding_by_hand_and_by_draw() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 3).await;
+    // Sem check-in: todos os inscritos são elegíveis.
+    create_tournament(&app, &ana, copa(json!({}))).await;
+    publish(&app, &ana, "copa").await;
+    register(&app, "copa", &[&p[0], &p[1], &p[2]]).await;
+    let ids = team_ids(&app, &ana, "copa", &[&p[0], &p[1], &p[2]]).await;
+    let uri = format!("{COPA}/seeding");
+    let order = json!({ "team_ids": [ids[2], ids[0], ids[1]] });
+    for _ in 0..2 {
+        // A mesma ordem de novo não muda nada.
+        let (status, body) = put(&app, &uri, &ana, order.clone()).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+    let (status, body) = post_empty(&app, &format!("{uri}/shuffle"), &ana).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let items = log(&app, &ana, "copa").await;
+    let seeded = all(&items, "team.seeding_changed");
+    assert_eq!(seeded.len(), 2, "{:?}", codes(&items));
+    assert_eq!(seeded[0]["details"], json!({ "shuffled": true }));
+    assert_eq!(seeded[1]["details"], json!({ "shuffled": false }));
+    // Antes, a ordem de inscrição (ninguém tinha seed).
+    assert_eq!(
+        seeded[1]["changes"],
+        json!({ "team_ids": { "from": ids, "to": [ids[2], ids[0], ids[1]] } })
+    );
+}

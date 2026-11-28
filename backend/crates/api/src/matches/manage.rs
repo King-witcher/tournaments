@@ -12,7 +12,7 @@ use engine::{
 };
 
 use super::{
-    actions, correction, db, detail, due,
+    actions, audit_trail, correction, db, detail, due,
     games::{GameStatus, StoredGame, series_games},
     history::NewEvent,
     outcome, settle,
@@ -20,6 +20,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Changes},
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{Organizer, TenantMember},
 };
@@ -77,6 +78,20 @@ pub async fn put_game(
     let event = NewEvent::game(kind, Some(member.user.id), path.game, Some(new.winner_id()))
         .with_comment(comment.as_deref());
     db::insert_event(&mut tx, &at, &event).await?;
+    let action = match kind {
+        EventKind::Entered => Action::MatchGameEntered,
+        _ => Action::MatchGameCorrected,
+    };
+    let (key, comment) = (&path.key, comment.as_deref());
+    let entry =
+        audit_trail::game_entry(&member, &tournament, action, key, path.game, comment).changes(
+            audit_trail::game_changes(games.get(index).copied(), &body.game),
+        );
+    let entry = match kind {
+        EventKind::Resolved => entry.detail("contested", true),
+        _ => entry,
+    };
+    audit::record(&mut tx, entry).await?;
     let beyond: Vec<&StoredGame> = games
         .iter()
         .enumerate()
@@ -125,6 +140,7 @@ pub async fn set_result(
     let m = detail::find(&stage, &path.key)?;
     let sides = playable(m.state)?;
     let ResultInput::Walkover { winner } = body.result;
+    let side = winner;
     let outcome = outcome::walkover(sides, winner);
     let winner = winner.of(sides);
     if stage.result(m.id).is_some() {
@@ -142,6 +158,12 @@ pub async fn set_result(
     let event = NewEvent::series(EventKind::Walkover, Some(member.user.id), Some(outcome))
         .with_comment(comment.as_deref());
     db::insert_event(&mut tx, &at, &event).await?;
+    let (key, comment) = (&path.key, comment.as_deref());
+    let previous = stage.result(m.id).map(audit_trail::series_result);
+    let entry = audit_trail::entry(&member, &tournament, Action::MatchResultSet, key, comment)
+        .detail("kind", "walkover")
+        .changes(Changes::new().set("result", previous, audit_trail::walkover(side)));
+    audit::record(&mut tx, entry).await?;
     let detail = actions::respond(&mut tx, &member, tournament, &stage, &path.key).await?;
     tx.commit().await?;
     Ok(Json(detail))

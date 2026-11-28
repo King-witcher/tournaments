@@ -83,7 +83,7 @@ pub struct FormationPlayer {
 }
 
 /// Como sortear os times.
-#[derive(Deserialize, ToSchema, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, ToSchema, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum DrawMethod {
     /// Aleatório: os jogadores embaralhados pela seed; o capitão, sorteado.

@@ -20,7 +20,9 @@ use super::{
     visibility::find_visible,
 };
 use crate::{
-    AppState, notifications,
+    AppState,
+    audit::{self, Action},
+    notifications,
     shared::{ApiError, ErrorBody, JsonBody, Locale, PathParams},
     tenants::{self, Organizer, Role, TenantMember},
 };
@@ -99,6 +101,12 @@ pub async fn create_tournament(
     let created = db::find(&mut tx, member.tenant, &body.slug, Some(member.user.id))
         .await?
         .ok_or_else(ApiError::internal)?;
+    let by = member.user.id;
+    let mut entries = vec![created.audit_by(Action::TournamentCreated, by)];
+    if body.publish {
+        entries.push(created.audit_by(Action::TournamentPublished, by));
+    }
+    audit::record_all(&mut tx, entries).await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(created.into())))
 }
@@ -209,6 +217,8 @@ pub async fn publish_tournament(
     let published = db::find(&mut tx, member.tenant, &path.tournament, viewer)
         .await?
         .ok_or_else(ApiError::internal)?;
+    let entry = published.audit_by(Action::TournamentPublished, member.user.id);
+    audit::record(&mut tx, entry).await?;
     tx.commit().await?;
     Ok(Json(published.into()))
 }
@@ -254,6 +264,8 @@ pub async fn unpublish_tournament(
     let draft = db::find(&mut tx, member.tenant, &path.tournament, viewer)
         .await?
         .ok_or_else(ApiError::internal)?;
+    let entry = draft.audit_by(Action::TournamentUnpublished, member.user.id);
+    audit::record(&mut tx, entry).await?;
     tx.commit().await?;
     Ok(Json(draft.into()))
 }
@@ -300,6 +312,9 @@ pub async fn delete_tournament(
     let unread =
         notifications::unread_under(&mut tx, member.tenant, &found.address().path()).await?;
     changes::changed(&mut tx, found.id).await?;
+    // O registro fica: sem chave estrangeira, sobrevive à exclusão.
+    let entry = found.audit_by(Action::TournamentDeleted, member.user.id);
+    audit::record(&mut tx, entry).await?;
     tenants::organizing_changed(&mut tx, member.tenant).await?;
     db::delete(&mut tx, found.id).await?;
     notifications::recount(&mut tx, &unread).await?;

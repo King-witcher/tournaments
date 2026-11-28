@@ -63,6 +63,9 @@ pub struct StoredTournament {
     /// O tenant em que `find` achou o torneio, e o slug dele.
     pub tenant: TenantId,
     pub tenant_slug: String,
+    /// O nome do tenant agora: o escopo dos eventos do registro de auditoria
+    /// (`StoredTournament::audit`).
+    pub tenant_name: String,
     pub slug: String,
     pub locale: Locale,
     pub texts: Texts,

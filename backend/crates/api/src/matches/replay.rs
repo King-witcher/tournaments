@@ -7,13 +7,14 @@
 use axum::{Json, extract::State};
 
 use super::{
-    actions, db, detail, due,
+    actions, audit_trail, db, detail, due,
     games::GameStatus,
     history::NewEvent,
     types::{EventKind, GamePath, MatchDetail, ReplayGame},
 };
 use crate::{
     AppState,
+    audit::{self, Action},
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{Organizer, TenantMember},
 };
@@ -67,6 +68,11 @@ pub async fn replay(
     let event = NewEvent::game(EventKind::Replay, Some(member.user.id), g.number, None)
         .with_comment(comment.as_deref());
     db::insert_event(&mut tx, &at, &event).await?;
+    let (key, comment) = (&path.key, comment.as_deref());
+    let action = Action::MatchGameReplayed;
+    let entry = audit_trail::game_entry(&member, &tournament, action, key, g.number, comment)
+        .detail("result", audit_trail::game_result(g));
+    audit::record(&mut tx, entry).await?;
     let detail = actions::respond(&mut tx, &member, tournament, &stage, &path.key).await?;
     tx.commit().await?;
     Ok(Json(detail))

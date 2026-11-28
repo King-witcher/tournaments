@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update participants p\n           set checked_in_by = case when p.checked_in_at is null then $3 else p.checked_in_by end,\n               checked_in_at = coalesce(p.checked_in_at, now())\n           from participants old\n           where p.tournament_id = $1 and p.user_id = $2\n             and old.tournament_id = p.tournament_id and old.user_id = p.user_id\n           returning old.checked_in_at is null as \"changed!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "changed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d53ab56aa2b33b0f2b7d5f08e28bd9143e3947506995cbc22a79459fe4f5a7f9"
+}

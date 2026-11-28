@@ -35,11 +35,13 @@ async fn tournament_id(db: &PgPool) -> i64 {
         .unwrap()
 }
 
-/// Quantas linhas cada tabela com `tournament_id` tem do torneio `id`.
+/// Quantas linhas cada tabela com `tournament_id` tem do torneio `id`, fora o
+/// registro de auditoria, que fica de propósito (sem chave estrangeira).
 async fn rows_of(db: &PgPool, id: i64) -> Vec<(String, i64)> {
     let tables: Vec<String> = sqlx::query_scalar(
         "select table_name::text from information_schema.columns
          where table_schema = 'public' and column_name = 'tournament_id'
+           and table_name <> 'audit_events'
          order by 1",
     )
     .fetch_all(db)

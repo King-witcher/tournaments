@@ -10,10 +10,12 @@ use axum::{Json, extract::State};
 use super::{
     db,
     formation::formation,
+    team::audit_target,
     types::{Substitution, TeamFormation, TeamPath, UpdateTeam},
 };
 use crate::{
     AppState,
+    audit::{self, Action, Changes},
     shared::{ApiError, ErrorBody, JsonBody, PathParams, text::clean_text},
     tenants::{Organizer, Role, TenantMember},
     tournaments::{self, TournamentStatus},
@@ -70,8 +72,9 @@ pub async fn update_team(
     if tournament.status.is_finished() {
         return Err(ApiError::conflict("tournament.finished"));
     }
-    if let Some(name) = &body.name {
-        let name = match name.as_deref().map(str::trim) {
+    let mut name = team.name.clone();
+    if let Some(raw) = &body.name {
+        name = match raw.as_deref().map(str::trim) {
             None | Some("") => None,
             Some(raw) => Some(
                 clean_text(raw, MAX_NAME, "team.name_invalid")
@@ -80,13 +83,23 @@ pub async fn update_team(
         };
         db::set_name(&mut tx, tournament.id, team.id, name.as_deref()).await?;
     }
-    if let Some(captain) = body.captain
-        && captain != team.captain
+    let mut captain = team.captain;
+    if let Some(new) = body.captain
+        && new != team.captain
     {
-        if !team.members.contains(&captain) {
+        if !team.members.contains(&new) {
             return Err(ApiError::invalid("team.captain_invalid"));
         }
-        db::set_captain(&mut tx, tournament.id, team.id, captain).await?;
+        db::set_captain(&mut tx, tournament.id, team.id, new).await?;
+        captain = new;
+    }
+    let diff = Changes::new()
+        .set("name", &team.name, &name)
+        .set("captain", team.captain, captain);
+    if !diff.is_empty() {
+        let target = audit_target(true, team.id, name.as_deref(), captain);
+        let entry = tournament.audit_by(Action::TeamRosterChanged, member.user.id);
+        audit::record(&mut tx, entry.target(target).changes(diff)).await?;
     }
     tournaments::changed(&mut tx, tournament.id).await?;
     let formation = formation(&mut tx, &tournament).await?;
@@ -168,6 +181,13 @@ pub async fn substitute(
     }
     db::hand_over(&mut tx, tournament.id, team.id, body.out, true).await?;
     db::set_team(&mut tx, tournament.id, body.out, None).await?;
+    let target = audit_target(true, team.id, team.name.as_deref(), team.captain);
+    let entry = tournament
+        .audit_by(Action::TeamSubstituted, member.user.id)
+        .target(target)
+        .detail("out", body.out)
+        .detail("in", body.sub);
+    audit::record(&mut tx, entry).await?;
     tournaments::changed(&mut tx, tournament.id).await?;
     let formation = formation(&mut tx, &tournament).await?;
     tx.commit().await?;

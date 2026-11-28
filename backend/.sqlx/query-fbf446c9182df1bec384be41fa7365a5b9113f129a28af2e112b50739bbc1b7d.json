@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select id, captain, seed, withdrawn_at is not null as \"withdrawn!\"\n           from teams where tournament_id = $1 and id = $2\n           for update",
+  "query": "select id, name, captain, seed, withdrawn_at is not null as \"withdrawn!\"\n           from teams where tournament_id = $1 and id = $2\n           for update",
   "describe": {
     "columns": [
       {
@@ -16,6 +16,17 @@
       },
       {
         "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
         "name": "captain",
         "type_info": "Int8",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "seed",
         "type_info": "Int4",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "withdrawn!",
         "type_info": "Bool",
         "origin": "Expression"
@@ -51,10 +62,11 @@
     },
     "nullable": [
       false,
+      true,
       false,
       true,
       null
     ]
   },
-  "hash": "b10ac2b19679752e65bc697052b0514b848c0e9238f48651fd58993d01e18ef4"
+  "hash": "fbf446c9182df1bec384be41fa7365a5b9113f129a28af2e112b50739bbc1b7d"
 }

@@ -13,7 +13,7 @@ use axum::{Json, extract::State};
 use engine::series;
 
 use super::{
-    acting, actions, changes, contest as rules, correction, db,
+    acting, actions, audit_trail, changes, contest as rules, correction, db,
     db::{Deadline, NewGame},
     detail, due, evidence,
     games::{GameStatus, series_games},
@@ -26,6 +26,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action},
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{Role, TenantMember},
     tournaments::TeamAction,
@@ -182,6 +183,17 @@ pub async fn confirm(
     let winner = (kind == EventKind::Resolved).then_some(g.winner);
     let event = NewEvent::game(kind, Some(member.user.id), g.number, winner);
     db::insert_event(&mut tx, &at, &event).await?;
+    if via == Confirmation::Organizer {
+        // A organização confirmou o mapa como foi enviado (no contestado, a
+        // resolução que o aceita); a confirmação do adversário não entra.
+        let action = Action::MatchGameEntered;
+        let entry =
+            audit_trail::game_entry(&member, &tournament, action, &path.key, g.number, None)
+                .detail("confirmed", true)
+                .detail("contested", kind == EventKind::Resolved)
+                .detail("result", audit_trail::game_result(g));
+        audit::record(&mut tx, entry).await?;
+    }
     let detail =
         actions::respond_to(&mut tx, &member, tournament, stage, Wrote::Games, &path.key).await?;
     tx.commit().await?;

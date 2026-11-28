@@ -253,6 +253,11 @@ async fn filters_and_pages() {
     let tenant = tenant_id(&db, "quake-br").await;
     clear(&db).await;
     let copa = tournament_id(&db, "copa").await;
+    // Só os daqui: o que as rotas acima gravaram sai.
+    sqlx::query("delete from audit_events")
+        .execute(&db)
+        .await
+        .unwrap();
     // 30 eventos, dois a dois na mesma hora (o id desempata): um terço de
     // torneio, um de membro (o alvo é Bia) e um de convite.
     sqlx::query!(

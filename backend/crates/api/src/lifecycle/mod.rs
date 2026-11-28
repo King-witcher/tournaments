@@ -9,7 +9,9 @@
 //! (`start_rating`), que leem o rating da comunidade. E a rota do PATCH do
 //! torneio (o resto em `tournaments::update`): tirar as fases que faltam com
 //! a atual terminada encerra o torneio, e o pódio e os avisos saem pela chave
-//! (`matches::announce_finished`).
+//! (`matches::announce_finished`). Cada transição e desistência entra no
+//! registro de auditoria; a saída dos torneios de quem deixa a comunidade,
+//! como do sistema (`leave_tournaments`, nos dois caminhos da saída).
 
 mod draw;
 mod handlers;

@@ -32,6 +32,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action},
     outbox::{self, Event, Notice, NoticeKind},
     shared::{ApiError, ErrorBody, JsonBody, PathParams, text::clean_text},
     tenants::{self, Organizer, TenantMember},
@@ -138,6 +139,16 @@ async fn write(
 ) -> Result<TournamentBracket, ApiError> {
     let at = (tournament.tenant, tournament.id, stage.number);
     db::insert_decision(conn, at, teams, member.user.id, reason).await?;
+    let ids: Vec<i64> = teams.iter().map(|t| t.0).collect();
+    let entry = tournament
+        .audit_by(Action::StageTieDecided, member.user.id)
+        .detail("stage", stage.number)
+        .detail("teams", ids);
+    let entry = match reason {
+        Some(reason) => entry.detail("reason", reason),
+        None => entry,
+    };
+    audit::record(conn, entry).await?;
     let before = Snapshot::of(stage);
     let (stage, status) = settle::settle(conn, &tournament, Some(member.user.id), &before).await?;
     tournaments::changed(conn, tournament.id).await?;

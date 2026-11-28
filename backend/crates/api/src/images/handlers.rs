@@ -12,6 +12,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Changes},
     auth::CurrentUser,
     shared::{ApiError, ErrorBody, JsonBody, PathParams, Storage, public_base, public_url},
     tenants::{Organizer, TenantMember},
@@ -37,6 +38,12 @@ fn cover<'a>(member: &'a TenantMember<Organizer>, t: &'a StoredTournament) -> Ta
             tournament: &t.slug,
         },
     }
+}
+
+/// `tournament.settings_changed` com a capa (`cover`, sem os valores).
+fn cover_changed(member: &TenantMember<Organizer>, t: &StoredTournament) -> audit::Entry {
+    t.audit_by(Action::TournamentSettingsChanged, member.user.id)
+        .changes(Changes::new().mark("cover"))
 }
 
 fn avatar(user: &CurrentUser) -> Target<'static> {
@@ -145,9 +152,13 @@ pub async fn attach_tournament_cover(
     let pending = upload::verify(&state.db, storage, &cover(&member, &t), path.upload).await?;
     let mut tx = state.db.begin().await?;
     // A capa primeiro: o upload que sai já é dela e não vai para a fila.
-    db::set_tournament_cover(&mut tx, member.tenant, t.id, Some(&pending.object_key)).await?;
+    let changed =
+        db::set_tournament_cover(&mut tx, member.tenant, t.id, Some(&pending.object_key)).await?;
     if !db::delete_upload(&mut tx, pending.id).await? {
         return Err(NOT_FOUND);
+    }
+    if changed {
+        audit::record(&mut tx, cover_changed(&member, &t)).await?;
     }
     tournaments::changed(&mut tx, t.id).await?;
     tx.commit().await?;
@@ -178,6 +189,7 @@ pub async fn remove_tournament_cover(
     let t = tournament(&state, &member, &path.tournament).await?;
     let mut tx = state.db.begin().await?;
     if db::set_tournament_cover(&mut tx, member.tenant, t.id, None).await? {
+        audit::record(&mut tx, cover_changed(&member, &t)).await?;
         tournaments::changed(&mut tx, t.id).await?;
     }
     tx.commit().await?;

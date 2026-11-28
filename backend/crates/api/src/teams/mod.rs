@@ -19,6 +19,8 @@
 //! fica em `lifecycle` com `draw_teams`), o nome e o capitão e a
 //! substituição durante o torneio (`roster`). A escalação de cada mapa (quem
 //! está no time e na comunidade no envio) é gravada pelo banco.
+//! No registro de auditoria, o time é o alvo dos `team.*` pelo nome
+//! (`audit_target`; no duelo, o jogador).
 
 mod db;
 mod formation;
@@ -40,7 +42,7 @@ pub use db::{
 };
 pub use formation::{editable as formation_editable, formation};
 pub use seeding::finalize as finalize_seeding;
-pub use team::{StoredTeam, stage_entrants};
+pub use team::{StoredTeam, audit_target, stage_entrants};
 pub use types::{DrawMethod, DrawTeams, Team, TeamFormation, TeamMember, TeamPath};
 
 pub fn router() -> OpenApiRouter<AppState> {

@@ -146,40 +146,47 @@ pub async fn delete_departed(
 
 /// Marca o check-in de `user_id` (`by`: o organizador que marcou; `None`, o
 /// próprio). Quem já tinha feito continua com o horário e o autor de antes.
-/// `false` se ele não está inscrito.
+/// `None` se ele não está inscrito; senão, se o check-in foi feito agora.
 pub async fn check_in(
     conn: &mut PgConnection,
     tournament: TournamentId,
     user_id: i64,
     by: Option<i64>,
-) -> Result<bool, sqlx::Error> {
-    let result = sqlx::query!(
-        r#"update participants
-           set checked_in_by = case when checked_in_at is null then $3 else checked_in_by end,
-               checked_in_at = coalesce(checked_in_at, now())
-           where tournament_id = $1 and user_id = $2"#,
+) -> Result<Option<bool>, sqlx::Error> {
+    // O `from` lê a linha como estava antes do `update`.
+    sqlx::query_scalar!(
+        r#"update participants p
+           set checked_in_by = case when p.checked_in_at is null then $3 else p.checked_in_by end,
+               checked_in_at = coalesce(p.checked_in_at, now())
+           from participants old
+           where p.tournament_id = $1 and p.user_id = $2
+             and old.tournament_id = p.tournament_id and old.user_id = p.user_id
+           returning old.checked_in_at is null as "changed!""#,
         tournament.get(),
         user_id,
         by
     )
-    .execute(conn)
-    .await?;
-    Ok(result.rows_affected() > 0)
+    .fetch_optional(conn)
+    .await
 }
 
-/// Desfaz o check-in de `user_id`. `false` se ele não está inscrito.
+/// Desfaz o check-in de `user_id`. `None` se ele não está inscrito; senão, se
+/// havia check-in.
 pub async fn undo_check_in(
     conn: &mut PgConnection,
     tournament: TournamentId,
     user_id: i64,
-) -> Result<bool, sqlx::Error> {
-    let result = sqlx::query!(
-        r#"update participants set checked_in_at = null, checked_in_by = null
-           where tournament_id = $1 and user_id = $2"#,
+) -> Result<Option<bool>, sqlx::Error> {
+    // O `from` lê a linha como estava antes do `update`.
+    sqlx::query_scalar!(
+        r#"update participants p set checked_in_at = null, checked_in_by = null
+           from participants old
+           where p.tournament_id = $1 and p.user_id = $2
+             and old.tournament_id = p.tournament_id and old.user_id = p.user_id
+           returning old.checked_in_at is not null as "changed!""#,
         tournament.get(),
         user_id
     )
-    .execute(conn)
-    .await?;
-    Ok(result.rows_affected() > 0)
+    .fetch_optional(conn)
+    .await
 }

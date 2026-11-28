@@ -17,8 +17,9 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action},
     matches::{
-        Side, acting, actions, changes, detail, due,
+        Side, acting, actions, audit_trail, changes, detail, due,
         key::MatchKey,
         stage::{Stage, Wrote},
         types::{MatchDetail, MatchPath},
@@ -307,6 +308,9 @@ pub async fn veto_undo(
     let at = actions::at(&member, &tournament, &stage, &path.key);
     let event = NewVetoEvent::new(Kind::Undo, Some(game), None, Some(member.user.id));
     db::insert(&mut tx, &at, sides, &event).await?;
+    let action = Action::MatchVetoUndone;
+    let entry = audit_trail::game_entry(&member, &tournament, action, &path.key, game, None);
+    audit::record(&mut tx, entry).await?;
     let detail =
         actions::respond_to(&mut tx, &member, tournament, stage, Wrote::Veto, &path.key).await?;
     tx.commit().await?;

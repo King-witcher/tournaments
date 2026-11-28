@@ -18,6 +18,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action},
     matches::{self, MatchGames},
     shared::{ApiError, ErrorBody, JsonBody, PathParams, Storage},
     tenants::{Role, TenantMember},
@@ -311,6 +312,14 @@ pub async fn remove(
         Slot::of(&m, path.game),
     )?;
     db::delete(&mut tx, screenshot.id).await?;
+    if member.role >= Role::Organizer && screenshot.uploaded_by != Some(member.user.id) {
+        // A organização tirou o de outra pessoa; o próprio, como jogador, não entra.
+        let action = Action::MatchScreenshotRemoved;
+        let key = matches::MatchKey::from(path.key.clone());
+        let entry = matches::audit_game(&member, t, action, &key, path.game, None)
+            .detail("uploaded_by", screenshot.uploaded_by);
+        audit::record(&mut tx, entry).await?;
+    }
     if screenshot.attached_at.is_some() {
         changes::changed(&mut tx, &member, &m).await?;
     }

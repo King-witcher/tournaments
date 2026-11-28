@@ -7,6 +7,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Target},
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{Organizer, TenantMember},
     tournaments::{self, TournamentPath, find_visible, find_visible_for_update},
@@ -98,6 +99,8 @@ pub async fn withdraw(
         return Err(ApiError::conflict("tournament.registration_closed"));
     }
     if db::delete(&mut tx, tournament.id, member.user.id).await? {
+        let entry = tournament.audit_by(Action::ParticipantUnregistered, member.user.id);
+        audit::record(&mut tx, entry.target(Target::user(member.user.id))).await?;
         tournaments::changed_with(&mut tx, tournament.id, &[member.user.id]).await?;
     }
     tx.commit().await?;
@@ -177,6 +180,8 @@ pub async fn remove_participant(
     if !db::delete(&mut tx, tournament.id, path.user_id).await? {
         return Err(ApiError::not_found("participant.not_found"));
     }
+    let entry = tournament.audit_by(Action::ParticipantRemoved, member.user.id);
+    audit::record(&mut tx, entry.target(Target::user(path.user_id))).await?;
     tournaments::changed_with(&mut tx, tournament.id, &[path.user_id]).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)

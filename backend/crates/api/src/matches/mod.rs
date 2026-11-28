@@ -41,7 +41,10 @@
 //! sugerir a cada time, sem travar nada. Quem do time pode agir, pela regra do
 //! torneio, e quem marca "Pronto" ficam em `acting`, num lugar só. Nas fases
 //! de tabela com a organização decidindo o empate do fim, a decisão dela, a
-//! marca de espera e o aviso ficam em `ties`.
+//! marca de espera e o aviso ficam em `ties`. O que a organização faz numa
+//! série (lançar, confirmar, corrigir, anular, W.O., desfazer o veto) entra
+//! no registro de auditoria pelo `audit_trail` (o alvo e o antes/depois do
+//! mapa); o que o jogador faz, não: já fica no histórico da série.
 //!
 //! Fases ligadas: cada partida é da fase dela (o código público ganha `s<N>-`
 //! da fase 2 em diante, `key`), e as ações carregam a fase da partida; a
@@ -55,6 +58,7 @@ mod accept;
 mod acting;
 mod actions;
 mod announce;
+mod audit_trail;
 mod chain;
 mod changes;
 mod contest;
@@ -92,6 +96,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::AppState;
 
+pub use audit_trail::game_entry as audit_game;
 pub use chain::{NextStage, next_stage};
 pub use contest_notice::notify_contested;
 pub use due::{apply_due_confirmations, confirm_all_due};

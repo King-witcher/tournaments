@@ -47,6 +47,8 @@ pub async fn players(
 #[derive(Debug, Clone)]
 pub struct TeamRow {
     pub id: i64,
+    /// `None` sem nome.
+    pub name: Option<String>,
     pub captain: i64,
     pub seed: Option<i32>,
     pub withdrawn: bool,
@@ -61,7 +63,7 @@ pub async fn lock_team(
     team: i64,
 ) -> Result<Option<TeamRow>, sqlx::Error> {
     let Some(row) = sqlx::query!(
-        r#"select id, captain, seed, withdrawn_at is not null as "withdrawn!"
+        r#"select id, name, captain, seed, withdrawn_at is not null as "withdrawn!"
            from teams where tournament_id = $1 and id = $2
            for update"#,
         tournament.get(),
@@ -84,6 +86,7 @@ pub async fn lock_team(
     .await?;
     Ok(Some(TeamRow {
         id: row.id,
+        name: row.name,
         captain: row.captain,
         seed: row.seed,
         withdrawn: row.withdrawn,
