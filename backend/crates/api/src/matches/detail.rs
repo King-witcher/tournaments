@@ -96,7 +96,10 @@ pub async fn load(
             .collect::<Result<_, _>>()?,
         can_manage: viewer.organizer,
         veto: veto::view(stage, m, mine, Some(viewer.user_id)),
-        turn_elsewhere: progress::turn_elsewhere(stage, m, viewer.participant, &league.suggested)
+        playing_elsewhere: viewer
+            .participant
+            .filter(|_| mine.is_some())
+            .and_then(|team| progress::playing_in(stage, team, m.id))
             .and_then(|id| other_series(stage, id, viewer.participant)),
         ready_elsewhere: viewer
             .participant

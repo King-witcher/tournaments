@@ -96,7 +96,6 @@ export function MatchLive({
         <MatchSteps
           rule={tournament.champion_rules.no_repeat ?? null}
           games={games}
-          matchesPath={`/${target.tenant}/${target.slug}/matches`}
         />
       </LiveMatchProvider>
     </>

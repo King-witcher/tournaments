@@ -421,8 +421,9 @@ pub struct MatchDetail {
     /// O veto de mapas e campeões; `null` sem veto no torneio, antes de a
     /// partida ficar pronta e na partida decidida sem veto.
     pub veto: Option<VetoView>,
-    /// Round robin, com `summary.turn_elsewhere`: a série da vez de quem vê.
-    pub turn_elsewhere: Option<OtherSeries>,
+    /// Round robin: a série que o time de quem vê está jogando, se não é
+    /// esta. Enquanto isso, ele não marca "Pronto" aqui (`veto.team_playing`).
+    pub playing_elsewhere: Option<OtherSeries>,
     /// Round robin: a série sem veto começado em que o time de quem vê marcou
     /// "Pronto", se não é esta. Marcar "Pronto" aqui tira a marca de lá.
     pub ready_elsewhere: Option<OtherSeries>,

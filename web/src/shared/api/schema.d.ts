@@ -4117,6 +4117,7 @@ export interface components {
              *     suíço, também as que ainda não foram pareadas).
              */
             part_rounds: number;
+            playing_elsewhere?: components["schemas"]["OtherSeries"] | null;
             ready_elsewhere?: components["schemas"]["OtherSeries"] | null;
             /**
              * Format: int32
@@ -4125,7 +4126,6 @@ export interface components {
             stage: number;
             status: components["schemas"]["TournamentStatus"];
             summary: components["schemas"]["BracketMatch"];
-            turn_elsewhere?: components["schemas"]["OtherSeries"] | null;
             veto?: components["schemas"]["VetoView"] | null;
             viewer_side?: components["schemas"]["Side"] | null;
         };

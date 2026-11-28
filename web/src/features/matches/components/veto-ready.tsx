@@ -12,7 +12,6 @@ import { Section } from "@/shared/ui/section";
 import { useVetoBoard } from "../hooks/use-veto-board";
 import { readyMarks } from "../lib/ready-marks";
 import { ReadyMarks } from "./ready-marks";
-import { TurnElsewhereNotice } from "./turn-elsewhere-notice";
 import { VetoError } from "./veto-error";
 import styles from "./veto-ready.module.scss";
 
@@ -24,13 +23,12 @@ type Props = {
   /** Na sala de veto: "Começar agora" é da gestão, e os textos não falam em organização. */
   room?: boolean;
   /**
-   * Na série de um torneio (round robin): a série da vez de quem vê, a em que
-   * o time dele já está pronto e o endereço das séries, sem a chave.
+   * Na série de um torneio (round robin): a série em que o time de quem vê já
+   * está pronto e a que ele está jogando.
    */
   elsewhere?: {
-    turn: Schemas["OtherSeries"] | null;
     ready: Schemas["OtherSeries"] | null;
-    matchesPath: string;
+    playing: Schemas["OtherSeries"] | null;
   };
 };
 
@@ -39,9 +37,9 @@ type Props = {
  * para quem ainda precisa marcar, "Não estou mais pronto" para quem marcou e
  * cansou de esperar, o aviso de que é o capitão quem marca para o
  * colega e "Começar o veto agora" para a organização (na sala, para a gestão).
- * No round robin, com a vez de quem vê em outra série, o aviso de qual é; com o
- * time já pronto em outra, "Pronto" confirma antes de passar o "Pronto" para
- * esta. Embaixo de cada lado, desde quando está pronto (nos times, quem já
+ * No round robin, com o time já pronto em outra série, "Pronto" confirma antes
+ * de passar o "Pronto" para esta; jogando outra, no lugar do botão, a série a
+ * terminar antes. A série da vez já aparece nas pendências embaixo da página. Embaixo de cada lado, desde quando está pronto (nos times, quem já
  * marcou e quando). Feito, a lista e quem começou sem esperar, se foi a
  * organização.
  */
@@ -53,7 +51,8 @@ export function VetoReady({ done = false, room = false, elsewhere }: Props) {
   const { veto, mine, names, canManage, pending, actions } = useVetoBoard();
   if (!veto) return null;
   const ready = { a: veto.ready_a, b: veto.ready_b };
-  const canReady = !done && veto.can_act.ready;
+  const playing = !done && veto.can_act.ready ? elsewhere?.playing : null;
+  const canReady = !done && veto.can_act.ready && !playing;
   const canUnready = !done && veto.can_act.unready;
   const canStart = !done && canManage;
   const forcedBy = veto.history.find((e) => e.kind === "begin")?.actor;
@@ -61,8 +60,9 @@ export function VetoReady({ done = false, room = false, elsewhere }: Props) {
   const byCaptain = veto.ready_by === "captain";
   // O colega que não marca: o lado dele ainda espera o capitão.
   const waitsCaptain =
-    !done && byCaptain && mine != null && !ready[mine] && !canReady;
-  const turn = !done ? elsewhere?.turn : null;
+    !done && byCaptain && mine != null && !ready[mine] && !veto.can_act.ready;
+  const opponentOf = (series: Schemas["OtherSeries"]) =>
+    series.opponent ? teamName(series.opponent) : "";
   const readyIn = canReady ? elsewhere?.ready : null;
   const waiting = (side: "a" | "b") =>
     veto.ready_waiting
@@ -83,12 +83,6 @@ export function VetoReady({ done = false, room = false, elsewhere }: Props) {
   return (
     <Panel>
       <Section title={tSteps("ready")}>
-        {turn && elsewhere && (
-          <TurnElsewhereNotice
-            series={turn}
-            matchesPath={elsewhere.matchesPath}
-          />
-        )}
         {!done && (
           <p>
             {t(
@@ -131,12 +125,15 @@ export function VetoReady({ done = false, room = false, elsewhere }: Props) {
           </p>
         )}
         {waitsCaptain && <p>{t("captainActs.ready")}</p>}
+        {playing && (
+          <p>{t("playingElsewhere", { opponent: opponentOf(playing) })}</p>
+        )}
         {(canReady || canUnready || canStart) && (
           <div className={styles.buttons}>
             {canReady && readyIn && (
               <ConfirmButton
                 question={t("readyElsewhere", {
-                  opponent: readyIn.opponent ? teamName(readyIn.opponent) : "",
+                  opponent: opponentOf(readyIn),
                 })}
                 onConfirm={actions.ready}
                 pending={pending === "ready"}

@@ -142,6 +142,23 @@ pub fn turn_elsewhere(
     suggested.get(&team).copied().filter(|id| *id != m.id)
 }
 
+/// Round robin: a série em jogo do time `team`, fora `except`.
+pub fn playing_in(stage: &Stage, team: ParticipantId, except: MatchId) -> Option<MatchId> {
+    if !league(stage) {
+        return None;
+    }
+    stage
+        .bracket
+        .matches()
+        .iter()
+        .find(|m| {
+            m.id != except
+                && matches!(m.state, MatchState::Ready { a, b } if a == team || b == team)
+                && matches!(of(stage, m), SeriesProgress::Playing { .. })
+        })
+        .map(|m| m.id)
+}
+
 const fn is_open(progress: SeriesProgress) -> bool {
     matches!(progress, SeriesProgress::Open | SeriesProgress::Called)
 }

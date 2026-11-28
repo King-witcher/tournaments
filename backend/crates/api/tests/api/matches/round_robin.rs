@@ -512,8 +512,8 @@ async fn one_ready_per_team_and_none_while_playing() {
     assert_eq!(find(&b, second)["turn_elsewhere"], true);
     assert_eq!(find(&b, third)["turn_elsewhere"], true);
     let d = detail(&app, &p[0], second).await;
-    assert_eq!(d["turn_elsewhere"]["key"], json!(first));
     assert_eq!(d["ready_elsewhere"], Value::Null);
+    assert_eq!(d["playing_elsewhere"], Value::Null);
 
     // Pronto na primeira: a segunda diz onde ele está.
     let (status, body) = post_empty(&app, &veto_uri(first, "ready"), &p[0]).await;
@@ -538,6 +538,8 @@ async fn one_ready_per_team_and_none_while_playing() {
     let (status, body) = post_empty(&app, &veto_uri(second, "ready"), &p[*y]).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["veto"]["status"], "in_progress");
+    let d = detail(&app, &p[0], third).await;
+    assert_eq!(d["playing_elsewhere"]["key"], json!(second));
     assert_eq!(
         post_empty(&app, &veto_uri(third, "ready"), &p[0]).await,
         (StatusCode::CONFLICT, err("veto.team_playing"))

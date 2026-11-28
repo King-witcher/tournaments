@@ -142,7 +142,7 @@
     "notReady": "{name} todavía no está listo.",
     "readyButton": "Listo",
     "unreadyButton": "Ya no estoy listo",
-    "turnElsewhere": "Tu turno es contra {opponent}.",
+    "playingElsewhere": "Termina la serie contra {opponent} antes de marcar “Listo”.",
     "readyElsewhere": "El “Listo” contra {opponent} pasa a esta serie.",
     "forceStart": "Empezar el veto ahora",
     "forceStartQuestion": "¿Empezar el veto sin esperar a que los dos hagan clic en “Listo”? Quien no elija a tiempo recibe una elección sorteada.",

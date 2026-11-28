@@ -18,8 +18,6 @@ type Props = {
   rule: components["schemas"]["NoRepeatRule"] | null;
   /** Cada partida que abre (as enviadas e a da vez), desenhada no servidor. */
   games: Partial<Record<StepKey, ReactNode>>;
-  /** Endereço das séries do torneio, sem a chave. */
-  matchesPath: string;
 };
 
 /**
@@ -31,7 +29,7 @@ type Props = {
  * formulário de envio não perde o que já foi preenchido). Com o veto acabado,
  * o resultado dele para copiar fica entre o indicador e o passo.
  */
-export function MatchSteps({ rule, games, matchesPath }: Props) {
+export function MatchSteps({ rule, games }: Props) {
   const t = useTranslations("Match.steps");
   const stepItems = useStepItems();
   const { detail, pending, isMine, clearMine } = useLiveMatch();
@@ -62,9 +60,8 @@ export function MatchSteps({ rule, games, matchesPath }: Props) {
         <VetoReady
           done={done}
           elsewhere={{
-            turn: detail.turn_elsewhere ?? null,
             ready: detail.ready_elsewhere ?? null,
-            matchesPath,
+            playing: detail.playing_elsewhere ?? null,
           }}
         />
       )}
