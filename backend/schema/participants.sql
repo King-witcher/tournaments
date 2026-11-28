@@ -116,6 +116,7 @@ begin
     return new;
 end $function$;
 
+-- Depois do início: ninguém sai; entra só no TDM sem check-in (num time, ou reserva em andamento); check-in não muda; a volta de quem saiu do torneio só em andamento.
 CREATE OR REPLACE FUNCTION participants_frozen_after_start()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -137,12 +138,19 @@ begin
         raise exception 'torneio e membro do inscrito % não mudam', old.user_id
             using errcode = 'check_violation', constraint = 'participants_identity_immutable';
     end if;
+    -- Depois do início, só entra no TDM, sem check-in: já num time (a
+    -- substituição) ou, em andamento, sem time (reserva). Check-in não muda,
+    -- e quem saiu do torneio só volta a reserva em andamento.
     if tournament_started(new.tournament_id)
        and ((tg_op = 'INSERT'
-             and not (new.team_id is not null and new.checked_in_at is null
+             and not (new.checked_in_at is null
                       and exists (select 1 from tournaments
-                                  where id = new.tournament_id and mode = 'tdm')))
-            or (tg_op = 'UPDATE' and new.checked_in_at is distinct from old.checked_in_at))
+                                  where id = new.tournament_id and mode = 'tdm'
+                                    and (new.team_id is not null or status = 'in_progress'))))
+            or (tg_op = 'UPDATE' and new.checked_in_at is distinct from old.checked_in_at)
+            or (tg_op = 'UPDATE' and old.dropped_at is not null and new.dropped_at is null
+                and not exists (select 1 from tournaments
+                                where id = new.tournament_id and status = 'in_progress')))
     then
         raise exception 'torneio % já começou: inscritos e check-ins congelados',
                 new.tournament_id

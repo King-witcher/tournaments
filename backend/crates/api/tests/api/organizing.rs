@@ -22,7 +22,10 @@ async fn organizing(app: &Router, who: &User) -> Value {
 }
 
 fn empty() -> Value {
-    json!({ "contested": [], "start_due": [], "pending_ties": [], "stage_due": [], "tickets": [] })
+    json!({
+        "contested": [], "start_due": [], "pending_ties": [], "stage_due": [], "shorthanded": [],
+        "tickets": []
+    })
 }
 
 /// Se o outbox tem a mudança de "Seus torneios" exatamente para `users`.

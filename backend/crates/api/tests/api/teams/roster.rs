@@ -300,7 +300,7 @@ async fn the_organizer_takes_a_player_out_of_the_team() {
     let notices: Vec<Value> = crate::realtime::outbox(&db)
         .await
         .into_iter()
-        .filter(|e| e["kind"] == "notice")
+        .filter(|e| e["kind"] == "notice" && e["notice"]["code"] != "team.shorthanded")
         .collect();
     assert_eq!(notices.len(), 1, "{notices:?}");
     assert_eq!(notices[0]["users"], json!([p[0].id]));

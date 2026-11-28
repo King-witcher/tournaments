@@ -1,4 +1,5 @@
 mod formation;
+mod lineup;
 mod stages;
 
 use std::collections::HashMap;
@@ -7,6 +8,7 @@ use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, types::Json};
 
 pub use formation::*;
+pub use lineup::*;
 pub use stages::*;
 
 use super::{

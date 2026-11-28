@@ -40,6 +40,13 @@
     "inviteOnly": "Inscripción solo por enlace o por la organización.",
     "withdrawConfirmInviteOnly": "¿Cancelar tu inscripción? El cupo queda libre, y para volver vas a necesitar el enlace de inscripción o a la organización."
   },
+  "reserve": {
+    "join": "Entrar como suplente",
+    "leave": "Dejar de ser suplente",
+    "leaveTitle": "¿Dejar de ser suplente?",
+    "leaveConfirm": "Sales del torneo y no entras en ninguna sustitución. Para volver, entra como suplente de nuevo.",
+    "leaveConfirmClosed": "Sales del torneo y no entras en ninguna sustitución. Para volver, solo a través de la organización."
+  },
   "withdrawal": {
     "player": "Abandonar el torneo",
     "playerTitle": "¿Abandonar el torneo?",

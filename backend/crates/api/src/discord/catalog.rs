@@ -153,6 +153,15 @@ pub const CATALOG: &[Spec] = &[
         "{to} **{tournament}** terminó las series con empate en la clasificación. La organización debe decidir el orden.\n{link}",
         "{to} **{tournament}** finished its matches with a tie in the standings. The organizers need to decide the order.\n{link}",
     ),
+    // O time sem nome vem com o apelido do capitão.
+    spec(
+        "team.shorthanded",
+        true,
+        To::Staff,
+        "{to} O time {team} de **{tournament}** está com menos jogadores que o tamanho. Ponha um reserva ou mantenha o time assim.\n{link}",
+        "{to} El equipo {team} de **{tournament}** tiene menos jugadores que el tamaño. Pon un suplente o mantén el equipo así.\n{link}",
+        "{to} Team {team} in **{tournament}** has fewer players than the team size. Bring in a substitute or keep the team as is.\n{link}",
+    ),
     spec(
         "tournament.player_withdrew",
         true,

@@ -1,0 +1,147 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select te.slug as tenant_slug, te.name as tenant_name, t.slug, t.name,\n                  coalesce((select array_agg(tr.locale order by tr.locale)\n                            from tournament_translations tr where tr.tournament_id = t.id),\n                           '{}') as \"translation_locales!\",\n                  coalesce((select array_agg(tr.name order by tr.locale)\n                            from tournament_translations tr where tr.tournament_id = t.id),\n                           '{}') as \"translation_names!\",\n                  x.id as team, x.name as \"team_name?\", coalesce(c.nickname, '') as \"captain!\",\n                  a.active as \"active!\", t.team_size,\n                  (select count(*) from participants r\n                   join tenant_members rm on rm.tenant_id = r.tenant_id and rm.user_id = r.user_id\n                   where r.tournament_id = t.id and r.team_id is null and r.dropped_at is null\n                     and rm.left_at is null) as \"reserves!\",\n                  x.shorthanded_since as since\n           from tenant_members m\n           join tenants te on te.id = m.tenant_id\n           join tournaments t on t.tenant_id = m.tenant_id\n           join teams x on x.tournament_id = t.id\n           left join tenant_members c on c.tenant_id = x.tenant_id and c.user_id = x.captain\n           cross join lateral (\n               select count(*) as active from participants p\n               join tenant_members pm on pm.tenant_id = p.tenant_id and pm.user_id = p.user_id\n               where p.tournament_id = x.tournament_id and p.team_id = x.id and pm.left_at is null\n           ) a\n           where m.user_id = $1 and m.left_at is null and m.role in ('organizer', 'owner')\n             and t.status = 'in_progress' and t.mode = 'tdm'\n             and x.seed is not null and x.withdrawn_at is null\n             and a.active < t.team_size\n             and (x.shorthanded_kept is null or a.active < x.shorthanded_kept)\n           order by x.shorthanded_since nulls last, x.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant_slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tenant_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "translation_locales!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "translation_names!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "team",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "team_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "captain!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "active!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "team_size",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "team_size"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "reserves!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "since",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "shorthanded_since"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      false,
+      true,
+      null,
+      null,
+      false,
+      null,
+      true
+    ]
+  },
+  "hash": "8f6a6be7b20c6c634526bc66201ae6de84f03e1fd0d7bd508ccfcd486f4edd13"
+}

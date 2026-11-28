@@ -6,6 +6,7 @@ use crate::{
     audit::{self, Action},
     matches,
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
+    teams,
     tenants::{Organizer, TenantMember},
     tournaments::{self, Tournament, TournamentPath, UpdateTournament},
 };
@@ -137,6 +138,7 @@ pub async fn update_tournament(
         tournaments::update(&mut tx, &member, &path.tournament, body, storage, cdn).await?;
     if updated.finished {
         matches::announce_finished(&mut tx, &updated.tournament).await?;
+        teams::lineup_changed(&mut tx, &updated.tournament).await?;
     }
     tx.commit().await?;
     Ok(Json(updated.tournament.into()))

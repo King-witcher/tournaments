@@ -16,6 +16,10 @@
       "moved": {
         "title": "Você mudou de time em {tournament}",
         "body": "A organização levou você para o time {team}."
+      },
+      "shorthanded": {
+        "title": "Falta jogador no time {team}",
+        "body": "Ponha um reserva ou mantenha o time assim."
       }
     },
     "check_in": {

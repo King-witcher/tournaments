@@ -16,6 +16,10 @@
       "moved": {
         "title": "You changed teams in {tournament}",
         "body": "The organizers moved you to the team {team}."
+      },
+      "shorthanded": {
+        "title": "Team {team} is short a player",
+        "body": "Bring in a reserve or keep the team as is."
       }
     },
     "check_in": {

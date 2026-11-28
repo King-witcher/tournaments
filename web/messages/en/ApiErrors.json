@@ -102,6 +102,7 @@
     "translation_same_locale": "This is already the tournament's original language.",
     "translation_not_found": "There is no translation in this language.",
     "invite_only": "Registration for this tournament is by link or through the organizers only.",
+    "reserves_closed": "This tournament doesn't let you join as a reserve from the page. Talk to the organizers.",
     "registration_closed": "Registration for this tournament isn't open.",
     "participants_locked": "The tournament has already started. Registered players can't change anymore.",
     "full": "All {max} spots are taken.",
@@ -137,7 +138,8 @@
     "not_found": "This member isn't registered.",
     "not_registered": "You're not registered for this tournament.",
     "not_in_bracket": "This registered participant is out of the bracket, without check-in.",
-    "not_playing": "You have no more matches to play in this tournament."
+    "not_playing": "You have no more matches to play in this tournament.",
+    "not_reserve": "You aren't a reserve in this tournament."
   },
   "format": {
     "invalid_best_of": "Best of {best_of} isn't valid. Use an odd number (1, 3, 5...).",
@@ -296,7 +298,8 @@
     "withdrawal_not_captain": "Only the captain can withdraw the team.",
     "last_active_player": "The team would have no players left in the community. In that case, withdraw the team instead.",
     "player_dropped": "That person left the tournament and does not return to a team.",
-    "merge_invalid": "Choose another team to merge into this one."
+    "merge_invalid": "Choose another team to merge into this one.",
+    "not_shorthanded": "That team isn't shorthanded, or was already kept as is."
   },
   "tie": {
     "not_pending": "This tie is no longer waiting for a decision. Reload the page.",

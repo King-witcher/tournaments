@@ -54,6 +54,8 @@ create table tournaments (
     no_repeat_scope text,
     -- Se o torneio tem check-in, que a organização abre pelo botão (status check_in); falso: a inscrição vai direto para em andamento.
     check_in boolean default true not null,
+    -- TDM: com o torneio em andamento, o membro ativo fora dos times entra como reserva pelo botão (a organização adiciona sempre).
+    reserve_signup boolean default true not null,
     constraint tournaments_pkey PRIMARY KEY (id),
     constraint tournaments_cover_key_key UNIQUE (cover_key),
     constraint tournaments_invite_token_key UNIQUE (invite_token),

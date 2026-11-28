@@ -2036,6 +2036,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenants/{slug}/tournaments/{tournament}/reserve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["join_reserve"];
+        delete: operations["leave_reserve"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenants/{slug}/tournaments/{tournament}/rules/images/uploads": {
         parameters: {
             query?: never;
@@ -2260,6 +2276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenants/{slug}/tournaments/{tournament}/teams/reserves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["add_reserve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenants/{slug}/tournaments/{tournament}/teams/{team}": {
         parameters: {
             query?: never;
@@ -2302,6 +2334,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["remove_player"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenants/{slug}/tournaments/{tournament}/teams/{team}/shorthanded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["keep_shorthanded"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2691,11 +2739,20 @@ export interface components {
          * @description O que aconteceu, como `domínio.ação` (o domínio é o módulo da API).
          * @enum {string}
          */
-        Action: "account.created" | "account.signed_in" | "account.sign_in_failed" | "account.session_revoked" | "account.password_set" | "account.password_changed" | "account.password_removed" | "account.email_changed" | "account.identity_linked" | "account.identity_unlinked" | "account.profile_changed" | "account.data_exported" | "account.deletion_scheduled" | "account.deletion_cancelled" | "account.deleted" | "tenant.created" | "tenant.settings_changed" | "tenant.ownership_transferred" | "tenant.deletion_scheduled" | "tenant.deletion_cancelled" | "tenant.deleted" | "member.joined" | "member.left" | "member.removed" | "member.role_changed" | "member.nickname_changed" | "invite.rotated" | "discord.webhook_changed" | "rating.settings_changed" | "rating.adjusted" | "tournament.created" | "tournament.settings_changed" | "tournament.translation_changed" | "tournament.published" | "tournament.unpublished" | "tournament.check_in_opened" | "tournament.check_in_closed" | "tournament.started" | "tournament.start_undone" | "tournament.deleted" | "stage.check_in_opened" | "stage.started" | "stage.start_undone" | "stage.tie_decided" | "team.drawn" | "team.formation_changed" | "team.roster_changed" | "team.substituted" | "team.player_removed" | "team.player_left" | "team.merged" | "team.seeding_changed" | "team.withdrew" | "participant.registered" | "participant.unregistered" | "participant.added" | "participant.removed" | "participant.checked_in" | "participant.check_in_undone" | "participant.withdrew" | "match.game_entered" | "match.game_corrected" | "match.game_replayed" | "match.result_set" | "match.veto_undone" | "match.screenshot_removed" | "feedback.deleted" | "scanner.unbanned";
+        Action: "account.created" | "account.signed_in" | "account.sign_in_failed" | "account.session_revoked" | "account.password_set" | "account.password_changed" | "account.password_removed" | "account.email_changed" | "account.identity_linked" | "account.identity_unlinked" | "account.profile_changed" | "account.data_exported" | "account.deletion_scheduled" | "account.deletion_cancelled" | "account.deleted" | "tenant.created" | "tenant.settings_changed" | "tenant.ownership_transferred" | "tenant.deletion_scheduled" | "tenant.deletion_cancelled" | "tenant.deleted" | "member.joined" | "member.left" | "member.removed" | "member.role_changed" | "member.nickname_changed" | "invite.rotated" | "discord.webhook_changed" | "rating.settings_changed" | "rating.adjusted" | "tournament.created" | "tournament.settings_changed" | "tournament.translation_changed" | "tournament.published" | "tournament.unpublished" | "tournament.check_in_opened" | "tournament.check_in_closed" | "tournament.started" | "tournament.start_undone" | "tournament.deleted" | "stage.check_in_opened" | "stage.started" | "stage.start_undone" | "stage.tie_decided" | "team.drawn" | "team.formation_changed" | "team.roster_changed" | "team.substituted" | "team.player_removed" | "team.player_left" | "team.merged" | "team.shorthanded_kept" | "team.seeding_changed" | "team.withdrew" | "participant.registered" | "participant.unregistered" | "participant.added" | "participant.removed" | "participant.checked_in" | "participant.check_in_undone" | "participant.withdrew" | "participant.reserve_joined" | "participant.reserve_added" | "participant.reserve_left" | "match.game_entered" | "match.game_corrected" | "match.game_replayed" | "match.result_set" | "match.veto_undone" | "match.screenshot_removed" | "feedback.deleted" | "scanner.unbanned";
         AddParticipant: {
             /**
              * Format: int64
              * @description Membro do tenant a inscrever.
+             */
+            user_id: number;
+        };
+        /** @description Um membro que a organização põe de reserva com o torneio em andamento. */
+        AddReserve: {
+            /**
+             * Format: int64
+             * @description `user_id` de um membro ativo fora dos times: não inscrito, ou que
+             *     saiu do torneio.
              */
             user_id: number;
         };
@@ -3154,6 +3211,12 @@ export interface components {
              *     erro e nada é gravado.
              */
             publish?: boolean;
+            /**
+             * @description TDM: com o torneio em andamento, o membro fora dos times entra como
+             *     reserva pelo botão (com a inscrição aberta). Ausente: sim. Muda até o
+             *     torneio encerrar.
+             */
+            reserve_signup?: boolean;
             /** @description Texto simples; as quebras de linha são preservadas. Até 20000 caracteres. */
             rules?: string;
             /**
@@ -4797,6 +4860,20 @@ export interface components {
             };
         } | {
             /** @enum {string} */
+            code: "team.shorthanded";
+            /**
+             * @description O time `team` (id `team_id`) da chave ficou com menos jogadores ativos
+             *     que o tamanho, no torneio em andamento (para organizers e owner, uma
+             *     vez por desfalque). O nome do time sem nome é o apelido do capitão.
+             */
+            params: {
+                team: string;
+                /** Format: int64 */
+                team_id: number;
+                tournament: string;
+            };
+        } | {
+            /** @enum {string} */
             code: "tournament.won";
             /** @description O torneio terminou e quem recebe venceu (duelo). */
             params: {
@@ -5015,6 +5092,12 @@ export interface components {
              *     organização, do que espera há mais tempo ao mais recente.
              */
             pending_ties: components["schemas"]["PendingTies"][];
+            /**
+             * @description Times da chave no TDM em andamento, sem desistência, com menos
+             *     jogadores ativos que o tamanho e que a organização não manteve assim,
+             *     do desfalcado há mais tempo ao mais recente.
+             */
+            shorthanded: components["schemas"]["ShorthandedTeam"][];
             /**
              * @description Torneios com uma fase pronta para iniciar (a anterior terminou), do
              *     que espera há mais tempo ao mais recente.
@@ -5581,6 +5664,44 @@ export interface components {
         };
         SetRole: {
             role: components["schemas"]["AssignableRole"];
+        };
+        /**
+         * @description Um time da chave desfalcado: resolve-se na seção Times
+         *     (`/{tenant}/{torneio}/teams`), com uma substituição, ou mantendo-o assim
+         *     (`POST .../teams/{team}/shorthanded`).
+         */
+        ShorthandedTeam: {
+            /**
+             * Format: int64
+             * @description Jogadores no time que continuam na comunidade.
+             */
+            active: number;
+            /** @description Apelido do capitão; vazio se a conta não existe mais. */
+            captain: string;
+            /** @description Nome do time; `null` sem nome (a tela mostra "Time de {capitão}"). */
+            name?: string | null;
+            /**
+             * Format: int64
+             * @description Reservas que podem entrar numa substituição (inscritos sem time, na
+             *     comunidade, que não saíram do torneio).
+             */
+            reserves: number;
+            /**
+             * Format: date-time
+             * @description Desde quando a organização foi avisada; `null` se ainda não foi.
+             */
+            since?: string | null;
+            /**
+             * Format: int64
+             * @description Id do time.
+             */
+            team: number;
+            /**
+             * Format: int32
+             * @description Jogadores por time.
+             */
+            team_size: number;
+            tournament: components["schemas"]["PendingTournament"];
         };
         /**
          * @description Um dos dois lados de uma partida.
@@ -6475,6 +6596,11 @@ export interface components {
             participants: number;
             /** @description Se quem vê está inscrito. */
             registered: boolean;
+            /**
+             * @description TDM: com o torneio em andamento, o membro fora dos times entra como
+             *     reserva pelo botão (com a inscrição aberta).
+             */
+            reserve_signup: boolean;
             rules: string;
             /**
              * @description O envio do jogador exige screenshot do placar (sem o bucket configurado,
@@ -6775,6 +6901,11 @@ export interface components {
             max_participants?: number | null;
             mode?: components["schemas"]["TournamentMode"] | null;
             name?: string | null;
+            /**
+             * @description TDM: o membro fora dos times entra como reserva pelo botão depois do
+             *     início; muda até o torneio encerrar.
+             */
+            reserve_signup?: boolean | null;
             rules?: string | null;
             /**
              * @description Screenshot obrigatório; muda até o torneio encerrar e vale para os
@@ -16001,6 +16132,106 @@ export interface operations {
             };
         };
     };
+    join_reserve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Com o TDM em andamento, quem vê entra como reserva (também se já era): inscrito sem time nem check-in, fora das vagas; quem tinha saído do torneio volta. Entra num time só por uma substituição da organização */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tournament.not_tdm, tournament.not_in_progress, tournament.invite_only (só pelo link ou pela organização), tournament.reserves_closed (o torneio não deixa entrar como reserva pelo botão), team.player_in_team (já joga num time) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    leave_reserve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quem vê, reserva do TDM em andamento, sai do torneio: continua inscrito como histórico, fora dos reservas e de toda substituição. Volta pelo botão de entrar como reserva ou pela organização */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tournament.not_tdm, tournament.not_in_progress, participant.not_reserve (não é reserva: fora do torneio, num time ou já saiu) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     create_rules_image_upload: {
         parameters: {
             query?: never;
@@ -17163,6 +17394,80 @@ export interface operations {
             };
         };
     };
+    add_reserve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddReserve"];
+            };
+        };
+        responses: {
+            /** @description Com o TDM em andamento, a organização põe um membro ativo de reserva (com a entrada pelo botão desligada também): o não inscrito entra sem time nem check-in, fora das vagas; quem tinha saído do torneio volta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamFormation"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.forbidden (só organizer ou owner) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found, member.not_found (não é membro ativo) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tournament.not_tdm, tournament.not_in_progress, team.player_in_team (já joga num time), participant.already_registered (já é reserva) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     update_team: {
         parameters: {
             query?: never;
@@ -17409,6 +17714,76 @@ export interface operations {
             };
             /** @description team.member_invalid (não é jogador do time), request.invalid_body */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    keep_shorthanded: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+                /** @description Id do time */
+                team: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description "Manter desfalcado": o time da chave com menos jogadores ativos que o tamanho deixa de esperar a organização e joga assim. Se ele perder mais alguém, volta a esperar; completo, a escolha se desfaz */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description request.invalid_path */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.forbidden (só organizer ou owner) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found, team.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tournament.not_tdm, tournament.not_in_progress, team.not_in_bracket, team.withdrawn (desistiu), team.not_shorthanded (completo, ou já mantido assim) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

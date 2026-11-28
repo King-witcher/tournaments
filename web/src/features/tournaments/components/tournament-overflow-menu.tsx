@@ -45,6 +45,11 @@ type Props = {
    * aponta para esta saída.
    */
   leaveTeam: boolean;
+  /**
+   * TDM em andamento: quem vê é reserva e pode sair (e do torneio);
+   * `canReturn`, volta sozinho pelo botão de entrar como reserva.
+   */
+  leaveReserve?: { canReturn: boolean };
   /** Check-in aberto, para a organização: fechar (os check-ins feitos ficam). */
   closeCheckIn: boolean;
   /**
@@ -79,6 +84,7 @@ export function TournamentOverflowMenu({
   inviteOnly,
   withdrawal,
   leaveTeam,
+  leaveReserve,
   closeCheckIn,
   unpublish,
   undoStart,
@@ -208,6 +214,28 @@ export function TournamentOverflowMenu({
               "/tenants/{slug}/tournaments/{tournament}/team-departure",
               { params },
             ),
+          viewerDone,
+        ),
+    });
+  }
+  if (leaveReserve) {
+    items.push({
+      label: tParticipants("reserve.leave"),
+      destructive: true,
+      confirm: {
+        title: tParticipants("reserve.leaveTitle"),
+        question: tParticipants(
+          leaveReserve.canReturn
+            ? "reserve.leaveConfirm"
+            : "reserve.leaveConfirmClosed",
+        ),
+      },
+      onSelect: () =>
+        run(
+          () =>
+            api.DELETE("/tenants/{slug}/tournaments/{tournament}/reserve", {
+              params,
+            }),
           viewerDone,
         ),
     });

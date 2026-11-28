@@ -40,6 +40,13 @@
     "inviteOnly": "Inscrição só por link ou pela organização.",
     "withdrawConfirmInviteOnly": "Cancelar sua inscrição? A vaga fica livre, e para voltar você vai precisar do link de inscrição ou da organização."
   },
+  "reserve": {
+    "join": "Entrar como reserva",
+    "leave": "Sair da reserva",
+    "leaveTitle": "Sair da reserva?",
+    "leaveConfirm": "Você sai do torneio e não entra em nenhuma substituição. Para voltar, entre como reserva de novo.",
+    "leaveConfirmClosed": "Você sai do torneio e não entra em nenhuma substituição. Para voltar, só pela organização."
+  },
   "withdrawal": {
     "player": "Desistir do torneio",
     "playerTitle": "Desistir do torneio?",

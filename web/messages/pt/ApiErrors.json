@@ -102,6 +102,7 @@
     "translation_same_locale": "Esse já é o idioma original do torneio.",
     "translation_not_found": "Não há tradução nesse idioma.",
     "invite_only": "A inscrição neste torneio é só por link ou pela organização.",
+    "reserves_closed": "Este torneio não deixa entrar como reserva pela página. Fale com a organização.",
     "registration_closed": "As inscrições deste torneio não estão abertas.",
     "participants_locked": "O torneio já começou. Os inscritos não mudam mais.",
     "full": "As {max} vagas já foram preenchidas.",
@@ -137,7 +138,8 @@
     "not_found": "Esse membro não está inscrito.",
     "not_registered": "Você não está inscrito neste torneio.",
     "not_in_bracket": "Esse inscrito ficou fora da chave, sem check-in.",
-    "not_playing": "Você não tem mais séries para jogar neste torneio."
+    "not_playing": "Você não tem mais séries para jogar neste torneio.",
+    "not_reserve": "Você não é reserva neste torneio."
   },
   "format": {
     "invalid_best_of": "Melhor de {best_of} não vale. Use um número ímpar (1, 3, 5...).",
@@ -296,7 +298,8 @@
     "withdrawal_not_captain": "Só o capitão desiste pelo time.",
     "last_active_player": "O time ficaria sem nenhum jogador na comunidade. Nesse caso, o caminho é a desistência.",
     "player_dropped": "Essa pessoa saiu do torneio e não volta a um time.",
-    "merge_invalid": "Escolha outro time para juntar a este."
+    "merge_invalid": "Escolha outro time para juntar a este.",
+    "not_shorthanded": "Esse time não está desfalcado, ou já foi mantido assim."
   },
   "tie": {
     "not_pending": "Esse empate não está mais esperando decisão. Recarregue a página.",

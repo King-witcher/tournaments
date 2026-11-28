@@ -70,6 +70,7 @@ pub async fn withdraw_team(
         audit::record(&mut tx, entry).await?;
     }
     tournaments::changed(&mut tx, t.id).await?;
+    teams::lineup_changed(&mut tx, &t).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -119,6 +120,7 @@ pub async fn withdraw_self(
     audit::record(&mut tx, entry).await?;
     notify_staff(&mut tx, &t, &team, user).await?;
     tournaments::changed(&mut tx, t.id).await?;
+    teams::lineup_changed(&mut tx, &t).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
 }

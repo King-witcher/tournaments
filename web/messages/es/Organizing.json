@@ -23,6 +23,13 @@
     "title": "Fase {number} lista para iniciar",
     "action": "Abrir torneo"
   },
+  "shorthanded": {
+    "title": "Equipo incompleto",
+    "missing": "{count, plural, one {Falta #} other {Faltan #}}",
+    "reserves": "{count, plural, =0 {Sin suplentes} one {# suplente} other {# suplentes}}",
+    "open": "Abrir equipos",
+    "keep": "Mantener incompleto"
+  },
   "tickets": {
     "opened": "{author} abrió la solicitud #{number}",
     "replied": "{author} respondió en la solicitud #{number}",

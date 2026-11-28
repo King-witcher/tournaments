@@ -12,6 +12,10 @@ create table teams (
     created_at timestamp with time zone default now() not null,
     -- Rating do time congelado no início do torneio, em centésimos: a média dos jogadores (o inicial da comunidade para quem não tem), vezes 100, arredondada. Só nos torneios com o menor rating entre os desempates; nulo antes do início e nos outros. Com até 4 jogadores por time, médias diferentes nunca dão o mesmo valor.
     rating_at_start integer,
+    -- Desde quando o time da chave está desfalcado com a organização avisada; nulo: não está (ou ela o manteve assim).
+    shorthanded_since timestamp with time zone,
+    -- Jogadores ativos com que a organização manteve o time desfalcado; nulo: não manteve, ou o time se completou.
+    shorthanded_kept smallint,
     constraint teams_pkey PRIMARY KEY (id),
     constraint teams_tournament_id_id_key UNIQUE (tournament_id, id),
     constraint teams_tournament_id_seed_key UNIQUE (tournament_id, seed),
@@ -21,6 +25,8 @@ create table teams (
     constraint teams_name_check CHECK (char_length(name) >= 1 AND char_length(name) <= 40),
     constraint teams_rating_at_start_seeded CHECK (rating_at_start IS NULL OR seed IS NOT NULL),
     constraint teams_seed_check CHECK (seed >= 1),
+    -- O número de ativos mantido não é negativo.
+    constraint teams_shorthanded_kept_check CHECK (shorthanded_kept >= 0),
     constraint teams_withdrawn_by_check CHECK (withdrawn_by IS NULL OR withdrawn_at IS NOT NULL),
     constraint teams_withdrawn_seeded CHECK (withdrawn_at IS NULL OR seed IS NOT NULL)
 );

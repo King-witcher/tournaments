@@ -40,6 +40,13 @@
     "inviteOnly": "Registration is by invite link or through the organizers only.",
     "withdrawConfirmInviteOnly": "Cancel your registration? The spot opens up, and to rejoin you'll need the registration link or the organizers."
   },
+  "reserve": {
+    "join": "Join as a reserve",
+    "leave": "Leave the reserves",
+    "leaveTitle": "Leave the reserves?",
+    "leaveConfirm": "You leave the tournament and won't come in as a substitute. To come back, join as a reserve again.",
+    "leaveConfirmClosed": "You leave the tournament and won't come in as a substitute. Only the organizers can bring you back."
+  },
   "withdrawal": {
     "player": "Withdraw",
     "playerTitle": "Withdraw from the tournament?",

@@ -16,6 +16,10 @@
       "moved": {
         "title": "Cambiaste de equipo en {tournament}",
         "body": "La organización te pasó al equipo {team}."
+      },
+      "shorthanded": {
+        "title": "Falta un jugador en el equipo {team}",
+        "body": "Pon un suplente o mantén el equipo así."
       }
     },
     "check_in": {

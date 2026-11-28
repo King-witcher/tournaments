@@ -163,6 +163,7 @@
       "player_removed": "{destination, select, dropped {Player removed from the team and the tournament} reserve {Player moved from the team to the reserves} other {Player removed from the team}}",
       "player_left": "Player left the team",
       "merged": "Teams merged",
+      "shorthanded_kept": "Team kept shorthanded",
       "seeding_changed": "{shuffled, select, true {Seeding shuffled} other {Seeding changed}}",
       "withdrew": "Team withdrew"
     },
@@ -173,7 +174,10 @@
       "removed": "Removed from the tournament",
       "checked_in": "Checked in by the organizers",
       "check_in_undone": "Check-in undone by the organizers",
-      "withdrew": "Withdrew"
+      "withdrew": "Withdrew",
+      "reserve_joined": "{returned, select, true {Came back as a reserve} other {Joined as a reserve}}",
+      "reserve_added": "Reserve added by the organizers",
+      "reserve_left": "Left the reserves"
     },
     "match": {
       "game_entered": "{confirmed, select, true {Game confirmed by the organizers} other {Game entered}}",
@@ -210,6 +214,7 @@
     "maxParticipants": "Slots",
     "admission": "Registration",
     "checkIn": "Check-in before the start",
+    "reserveSignup": "Join as a reserve after the start",
     "contestMinutes": "Dispute window",
     "countsForRating": "Affects rating",
     "screenshotsRequired": "Screenshot required",

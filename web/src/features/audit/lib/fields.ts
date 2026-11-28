@@ -63,6 +63,7 @@ const FIELDS: Record<string, Field> = {
   max_participants: { label: "maxParticipants" },
   admission: { label: "admission", value: "admission" },
   check_in: { label: "checkIn", value: "boolean" },
+  reserve_signup: { label: "reserveSignup", value: "boolean" },
   contest_minutes: { label: "contestMinutes", value: "contest" },
   counts_for_rating: { label: "countsForRating", value: "boolean" },
   screenshots_required: { label: "screenshotsRequired", value: "boolean" },

@@ -44,6 +44,13 @@
   "checkInHint": "La organización abre el check-in. Solo entra en la llave quien confirme.",
   "checkInOffHintTdm": "Todos los inscritos pueden entrar en un equipo.",
   "checkInHintTdm": "La organización abre el check-in. Solo entra en un equipo quien confirme.",
+  "advancedRegistration": {
+    "title": "Opciones avanzadas",
+    "summaryOn": "Los suplentes entran desde la página del torneo",
+    "summaryOff": "Suplentes solo por la organización",
+    "reserveSignup": "Entrar como suplente después del inicio",
+    "reserveSignupHint": "El miembro fuera de los equipos entra desde la página del torneo. La organización agrega suplentes aunque esté desactivado."
+  },
   "contest": "Plazo para impugnar",
   "contestOption": "{minutes, plural, one {# minuto} other {# minutos}}",
   "contestHint": "Plazo para que el rival confirme o impugne la partida enviada. Sin respuesta, vale.",

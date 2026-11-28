@@ -26,6 +26,8 @@ type Props = {
   teamActions?: (team: Team) => ReactNode;
   /** O ⋯ de cada jogador (substituir, tirar do time), da organização. */
   playerActions?: (team: Team, player: TeamMember) => ReactNode;
+  /** Ao lado do título dos reservas ("Adicionar reserva", da organização em andamento). */
+  reservesAction?: ReactNode;
 };
 
 /**
@@ -42,6 +44,7 @@ export function TeamList({
   inProgress,
   teamActions,
   playerActions,
+  reservesAction,
 }: Props) {
   const t = useTranslations("Team.teams");
   const checkedIn = new Set(formation.checked_in);
@@ -90,7 +93,10 @@ export function TeamList({
         </TeamsColumn>
       }
       reserves={
-        <ReservesBlock count={formation.reserves.length}>
+        <ReservesBlock
+          count={formation.reserves.length}
+          action={reservesAction}
+        >
           {formation.reserves.map((p) => (
             <PlayerLine
               key={p.user_id}

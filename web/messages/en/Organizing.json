@@ -23,6 +23,13 @@
     "title": "Stage {number} ready to start",
     "action": "Open tournament"
   },
+  "shorthanded": {
+    "title": "Shorthanded team",
+    "missing": "{count, plural, one {# missing} other {# missing}}",
+    "reserves": "{count, plural, =0 {No reserves} one {# reserve} other {# reserves}}",
+    "open": "Open teams",
+    "keep": "Keep shorthanded"
+  },
   "tickets": {
     "opened": "{author} opened ticket #{number}",
     "replied": "{author} replied on ticket #{number}",

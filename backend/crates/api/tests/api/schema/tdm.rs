@@ -135,16 +135,20 @@ async fn after_the_start_only_a_substitute_comes_in() {
         rejected(exec(&db, "update tournaments set team_pick_seconds = 90").await),
         rule(CHECK, "tournaments_veto_started_frozen")
     );
-    // Sem time, não entra.
-    let loose = format!(
-        "insert into participants (tenant_id, tournament_id, user_id)
-         values ({tenant}, {tournament}, {})",
-        bia.id
-    );
+    // Sem time, só como reserva, sem check-in (e fora das vagas).
+    let cy = member(&app, &db, &ana, "Cy").await;
+    let loose = |user: &User, checked_in: &str| {
+        format!(
+            "insert into participants (tenant_id, tournament_id, user_id, checked_in_at)
+             values ({tenant}, {tournament}, {}, {checked_in})",
+            user.id
+        )
+    };
     assert_eq!(
-        rejected(exec(&db, &loose).await),
+        rejected(exec(&db, &loose(&cy, "now()")).await),
         rule(CHECK, "participants_started_frozen")
     );
+    exec(&db, &loose(&cy, "null")).await.unwrap();
     // No time, entra, mesmo com as vagas cheias (o time tem um a mais no
     // commit: sai alguém na mesma transação).
     let mut tx = db.begin().await.unwrap();
@@ -165,7 +169,26 @@ async fn after_the_start_only_a_substitute_comes_in() {
             .unwrap();
     }
     tx.commit().await.unwrap();
-    assert_eq!(count(&db, "select count(*) from participants").await, 5);
+    assert_eq!(count(&db, "select count(*) from participants").await, 6);
+
+    // Encerrado, ninguém entra de reserva, e quem saiu do torneio não volta.
+    let dee = member(&app, &db, &ana, "Dee").await;
+    let out = |at: &str| {
+        format!(
+            "update participants set dropped_at = {at} where user_id = {}",
+            cy.id
+        )
+    };
+    exec(&db, &out("now()")).await.unwrap();
+    set_status(&db, "copa", "finished").await;
+    assert_eq!(
+        rejected(exec(&db, &loose(&dee, "null")).await),
+        rule(CHECK, "participants_started_frozen")
+    );
+    assert_eq!(
+        rejected(exec(&db, &out("null")).await),
+        rule(CHECK, "participants_started_frozen")
+    );
 }
 
 #[tokio::test]

@@ -43,6 +43,12 @@ async fn a_player_leaves_the_team_and_the_tournament() {
     assert_eq!(
         notices(&outbox(&db).await),
         [
+            // O time fica desfalcado: a organização é avisada (`teams::lineup`).
+            (
+                "team.shorthanded".to_owned(),
+                ids(&[&ana, &olga]),
+                json!({ "tournament": tournament, "team": "P1", "team_id": teams[0] })
+            ),
             (
                 "tournament.player_left_team".to_owned(),
                 ids(&[&ana, &olga]),
@@ -61,7 +67,7 @@ async fn a_player_leaves_the_team_and_the_tournament() {
         .filter(|e| e["kind"] == "notice")
         .map(|e| e["notice"]["path"].clone())
         .collect();
-    assert_eq!(paths, ["/quake-br/copa/teams", "/quake-br/copa/teams"]);
+    assert_eq!(paths, ["/quake-br/copa/teams"; 3]);
     assert_eq!(
         leave(&app, &p[1]).await,
         (StatusCode::CONFLICT, err("participant.not_in_bracket"))

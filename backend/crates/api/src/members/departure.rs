@@ -10,6 +10,7 @@ use crate::{
     audit::{self, Action, Actor, Entry, Target},
     lifecycle,
     shared::ApiError,
+    teams,
     tenants::{self, Role, TenantId},
 };
 
@@ -53,6 +54,8 @@ pub async fn depart(
     allowed(role)?;
     lifecycle::leave_tournaments(conn, tenant, user_id, by).await?;
     db::deactivate(conn, tenant, user_id, by).await?;
+    // Fora da comunidade, deixa o time desfalcado.
+    teams::member_changed(conn, tenant, user_id).await?;
     tenants::access_lost(conn, tenant, user_id).await?;
     let action = if by.is_some() {
         Action::MemberRemoved

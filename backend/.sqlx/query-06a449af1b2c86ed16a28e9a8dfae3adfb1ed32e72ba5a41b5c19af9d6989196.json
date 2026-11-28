@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update teams t\n           set shorthanded_since = case when x.pending\n                                        then coalesce(t.shorthanded_since, now()) end,\n               shorthanded_kept = x.kept\n           from unnest($2::bigint[], $3::bool[], $4::smallint[]) as x(id, pending, kept)\n           where t.tournament_id = $1 and t.id = x.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array",
+        "BoolArray",
+        "Int2Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "06a449af1b2c86ed16a28e9a8dfae3adfb1ed32e72ba5a41b5c19af9d6989196"
+}

@@ -1,0 +1,6 @@
+// Os dois botões do aviso na mesma linha; na coluna estreita (o sininho),
+// um embaixo do outro, sem passar da borda.
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+}

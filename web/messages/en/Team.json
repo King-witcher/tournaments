@@ -32,6 +32,15 @@
     "title": "Reserves ({count})",
     "empty": "No reserves."
   },
+  "addReserve": {
+    "open": "Add reserve",
+    "short": "Add",
+    "title": "Add reserve",
+    "member": "Member",
+    "dropped": "{name} (left the tournament)",
+    "none": "Every active community member is already in the tournament.",
+    "submit": "Add"
+  },
   "state": {
     "missing": "Needs {count} more",
     "checkInPending": "Check-in pending",

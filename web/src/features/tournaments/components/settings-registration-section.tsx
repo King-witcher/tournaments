@@ -7,16 +7,18 @@ import { LocalDateTime } from "@/shared/ui/local-date-time";
 import { useSettingsSection } from "../hooks/use-settings-section";
 import { useTournamentSettings } from "../hooks/use-tournament-settings";
 import { useValuesSummary } from "../hooks/use-values-summary";
+import { isTdm } from "../lib/form-values";
 import { isFinished, setupEditable } from "../lib/status";
 import { SettingsSection } from "./settings-section";
+import { TournamentAdvancedRegistration } from "./tournament-advanced-registration";
 import { TournamentRegistrationFields } from "./tournament-registration-fields";
 import { TournamentStartField } from "./tournament-start-field";
 
 /**
  * Início e inscrições, na largura de leitura: o início (o único sem padrão,
- * por isso logo depois de Geral), o tipo de inscrição e o check-in e, ao lado,
+ * por isso logo depois de Geral), o tipo de inscrição, o check-in, no TDM as opções avançadas recolhidas (reservas depois do início) e, ao lado,
  * o link de inscrição (`invite`), que não entra no Salvar. Depois de começar,
- * só a inscrição muda (o motivo diz o que não muda); encerrado, nada.
+ * só a inscrição e as reservas mudam (o motivo diz o que não muda); encerrado, nada.
  */
 export function SettingsRegistrationSection({ invite }: { invite: ReactNode }) {
   const tSettings = useTranslations("TournamentSettings");
@@ -65,6 +67,13 @@ export function SettingsRegistrationSection({ invite }: { invite: ReactNode }) {
         checkInReadOnly={scheduleLocked}
         admissionReadOnly={finished}
       />
+      {isTdm(values) && (
+        <TournamentAdvancedRegistration
+          values={values}
+          onChange={onChange}
+          readOnly={finished}
+        />
+      )}
     </SettingsSection>
   );
 }

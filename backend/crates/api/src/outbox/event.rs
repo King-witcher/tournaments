@@ -224,6 +224,15 @@ pub enum NoticeKind {
     /// torneio em andamento (substituição ou junção de times).
     #[serde(rename = "team.moved")]
     TeamMoved { tournament: String, team: String },
+    /// O time `team` (id `team_id`) da chave ficou com menos jogadores ativos
+    /// que o tamanho, no torneio em andamento (para organizers e owner, uma
+    /// vez por desfalque). O nome do time sem nome é o apelido do capitão.
+    #[serde(rename = "team.shorthanded")]
+    TeamShorthanded {
+        tournament: String,
+        team: String,
+        team_id: i64,
+    },
     /// O torneio terminou e quem recebe venceu (duelo).
     #[serde(rename = "tournament.won")]
     TournamentWon { tournament: String },

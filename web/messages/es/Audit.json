@@ -163,6 +163,7 @@
       "player_removed": "{destination, select, dropped {Jugador sacado del equipo y del torneo} reserve {Jugador sacado del equipo como suplente} other {Jugador sacado del equipo}}",
       "player_left": "Jugador dejó el equipo",
       "merged": "Equipos fusionados",
+      "shorthanded_kept": "Equipo mantenido incompleto",
       "seeding_changed": "{shuffled, select, true {Orden de la llave sorteado} other {Orden de la llave modificado}}",
       "withdrew": "Equipo se retiró"
     },
@@ -173,7 +174,10 @@
       "removed": "Quitado del torneo",
       "checked_in": "Check-in hecho por la organización",
       "check_in_undone": "Check-in deshecho por la organización",
-      "withdrew": "Retiro"
+      "withdrew": "Retiro",
+      "reserve_joined": "{returned, select, true {Volvió como suplente} other {Entró como suplente}}",
+      "reserve_added": "Suplente agregado por la organización",
+      "reserve_left": "Dejó de ser suplente"
     },
     "match": {
       "game_entered": "{confirmed, select, true {Partida confirmada por la organización} other {Partida cargada}}",
@@ -210,6 +214,7 @@
     "maxParticipants": "Cupos",
     "admission": "Inscripción",
     "checkIn": "Check-in antes del inicio",
+    "reserveSignup": "Entrar como suplente después del inicio",
     "contestMinutes": "Plazo para impugnar",
     "countsForRating": "Modifica el rating",
     "screenshotsRequired": "Captura de pantalla obligatoria",

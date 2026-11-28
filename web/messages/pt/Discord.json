@@ -40,6 +40,9 @@
     "stage": {
       "check_in_opened": "Check-in de uma fase aberto",
       "started": "Fase iniciada, com o link da chave"
+    },
+    "team": {
+      "shorthanded": "Time desfalcado, para a organização"
     }
   },
   "mention": {

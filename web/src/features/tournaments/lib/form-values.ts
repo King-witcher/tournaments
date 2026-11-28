@@ -57,6 +57,8 @@ export type TournamentValues = {
   teamRules: Schemas["TeamRules"];
   /** O torneio tem check-in (a organização abre pelo botão). */
   checkIn: boolean;
+  /** TDM: depois do início, o membro fora dos times entra como reserva pela página do torneio. */
+  reserveSignup: boolean;
   /** Janela de contestação de resultado, em minutos. */
   contestMinutes: number;
   /** Cada partida atualiza o rating dos jogadores (muda até começar). */
@@ -136,6 +138,7 @@ export function defaultValues(locale: Locale): TournamentValues {
     teamRules: TEAM_PRESETS.balanced,
     startsAt: null,
     checkIn: true,
+    reserveSignup: true,
     contestMinutes: 10,
     countsForRating: true,
     mapMode: "veto",
@@ -176,6 +179,7 @@ export function valuesFrom(
     teamRules: tournament.team_rules,
     startsAt: tournament.starts_at ?? null,
     checkIn: tournament.check_in,
+    reserveSignup: tournament.reserve_signup,
     contestMinutes: tournament.contest_minutes,
     countsForRating: tournament.counts_for_rating,
     mapMode: tournament.veto.map_mode,
@@ -469,13 +473,14 @@ export function updateBody(
   };
 }
 
-/** O que muda até o torneio encerrar: textos, tipo de inscrição, janela de contestação e captura de tela obrigatória. */
+/** O que muda até o torneio encerrar: textos, tipo de inscrição, reservas pela página, janela de contestação e captura de tela obrigatória. */
 function textsBody(values: TournamentValues) {
   return {
     name: values.name,
     description: values.description,
     rules: values.rules,
     admission: values.admission,
+    reserve_signup: values.reserveSignup,
     contest_minutes: values.contestMinutes,
     screenshots_required: values.screenshotsRequired,
   };

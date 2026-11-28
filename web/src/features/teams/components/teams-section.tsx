@@ -7,6 +7,7 @@ import { serverApi } from "@/shared/api/server";
 import { Notice } from "@/shared/ui/notice";
 import { checkInShown } from "../lib/formation";
 import { getFormation } from "../server";
+import { AddReserveButton, type ReserveCandidate } from "./add-reserve-button";
 import { PlayerActions } from "./player-actions";
 import { RenameTeamButton } from "./rename-team-button";
 import type { Candidate } from "./substitution-modal";
@@ -25,7 +26,8 @@ type TeamMember = components["schemas"]["TeamMember"];
  * marcar a desistência) e, em
  * andamento, o de cada jogador (substituir, também por quem está em outro
  * time, e tirar do time). Quem saiu do
- * torneio não aparece. Fica em `<Suspense>`.
+ * torneio não aparece. Ao lado dos reservas, "Adicionar reserva". Fica em
+ * `<Suspense>`.
  */
 export async function TeamsSection({ tenant, slug }: Props) {
   const loaded = await loadTournament(tenant, slug);
@@ -57,6 +59,14 @@ export async function TeamsSection({ tenant, slug }: Props) {
   const others: Candidate[] = members
     .filter((m) => !playing.has(m.user_id))
     .map((m) => ({ userId: m.user_id, nickname: m.nickname }));
+  // Quem pode virar reserva: os mesmos membros de fora e quem saiu do torneio
+  // (continuando na comunidade), em ordem de apelido.
+  const reserveCandidates: ReserveCandidate[] = [
+    ...others.map((c) => ({ ...c, dropped: false })),
+    ...formation.dropped
+      .filter((p) => !p.left)
+      .map((p) => ({ userId: p.user_id, nickname: p.nickname, dropped: true })),
+  ].toSorted((a, b) => a.nickname.localeCompare(b.nickname));
 
   const inPlay = (team: Team) =>
     inProgress && team.seed != null && !team.withdrawn;
@@ -100,6 +110,15 @@ export async function TeamsSection({ tenant, slug }: Props) {
       inProgress={inProgress}
       teamActions={teamActions}
       playerActions={playerActions}
+      reservesAction={
+        organizer && inProgress ? (
+          <AddReserveButton
+            tenant={tenant}
+            tournament={slug}
+            candidates={reserveCandidates}
+          />
+        ) : undefined
+      }
     />
   );
 }

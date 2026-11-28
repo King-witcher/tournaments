@@ -6,6 +6,7 @@
 
 mod formation;
 mod merge;
+mod reserves;
 mod roster;
 
 use axum::{Router, http::StatusCode};

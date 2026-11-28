@@ -11,6 +11,7 @@ use sqlx::PgConnection;
 use super::{
     db,
     formation::formation,
+    lineup::lineup_changed,
     team::audit_target,
     types::{Substitution, TeamFormation, TeamPath, UpdateTeam},
 };
@@ -237,6 +238,7 @@ pub async fn substitute(
     }
     audit::record(&mut tx, entry).await?;
     tournaments::changed(&mut tx, tournament.id).await?;
+    lineup_changed(&mut tx, &tournament).await?;
     let formation = formation(&mut tx, &tournament).await?;
     tx.commit().await?;
     Ok(Json(formation))

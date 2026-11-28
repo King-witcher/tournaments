@@ -185,3 +185,11 @@ pub struct Substitution {
     #[serde(rename = "in")]
     pub sub: i64,
 }
+
+/// Um membro que a organização põe de reserva com o torneio em andamento.
+#[derive(Deserialize, ToSchema)]
+pub struct AddReserve {
+    /// `user_id` de um membro ativo fora dos times: não inscrito, ou que
+    /// saiu do torneio.
+    pub user_id: i64,
+}

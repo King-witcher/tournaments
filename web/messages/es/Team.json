@@ -32,6 +32,15 @@
     "title": "Suplentes ({count})",
     "empty": "No hay suplentes."
   },
+  "addReserve": {
+    "open": "Agregar suplente",
+    "short": "Agregar",
+    "title": "Agregar suplente",
+    "member": "Miembro",
+    "dropped": "{name} (salió del torneo)",
+    "none": "Todos los miembros activos de la comunidad ya están en el torneo.",
+    "submit": "Agregar"
+  },
   "state": {
     "missing": "{count, plural, one {Falta #} other {Faltan #}}",
     "checkInPending": "Check-in pendiente",

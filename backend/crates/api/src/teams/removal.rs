@@ -14,6 +14,7 @@ use sqlx::PgConnection;
 use super::{
     db,
     formation::formation,
+    lineup::lineup_changed,
     roster::{in_play, lock_in_play},
     team::audit_target,
     types::{PlayerRemoval, RemovalDestination, TeamFormation, TeamPath},
@@ -150,6 +151,9 @@ async fn take_out(
         }
         RemovalDestination::Dropped => db::drop_player(conn, t.id, player, by).await?,
     }
+    // O time desfalcado espera a organização (nos dois caminhos: ela tirou,
+    // ou ele saiu).
+    lineup_changed(conn, t).await?;
     let captain = players.iter().find(|p| p.user_id == team.captain);
     Ok(Departure {
         team: team

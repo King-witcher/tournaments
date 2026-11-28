@@ -63,6 +63,7 @@ impl From<StoredTournament> for Tournament {
             team_size: t.setup.team_size,
             status: t.status,
             admission: t.admission,
+            reserve_signup: t.reserve_signup,
             max_participants: t.setup.max_participants,
             participants: t.participants,
             registered: t.registered,

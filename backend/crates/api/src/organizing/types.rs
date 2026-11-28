@@ -20,6 +20,10 @@ pub struct Organizing {
     /// Torneios com uma fase pronta para iniciar (a anterior terminou), do
     /// que espera há mais tempo ao mais recente.
     pub stage_due: Vec<StageDue>,
+    /// Times da chave no TDM em andamento, sem desistência, com menos
+    /// jogadores ativos que o tamanho e que a organização não manteve assim,
+    /// do desfalcado há mais tempo ao mais recente.
+    pub shorthanded: Vec<ShorthandedTeam>,
     /// Chamados abertos sem ninguém da organização assumido e os assumidos por
     /// quem vê com a última mensagem de quem abriu, do que espera há mais tempo
     /// ao mais recente. Os que quem vê abriu ficam de fora.
@@ -115,4 +119,27 @@ pub struct PendingTicket {
     pub reopened: bool,
     /// A última mensagem ou, se depois dela, a reabertura por quem abriu.
     pub since: DateTime<Utc>,
+}
+
+/// Um time da chave desfalcado: resolve-se na seção Times
+/// (`/{tenant}/{torneio}/teams`), com uma substituição, ou mantendo-o assim
+/// (`POST .../teams/{team}/shorthanded`).
+#[derive(Serialize, ToSchema)]
+pub struct ShorthandedTeam {
+    pub tournament: PendingTournament,
+    /// Id do time.
+    pub team: i64,
+    /// Nome do time; `null` sem nome (a tela mostra "Time de {capitão}").
+    pub name: Option<String>,
+    /// Apelido do capitão; vazio se a conta não existe mais.
+    pub captain: String,
+    /// Jogadores no time que continuam na comunidade.
+    pub active: i64,
+    /// Jogadores por time.
+    pub team_size: i32,
+    /// Reservas que podem entrar numa substituição (inscritos sem time, na
+    /// comunidade, que não saíram do torneio).
+    pub reserves: i64,
+    /// Desde quando a organização foi avisada; `null` se ainda não foi.
+    pub since: Option<DateTime<Utc>>,
 }

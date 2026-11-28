@@ -163,6 +163,7 @@
       "player_removed": "{destination, select, dropped {Jogador tirado do time e do torneio} reserve {Jogador tirado do time para a reserva} other {Jogador tirado do time}}",
       "player_left": "Jogador saiu do time",
       "merged": "Times juntados",
+      "shorthanded_kept": "Time mantido desfalcado",
       "seeding_changed": "{shuffled, select, true {Ordem da chave sorteada} other {Ordem da chave alterada}}",
       "withdrew": "Time desistiu"
     },
@@ -173,7 +174,10 @@
       "removed": "Tirado do torneio",
       "checked_in": "Check-in feito pela organização",
       "check_in_undone": "Check-in desfeito pela organização",
-      "withdrew": "Desistência"
+      "withdrew": "Desistência",
+      "reserve_joined": "{returned, select, true {Voltou como reserva} other {Entrou como reserva}}",
+      "reserve_added": "Posto na reserva pela organização",
+      "reserve_left": "Saiu da reserva"
     },
     "match": {
       "game_entered": "{confirmed, select, true {Partida confirmada pela organização} other {Partida lançada}}",
@@ -210,6 +214,7 @@
     "maxParticipants": "Vagas",
     "admission": "Inscrição",
     "checkIn": "Check-in antes do início",
+    "reserveSignup": "Entrar como reserva depois do início",
     "contestMinutes": "Janela de contestação",
     "countsForRating": "Modifica rating",
     "screenshotsRequired": "Captura de tela obrigatória",

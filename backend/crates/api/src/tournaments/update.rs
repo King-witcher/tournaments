@@ -62,6 +62,7 @@ pub async fn update(
         slug: &current.slug,
         texts: &current.texts,
         admission: current.admission,
+        reserve_signup: current.reserve_signup,
         setup: &current.setup,
         schedule: current.schedule,
         contest_minutes: current.contest_minutes,

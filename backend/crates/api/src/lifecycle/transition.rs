@@ -117,6 +117,8 @@ pub async fn apply(
             teams::clear_start_ratings(conn, tournament.id).await?;
             participants::delete_departed(conn, tournament.id).await?;
             teams::delete_empty_teams(conn, tournament.id).await?;
+            // Fora de andamento, nenhum time espera a organização.
+            teams::lineup_changed(conn, tournament).await?;
         }
         Transition::Start => {
             tournaments::changed(conn, tournament.id).await?;

@@ -6,7 +6,8 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
 use super::types::{
-    ContestedGame, PendingTicket, PendingTies, PendingTournament, StageDue, StartDue,
+    ContestedGame, PendingTicket, PendingTies, PendingTournament, ShorthandedTeam, StageDue,
+    StartDue,
 };
 use crate::{
     shared::{ApiError, Locale},
@@ -186,6 +187,69 @@ pub async fn waiting_stages(
         }
     }
     Ok((ties, stages))
+}
+
+/// Os times desfalcados dos TDM em andamento das comunidades que `user`
+/// organiza (o critério de `teams::lineup_changed`): na chave, sem
+/// desistência, com menos jogadores ativos que o tamanho e abaixo do que a
+/// organização manteve, se manteve. Do avisado há mais tempo; os sem aviso
+/// (ainda não chegou ao despachante) no fim.
+pub async fn shorthanded(db: &PgPool, user: i64) -> Result<Vec<ShorthandedTeam>, ApiError> {
+    sqlx::query!(
+        r#"select te.slug as tenant_slug, te.name as tenant_name, t.slug, t.name,
+                  coalesce((select array_agg(tr.locale order by tr.locale)
+                            from tournament_translations tr where tr.tournament_id = t.id),
+                           '{}') as "translation_locales!",
+                  coalesce((select array_agg(tr.name order by tr.locale)
+                            from tournament_translations tr where tr.tournament_id = t.id),
+                           '{}') as "translation_names!",
+                  x.id as team, x.name as "team_name?", coalesce(c.nickname, '') as "captain!",
+                  a.active as "active!", t.team_size,
+                  (select count(*) from participants r
+                   join tenant_members rm on rm.tenant_id = r.tenant_id and rm.user_id = r.user_id
+                   where r.tournament_id = t.id and r.team_id is null and r.dropped_at is null
+                     and rm.left_at is null) as "reserves!",
+                  x.shorthanded_since as since
+           from tenant_members m
+           join tenants te on te.id = m.tenant_id
+           join tournaments t on t.tenant_id = m.tenant_id
+           join teams x on x.tournament_id = t.id
+           left join tenant_members c on c.tenant_id = x.tenant_id and c.user_id = x.captain
+           cross join lateral (
+               select count(*) as active from participants p
+               join tenant_members pm on pm.tenant_id = p.tenant_id and pm.user_id = p.user_id
+               where p.tournament_id = x.tournament_id and p.team_id = x.id and pm.left_at is null
+           ) a
+           where m.user_id = $1 and m.left_at is null and m.role in ('organizer', 'owner')
+             and t.status = 'in_progress' and t.mode = 'tdm'
+             and x.seed is not null and x.withdrawn_at is null
+             and a.active < t.team_size
+             and (x.shorthanded_kept is null or a.active < x.shorthanded_kept)
+           order by x.shorthanded_since nulls last, x.id"#,
+        user
+    )
+    .fetch_all(db)
+    .await?
+    .into_iter()
+    .map(|r| {
+        Ok(ShorthandedTeam {
+            tournament: PendingTournament {
+                tenant_slug: r.tenant_slug,
+                tenant_name: r.tenant_name,
+                slug: r.slug,
+                name: r.name,
+                translations: translations(r.translation_locales, r.translation_names)?,
+            },
+            team: r.team,
+            name: r.team_name,
+            captain: r.captain,
+            active: r.active,
+            team_size: i32::from(r.team_size),
+            reserves: r.reserves,
+            since: r.since,
+        })
+    })
+    .collect()
 }
 
 /// Os chamados abertos das comunidades que `user` organiza que esperam por

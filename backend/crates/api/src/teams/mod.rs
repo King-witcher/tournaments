@@ -24,7 +24,11 @@
 //! que o outro desiste (`merge`, com a rota em `lifecycle`). O time
 //! desistido pode ficar sem jogadores (deu todos a outros times): continua na
 //! chave com o último capitão (`StoredTeam::former_captain`) e some ao
-//! desfazer o início (`delete_empty_teams`). A
+//! desfazer o início (`delete_empty_teams`). Também os
+//! reservas que entram depois do início, pelo botão ou pela organização, e o
+//! que sai da reserva (`reserves`), e o time desfalcado esperando a
+//! organização (`lineup`: `lineup_changed`, chamado por todo caminho que muda o
+//! elenco em andamento, e "Manter desfalcado"). A
 //! escalação de cada mapa (quem está no time e na comunidade no envio) é
 //! gravada pelo banco.
 //! No registro de auditoria, o time é o alvo dos `team.*` pelo nome
@@ -32,8 +36,10 @@
 
 mod db;
 mod formation;
+mod lineup;
 mod merge;
 mod removal;
+mod reserves;
 mod roster;
 mod seed_order;
 mod seeding;
@@ -51,6 +57,7 @@ pub use db::{
     undo_stage_check_in, withdraw, withdraw_departing,
 };
 pub use formation::{editable as formation_editable, formation};
+pub use lineup::{lineup_changed, member_changed};
 pub use merge::merge as merge_teams;
 pub use removal::{Departure, leave as leave_team};
 pub use seeding::finalize as finalize_seeding;
@@ -66,4 +73,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(roster::update_team))
         .routes(routes!(roster::substitute))
         .routes(routes!(removal::remove_player))
+        .routes(routes!(lineup::keep_shorthanded))
+        .routes(routes!(reserves::join_reserve, reserves::leave_reserve))
+        .routes(routes!(reserves::add_reserve))
 }

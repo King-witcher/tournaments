@@ -12,6 +12,8 @@ type Props = Omit<HTMLAttributes<HTMLElement>, "children"> & {
   highlight?: boolean;
   /** Para receber jogadores arrastados (`useDroppable`). */
   ref?: (node: HTMLElement | null) => void;
+  /** Ação ao lado do título ("Adicionar reserva", da organização em andamento). */
+  action?: ReactNode;
   /** Os reservas (`PlayerLine`), na ordem de inscrição. */
   children: ReactNode;
 };
@@ -21,10 +23,16 @@ type Props = Omit<HTMLAttributes<HTMLElement>, "children"> & {
  * andamento, também quem foi substituído). Na edição, é onde se solta quem
  * sai de um time; recebe o foco depois disso.
  */
-export function ReservesBlock({ count, highlight, children, ...rest }: Props) {
+export function ReservesBlock({
+  count,
+  highlight,
+  action,
+  children,
+  ...rest
+}: Props) {
   const t = useTranslations("Team");
   return (
-    <Section title={t("reserves.title", { count })}>
+    <Section title={t("reserves.title", { count })} action={action}>
       <FormationBlock
         id={RESERVES_ID}
         tabIndex={-1}

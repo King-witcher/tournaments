@@ -21,10 +21,11 @@ pub async fn organizing(
     State(state): State<AppState>,
     user: CurrentUser,
 ) -> Result<Json<Organizing>, ApiError> {
-    let (contested, start_due, (pending_ties, stage_due), tickets) = tokio::try_join!(
+    let (contested, start_due, (pending_ties, stage_due), shorthanded, tickets) = tokio::try_join!(
         db::contested(&state.db, user.id),
         db::start_due(&state.db, user.id, Utc::now()),
         db::waiting_stages(&state.db, user.id),
+        db::shorthanded(&state.db, user.id),
         db::tickets(&state.db, user.id),
     )?;
     Ok(Json(Organizing {
@@ -32,6 +33,7 @@ pub async fn organizing(
         start_due,
         pending_ties,
         stage_due,
+        shorthanded,
         tickets,
     }))
 }

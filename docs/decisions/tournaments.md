@@ -41,6 +41,8 @@ Sempre de membros do tenant, por três caminhos:
 - **organizador**: inscreve qualquer membro, em qualquer tipo de inscrição, de publicar até o início;
 - **link de inscrição**: um por torneio, no modelo do convite da comunidade (`tournaments.invite_token`, mesmo endereço; `tenants.md`, "Convites"). Organizer e owner copiam e trocam na aba Inscritos, de publicar até o início; quem já se inscreveu continua. Sem data: inscreve com a inscrição aberta (até o início, também no check-in), em qualquer tipo de inscrição. Aceitar entra no tenant como player (quem já é membro mantém papel e apelido) e inscreve **numa transação só**: sem vaga ou fora da inscrição, não entra em nada.
 
+Depois do início, no TDM, só a entrada de reservas (`formats.md`, "Reservas depois do início"): fora das vagas, sem check-in, pelo botão (se o torneio deixa: "Entrar como reserva depois do início", nas opções avançadas de Início e inscrições, padrão ligada; assumido: a opção fica nessa seção porque muda até encerrar, e o Formato trava no início) ou pela organização.
+
 Lotou, fecha (`tournament.full`). O inscrito sai sozinho até o início, também durante o check-in (no TDM com os times formados, sai do time e o time fica incompleto até a organização ajustar); depois de iniciar só o organizador tira (`tournament.participants_locked`). Inscrever de novo quem já está inscrito não dá erro.
 
 ## Seeding

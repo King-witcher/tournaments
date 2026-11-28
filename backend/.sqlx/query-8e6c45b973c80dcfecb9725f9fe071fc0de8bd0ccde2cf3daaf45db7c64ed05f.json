@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select t.id, t.slug, t.locale, t.name, t.description, t.rules, t.mode, t.status,\n                  t.admission, t.max_participants, t.bans_per_series, t.mirror, t.same_team,\n                  t.no_repeat_who, t.no_repeat_scope,\n                  t.starts_at, t.check_in, t.contest_minutes,\n                  t.counts_for_rating, t.map_mode, t.champion_phase, t.veto_seconds,\n                  t.screenshots_required, t.created_at, t.team_size, t.team_pick_seconds, t.veto_order,\n                  t.pick_order, t.started_at, t.cover_key, t.veto_by, t.ban_by, t.pick_by,\n                  t.report_by,\n                  n.slug as tenant_slug, n.name as tenant_name,\n                  (select count(*) from participants p where p.tournament_id = t.id) as \"participants!\",\n                  exists(select 1 from participants p\n                         where p.tournament_id = t.id and p.user_id = $3) as \"registered!\",\n                  exists(select 1 from participants p\n                         where p.tournament_id = t.id and p.user_id = $3\n                           and p.checked_in_at is not null) as \"checked_in!\",\n                  coalesce((select jsonb_agg(s order by s.position)\n                            from (select position, format, best_of, finals_best_of, bracket,\n                                         grand_final_reset, rounds, tiebreakers, final_tie,\n                                         advance, check_in, started_at, check_in_opened_at,\n                                         finished_at\n                                  from tournament_stages\n                                  where tournament_id = t.id) s), '[]')\n                      as \"stages!: Json<Vec<StageRow>>\",\n                  coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'slug', m.slug,\n                                                                'name', m.name)\n                                             order by p.position)\n                            from tournament_maps p\n                            join maps m on m.id = p.map_id\n                            where p.tournament_id = t.id), '[]')\n                      as \"map_pool!: Json<Vec<PoolMapRow>>\",\n                  coalesce((select jsonb_agg(jsonb_build_object('locale', r.locale,\n                                                                'name', r.name,\n                                                                'description', r.description,\n                                                                'rules', r.rules)\n                                             order by r.locale)\n                            from tournament_translations r\n                            where r.tournament_id = t.id), '[]')\n                      as \"translations!: Json<Vec<TranslationRow>>\"\n           from tournaments t\n           join tenants n on n.id = t.tenant_id\n           where t.tenant_id = $1 and t.slug = $2",
+  "query": "select t.id, t.slug, t.locale, t.name, t.description, t.rules, t.mode, t.status,\n                  t.admission, t.max_participants, t.bans_per_series, t.mirror, t.same_team,\n                  t.no_repeat_who, t.no_repeat_scope,\n                  t.starts_at, t.check_in, t.contest_minutes,\n                  t.counts_for_rating, t.map_mode, t.champion_phase, t.veto_seconds,\n                  t.screenshots_required, t.created_at, t.team_size, t.team_pick_seconds, t.veto_order,\n                  t.pick_order, t.started_at, t.cover_key, t.veto_by, t.ban_by, t.pick_by,\n                  t.report_by, t.reserve_signup,\n                  n.slug as tenant_slug, n.name as tenant_name,\n                  (select count(*) from participants p where p.tournament_id = t.id) as \"participants!\",\n                  exists(select 1 from participants p\n                         where p.tournament_id = t.id and p.user_id = $3) as \"registered!\",\n                  exists(select 1 from participants p\n                         where p.tournament_id = t.id and p.user_id = $3\n                           and p.checked_in_at is not null) as \"checked_in!\",\n                  coalesce((select jsonb_agg(s order by s.position)\n                            from (select position, format, best_of, finals_best_of, bracket,\n                                         grand_final_reset, rounds, tiebreakers, final_tie,\n                                         advance, check_in, started_at, check_in_opened_at,\n                                         finished_at\n                                  from tournament_stages\n                                  where tournament_id = t.id) s), '[]')\n                      as \"stages!: Json<Vec<StageRow>>\",\n                  coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'slug', m.slug,\n                                                                'name', m.name)\n                                             order by p.position)\n                            from tournament_maps p\n                            join maps m on m.id = p.map_id\n                            where p.tournament_id = t.id), '[]')\n                      as \"map_pool!: Json<Vec<PoolMapRow>>\",\n                  coalesce((select jsonb_agg(jsonb_build_object('locale', r.locale,\n                                                                'name', r.name,\n                                                                'description', r.description,\n                                                                'rules', r.rules)\n                                             order by r.locale)\n                            from tournament_translations r\n                            where r.tournament_id = t.id), '[]')\n                      as \"translations!: Json<Vec<TranslationRow>>\"\n           from tournaments t\n           join tenants n on n.id = t.tenant_id\n           where t.tenant_id = $1 and t.slug = $2",
   "describe": {
     "columns": [
       {
@@ -379,6 +379,17 @@
       },
       {
         "ordinal": 34,
+        "name": "reserve_signup",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "reserve_signup"
+          }
+        }
+      },
+      {
+        "ordinal": 35,
         "name": "tenant_slug",
         "type_info": "Text",
         "origin": {
@@ -389,7 +400,7 @@
         }
       },
       {
-        "ordinal": 35,
+        "ordinal": 36,
         "name": "tenant_name",
         "type_info": "Text",
         "origin": {
@@ -400,37 +411,37 @@
         }
       },
       {
-        "ordinal": 36,
+        "ordinal": 37,
         "name": "participants!",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
-        "ordinal": 37,
+        "ordinal": 38,
         "name": "registered!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 38,
+        "ordinal": 39,
         "name": "checked_in!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 39,
+        "ordinal": 40,
         "name": "stages!: Json<Vec<StageRow>>",
         "type_info": "Jsonb",
         "origin": "Expression"
       },
       {
-        "ordinal": 40,
+        "ordinal": 41,
         "name": "map_pool!: Json<Vec<PoolMapRow>>",
         "type_info": "Jsonb",
         "origin": "Expression"
       },
       {
-        "ordinal": 41,
+        "ordinal": 42,
         "name": "translations!: Json<Vec<TranslationRow>>",
         "type_info": "Jsonb",
         "origin": "Expression"
@@ -480,6 +491,7 @@
       false,
       false,
       false,
+      false,
       null,
       null,
       null,
@@ -488,5 +500,5 @@
       null
     ]
   },
-  "hash": "12213c7a6985b01132267ac1a62a934aeb7a266a1441c2126e59d33937c0ccb1"
+  "hash": "8e6c45b973c80dcfecb9725f9fe071fc0de8bd0ccde2cf3daaf45db7c64ed05f"
 }

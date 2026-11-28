@@ -78,6 +78,7 @@ pub async fn create_tournament(
         locale: body.locale,
         texts: &texts,
         admission: body.admission,
+        reserve_signup: body.reserve_signup,
         setup: &setup,
         schedule,
         contest_minutes: body.contest_minutes,

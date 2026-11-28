@@ -236,3 +236,44 @@ async fn merging_two_teams() {
         json!({ "out": p[0].id, "in": p[3].id, "from": teams[1] })
     );
 }
+
+#[tokio::test]
+async fn reserves_after_the_start_and_a_team_kept_short() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 6).await;
+    let who = [&p[0], &p[1], &p[2], &p[3]];
+    let teams = crate::teams::started(&app, &ana, tdm(2, json!({})), 2, &who).await;
+    let reserve = format!("{COPA}/reserve");
+    let (status, _) = post_empty(&app, &reserve, &p[4]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, _) = delete(&app, &reserve, &p[4]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let (status, _) = post_empty(&app, &reserve, &p[4]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let add = json!({ "user_id": p[5].id });
+    let (status, body) = post(&app, &format!("{COPA}/teams/reserves"), &ana, add).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let removal = json!({ "player": p[1].id, "destination": "dropped" });
+    let team = |what: &str| format!("{COPA}/teams/{}/{what}", teams[0]);
+    let (status, body) = post(&app, &team("removal"), &ana, removal).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) = post_empty(&app, &team("shorthanded"), &ana).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+
+    let items = log(&app, &ana, "copa").await;
+    let joined = all(&items, "participant.reserve_joined");
+    assert_eq!(joined.len(), 2);
+    assert_eq!(actor(joined[0]), p[4].id);
+    assert_eq!(joined[0]["target"]["id"], p[4].id);
+    assert_eq!(joined[0]["details"], json!({ "returned": true }));
+    assert_eq!(joined[1]["details"], json!({}));
+    let left = one(&items, "participant.reserve_left");
+    assert_eq!(actor(left), p[4].id);
+    let added = one(&items, "participant.reserve_added");
+    assert_eq!(actor(added), ana.id);
+    assert_eq!(added["target"]["id"], p[5].id);
+    let kept = one(&items, "team.shorthanded_kept");
+    assert_eq!(kept["target"]["id"], teams[0]);
+    assert_eq!(kept["details"], json!({ "players": 1 }));
+}

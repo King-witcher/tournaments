@@ -44,6 +44,13 @@
   "checkInHint": "The organizers open check-in. Only those who confirm enter the bracket.",
   "checkInOffHintTdm": "All registered players can join a team.",
   "checkInHintTdm": "The organizers open check-in. Only those who confirm can join a team.",
+  "advancedRegistration": {
+    "title": "Advanced options",
+    "summaryOn": "Reserves join from the tournament page",
+    "summaryOff": "Reserves only through the organizers",
+    "reserveSignup": "Join as a reserve after the start",
+    "reserveSignupHint": "Members outside the teams join from the tournament page. The organizers can add reserves even when this is off."
+  },
   "contest": "Dispute window",
   "contestOption": "{minutes, plural, one {# minute} other {# minutes}}",
   "contestHint": "Time for the opponent to confirm or dispute the submitted game. Without a response, it counts.",

@@ -6,6 +6,7 @@ type Pending =
   | "pending_ties"
   | "start_due"
   | "stage_due"
+  | "shorthanded"
   | "check_in"
   | "ticket";
 

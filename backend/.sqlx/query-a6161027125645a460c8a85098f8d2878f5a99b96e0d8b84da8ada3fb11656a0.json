@@ -1,0 +1,80 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select t.id, t.name, coalesce(c.nickname, '') as \"captain!\",\n                  (r.status = 'in_progress' and t.seed is not null\n                   and t.withdrawn_at is null) as \"in_play!\",\n                  (select count(*) from participants p\n                   join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id\n                   where p.tournament_id = t.tournament_id and p.team_id = t.id\n                     and m.left_at is null) as \"active!\",\n                  t.shorthanded_since is not null as \"marked!\",\n                  t.shorthanded_kept as kept\n           from teams t\n           join tournaments r on r.id = t.tournament_id\n           left join tenant_members c on c.tenant_id = t.tenant_id and c.user_id = t.captain\n           where t.tournament_id = $1\n           order by t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "captain!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "in_play!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "active!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "marked!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "kept",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "shorthanded_kept"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null,
+      null,
+      null,
+      null,
+      true
+    ]
+  },
+  "hash": "a6161027125645a460c8a85098f8d2878f5a99b96e0d8b84da8ada3fb11656a0"
+}

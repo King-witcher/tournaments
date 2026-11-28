@@ -47,6 +47,8 @@ pub async fn merge_teams(
     teams::merge_teams(&mut tx, &t, member.user.id, path.team, &body).await?;
     matches::settle_withdrawals(&mut tx, &t).await?;
     tournaments::changed(&mut tx, t.id).await?;
+    // O time que fica pode se completar ou seguir desfalcado; o outro desistiu.
+    teams::lineup_changed(&mut tx, &t).await?;
     let formation = teams::formation(&mut tx, &t).await?;
     tx.commit().await?;
     Ok(Json(formation))

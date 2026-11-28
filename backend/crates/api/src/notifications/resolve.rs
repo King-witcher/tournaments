@@ -26,6 +26,7 @@ pub enum ActionNotice {
     ContestReceived,
     GameContested,
     TiePending,
+    TeamShorthanded,
     TicketOpened,
     TicketAuthorReplied,
     TicketAuthorReopened,
@@ -62,6 +63,7 @@ impl ActionNotice {
             Self::ContestReceived => "match.contest_received",
             Self::GameContested => "match.game_contested",
             Self::TiePending => "tournament.tie_pending",
+            Self::TeamShorthanded => "team.shorthanded",
             Self::TicketOpened => "ticket.opened",
             Self::TicketAuthorReplied => "ticket.author_replied",
             Self::TicketAuthorReopened => "ticket.author_reopened",
@@ -229,6 +231,14 @@ mod tests {
             (
                 ActionNotice::TiePending,
                 NoticeKind::TiePending { tournament: t() },
+            ),
+            (
+                ActionNotice::TeamShorthanded,
+                NoticeKind::TeamShorthanded {
+                    tournament: t(),
+                    team: p(),
+                    team_id: 1,
+                },
             ),
             (
                 ActionNotice::TicketOpened,

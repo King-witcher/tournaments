@@ -15,6 +15,7 @@ use crate::{
     auth::CurrentUser,
     participants::{self, Entry},
     shared::{ApiError, ClientIp, ErrorBody, PathParams, public_url},
+    teams,
     tenants::{self, Organizer, TenantId, TenantMember, default_nickname},
     tournaments::{self, StoredTournament},
 };
@@ -174,6 +175,8 @@ pub async fn accept_invite(
             .tenant(invite.tenant.get(), &invite.tenant_name)
             .target(Target::user(user.id));
         audit::record(&mut tx, entry).await?;
+        // Quem volta conta de novo no time dos torneios em andamento.
+        teams::member_changed(&mut tx, invite.tenant, user.id).await?;
     }
     tenants::changed(&mut tx, invite.tenant).await?;
     if let Some(t) = &tournament {

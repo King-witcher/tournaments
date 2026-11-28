@@ -815,5 +815,8 @@ pub async fn sync_status(
     if status == tournament.status {
         return Ok(status);
     }
-    Ok(tournaments::sync_finished(conn, tournament.id, finished).await?)
+    let status = tournaments::sync_finished(conn, tournament.id, finished).await?;
+    // Encerrado, nenhum time espera a organização; reaberto, volta a esperar.
+    teams::lineup_changed(conn, tournament).await?;
+    Ok(status)
 }

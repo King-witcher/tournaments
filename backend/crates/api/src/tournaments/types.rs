@@ -336,6 +336,12 @@ pub struct CreateTournament {
     /// Padrão `open`. Muda depois, até o torneio encerrar.
     #[serde(default)]
     pub admission: Admission,
+    /// TDM: com o torneio em andamento, o membro fora dos times entra como
+    /// reserva pelo botão (com a inscrição aberta). Ausente: sim. Muda até o
+    /// torneio encerrar.
+    #[serde(default = "default_reserve_signup")]
+    #[schema(required = false)]
+    pub reserve_signup: bool,
     /// Vagas, em jogadores, de 2 a 1024 (no TDM, no mínimo dois times). A
     /// checagem de campeões usa o pior caso com esse número (no TDM, com os
     /// times que ele comporta). Ausente: 16.
@@ -430,6 +436,10 @@ fn default_counts_for_rating() -> bool {
     true
 }
 
+fn default_reserve_signup() -> bool {
+    true
+}
+
 /// Campos ausentes, ou iguais aos gravados, não mudam. O endereço muda só no
 /// rascunho; nome e descrição, sempre; regras e inscrição, até o torneio
 /// encerrar; vagas, regra de campeões, fases, data de início e check-in, até
@@ -452,6 +462,9 @@ pub struct UpdateTournament {
     pub description: Option<String>,
     pub rules: Option<String>,
     pub admission: Option<Admission>,
+    /// TDM: o membro fora dos times entra como reserva pelo botão depois do
+    /// início; muda até o torneio encerrar.
+    pub reserve_signup: Option<bool>,
     pub max_participants: Option<i32>,
     pub champion_rules: Option<ChampionRules>,
     /// Todas as fases, na ordem. Depois do início do torneio: as começadas
@@ -506,6 +519,9 @@ pub struct Tournament {
     pub team_size: i32,
     pub status: TournamentStatus,
     pub admission: Admission,
+    /// TDM: com o torneio em andamento, o membro fora dos times entra como
+    /// reserva pelo botão (com a inscrição aberta).
+    pub reserve_signup: bool,
     /// Vagas, em jogadores.
     pub max_participants: i32,
     /// Inscritos agora.

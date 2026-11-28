@@ -37,7 +37,7 @@ export type ValuesSection = Exclude<SettingsSection, "languages">;
  */
 export const SECTION_KEYS = {
   general: ["name", "slug", "description"],
-  registration: ["startsAt", "admission", "checkIn"],
+  registration: ["startsAt", "admission", "checkIn", "reserveSignup"],
   format: [
     "mode",
     "teamSize",

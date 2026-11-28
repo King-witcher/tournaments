@@ -44,6 +44,13 @@
   "checkInHint": "A organização abre o check-in. Só entra na chave quem confirmar.",
   "checkInOffHintTdm": "Todos os inscritos podem entrar num time.",
   "checkInHintTdm": "A organização abre o check-in. Só entra num time quem confirmar.",
+  "advancedRegistration": {
+    "title": "Opções avançadas",
+    "summaryOn": "Reservas entram pela página do torneio",
+    "summaryOff": "Reservas só pela organização",
+    "reserveSignup": "Entrar como reserva depois do início",
+    "reserveSignupHint": "O membro fora dos times entra pela página do torneio. A organização adiciona reservas mesmo desligado."
+  },
   "contest": "Janela de contestação",
   "contestOption": "{minutes, plural, one {# minuto} other {# minutos}}",
   "contestHint": "Prazo para o adversário confirmar ou contestar a partida enviada. Sem resposta, ela vale.",

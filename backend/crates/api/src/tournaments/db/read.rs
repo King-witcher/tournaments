@@ -162,7 +162,7 @@ pub async fn find(
                   t.counts_for_rating, t.map_mode, t.champion_phase, t.veto_seconds,
                   t.screenshots_required, t.created_at, t.team_size, t.team_pick_seconds, t.veto_order,
                   t.pick_order, t.started_at, t.cover_key, t.veto_by, t.ban_by, t.pick_by,
-                  t.report_by,
+                  t.report_by, t.reserve_signup,
                   n.slug as tenant_slug, n.name as tenant_name,
                   (select count(*) from participants p where p.tournament_id = t.id) as "participants!",
                   exists(select 1 from participants p
@@ -264,6 +264,7 @@ pub async fn find(
         },
         status: TournamentStatus::from_db(&row.status)?,
         admission: Admission::from_db(&row.admission)?,
+        reserve_signup: row.reserve_signup,
         setup: Setup {
             mode: TournamentMode::from_db(&row.mode)?,
             team_size: i32::from(row.team_size),

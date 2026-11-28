@@ -40,6 +40,9 @@
     "stage": {
       "check_in_opened": "Stage check-in open",
       "started": "Stage started, with the bracket link"
+    },
+    "team": {
+      "shorthanded": "Shorthanded team, for the organizers"
     }
   },
   "mention": {

@@ -32,6 +32,15 @@
     "title": "Reservas ({count})",
     "empty": "Ninguém de reserva."
   },
+  "addReserve": {
+    "open": "Adicionar reserva",
+    "short": "Adicionar",
+    "title": "Adicionar reserva",
+    "member": "Membro",
+    "dropped": "{name} (saiu do torneio)",
+    "none": "Todos os membros ativos da comunidade já estão no torneio.",
+    "submit": "Adicionar"
+  },
   "state": {
     "missing": "{count, plural, one {Falta #} other {Faltam #}}",
     "checkInPending": "Check-in pendente",

@@ -66,8 +66,8 @@ async function departureOf(
 
 /**
  * O ⋯ do cabeçalho, com o que é raro ou destrutivo e vale agora: desfazer o
- * próprio check-in, cancelar a própria inscrição, sair do time e desistir do
- * torneio em andamento (no TDM, o capitão pelo time) e, para a organização, criar
+ * próprio check-in, cancelar a própria inscrição, sair do time ou da reserva e
+ * desistir do torneio em andamento (no TDM, o capitão pelo time) e, para a organização, criar
  * outro torneio a partir deste (o Modal da criação, com ele em "Começar de"), o
  * histórico (a Auditoria da comunidade filtrada por ele), fechar o check-in, voltar para rascunho, desfazer o início (com a conta dos resultados
  * que ele apaga, lida da chave; com várias fases, apaga todas) e, na fase 2 em
@@ -114,11 +114,24 @@ export async function TournamentOverflow({
     }
   }
   const { withdrawal, leaveTeam } = await pendingDeparture;
+  // O reserva do TDM em andamento sai da reserva (e do torneio).
+  const entry =
+    status === "in_progress" && tournament.mode === "tdm" && registered
+      ? await getMyTournamentEntry(tenant, tournament.slug)
+      : undefined;
+  const leaveReserve =
+    entry?.situation === "reserve"
+      ? {
+          canReturn:
+            tournament.reserve_signup && tournament.admission === "open",
+        }
+      : undefined;
   if (
     !organizer &&
     !undoStart &&
     !withdrawal &&
     !leaveTeam &&
+    !leaveReserve &&
     !Object.values(flags).some(Boolean)
   ) {
     return null;
@@ -138,6 +151,7 @@ export async function TournamentOverflow({
       undoStage={undoStage}
       withdrawal={withdrawal}
       leaveTeam={leaveTeam}
+      leaveReserve={leaveReserve}
       inviteOnly={tournament.admission === "invite_only"}
       status={status}
       countsForRating={tournament.counts_for_rating}

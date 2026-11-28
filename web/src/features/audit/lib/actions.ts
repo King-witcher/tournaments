@@ -67,6 +67,7 @@ export const ACTIONS = {
     "player_removed",
     "player_left",
     "merged",
+    "shorthanded_kept",
     "seeding_changed",
     "withdrew",
   ],
@@ -78,6 +79,9 @@ export const ACTIONS = {
     "checked_in",
     "check_in_undone",
     "withdrew",
+    "reserve_joined",
+    "reserve_added",
+    "reserve_left",
   ],
   match: [
     "game_entered",

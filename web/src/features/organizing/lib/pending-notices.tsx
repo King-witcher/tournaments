@@ -10,6 +10,7 @@ import {
 import type { components } from "@/shared/api/schema";
 import { ContestedGameNotice } from "../components/contested-game-notice";
 import { PendingTiesNotice } from "../components/pending-ties-notice";
+import { ShorthandedNotice } from "../components/shorthanded-notice";
 import { StageDueNotice } from "../components/stage-due-notice";
 import { StartDueNotice } from "../components/start-due-notice";
 import { TicketNotice } from "../components/ticket-notice";
@@ -108,6 +109,14 @@ export function pendingNotices({
         `${base(item.tournament)}/ties`,
         `${base(item.tournament)}/standings`,
         (kind) => <PendingTiesNotice kind={kind} item={item} />,
+      ),
+    ),
+    ...ofHere(organizing?.shorthanded).map((item) =>
+      notice(
+        severity("shorthanded"),
+        `${base(item.tournament)}/teams/${item.team}`,
+        `${base(item.tournament)}/teams`,
+        (kind) => <ShorthandedNotice kind={kind} item={item} />,
       ),
     ),
     ...ofHere(organizing?.tickets).map((item) =>

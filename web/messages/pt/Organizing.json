@@ -23,6 +23,13 @@
     "title": "Fase {number} pronta para iniciar",
     "action": "Abrir torneio"
   },
+  "shorthanded": {
+    "title": "Time desfalcado",
+    "missing": "{count, plural, one {Falta #} other {Faltam #}}",
+    "reserves": "{count, plural, =0 {Sem reservas} one {# reserva} other {# reservas}}",
+    "open": "Abrir times",
+    "keep": "Manter desfalcado"
+  },
   "tickets": {
     "opened": "{author} abriu o chamado #{number}",
     "replied": "{author} respondeu no chamado #{number}",

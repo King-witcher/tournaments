@@ -71,6 +71,9 @@ pub struct StoredTournament {
     pub texts: Texts,
     pub status: TournamentStatus,
     pub admission: Admission,
+    /// TDM: o membro fora dos times entra como reserva pelo botão, em
+    /// andamento.
+    pub reserve_signup: bool,
     pub setup: Setup,
     pub schedule: Schedule,
     /// Janela de contestação de resultado, em minutos.
@@ -171,6 +174,7 @@ pub struct NewTournament<'a> {
     pub locale: Locale,
     pub texts: &'a Texts,
     pub admission: Admission,
+    pub reserve_signup: bool,
     pub setup: &'a Setup,
     pub schedule: Schedule,
     pub contest_minutes: i32,
@@ -201,9 +205,9 @@ pub async fn create(
                 no_repeat_scope, starts_at, check_in, contest_minutes,
                 counts_for_rating, map_mode, champion_phase, veto_seconds, screenshots_required,
                 team_size, team_pick_seconds, veto_order, pick_order, invite_token,
-                veto_by, ban_by, pick_by, report_by)
+                veto_by, ban_by, pick_by, report_by, reserve_signup)
            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
-                   $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
+                   $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32)
            on conflict (tenant_id, slug) do nothing
            returning id"#,
         tenant.get(),
@@ -236,7 +240,8 @@ pub async fn create(
         new.setup.team_rules.veto.as_str(),
         new.setup.team_rules.ban.as_str(),
         new.setup.team_rules.pick.as_str(),
-        new.setup.team_rules.report.as_str()
+        new.setup.team_rules.report.as_str(),
+        new.reserve_signup
     )
     .fetch_optional(&mut *conn)
     .await?
@@ -385,7 +390,8 @@ pub async fn update(
         r#"update tournaments
            set name = $2, description = $3, rules = $4, admission = coalesce($5, admission),
                status = coalesce($6, status), contest_minutes = coalesce($7, contest_minutes),
-               counts_for_rating = coalesce($8, counts_for_rating), updated_at = now()
+               counts_for_rating = coalesce($8, counts_for_rating),
+               reserve_signup = coalesce($9, reserve_signup), updated_at = now()
            where id = $1"#,
         id.0,
         edit.texts.name,
@@ -394,7 +400,8 @@ pub async fn update(
         edit.admission.map(Admission::as_str),
         edit.status.map(TournamentStatus::as_str),
         edit.contest_minutes,
-        edit.counts_for_rating
+        edit.counts_for_rating,
+        edit.reserve_signup
     )
     .execute(&mut *conn)
     .await?;

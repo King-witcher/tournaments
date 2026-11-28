@@ -24,6 +24,8 @@ pub struct Edit {
     pub texts: Texts,
     /// `Some` só quando o tipo de inscrição muda.
     pub admission: Option<Admission>,
+    /// `Some` só quando a entrada de reservas pelo botão muda.
+    pub reserve_signup: Option<bool>,
     /// `Some` só quando vagas, regra de campeões, fases ou veto mudam de fato:
     /// a configuração inteira, como fica.
     pub setup: Option<Setup>,
@@ -51,6 +53,7 @@ pub struct Current<'a> {
     pub slug: &'a str,
     pub texts: &'a Texts,
     pub admission: Admission,
+    pub reserve_signup: bool,
     pub setup: &'a Setup,
     pub schedule: Schedule,
     pub contest_minutes: i32,
@@ -81,6 +84,7 @@ pub fn apply(
         slug: current_slug,
         texts: current_texts,
         admission: current_admission,
+        reserve_signup: current_reserve_signup,
         setup: current_setup,
         schedule: current_schedule,
         contest_minutes: current_contest_minutes,
@@ -110,7 +114,12 @@ pub fn apply(
         },
     };
     let admission = patch.admission.filter(|a| *a != current_admission);
-    if status.is_finished() && (texts.rules != current_texts.rules || admission.is_some()) {
+    let reserve_signup = patch
+        .reserve_signup
+        .filter(|&on| on != current_reserve_signup);
+    if status.is_finished()
+        && (texts.rules != current_texts.rules || admission.is_some() || reserve_signup.is_some())
+    {
         return Err(ApiError::conflict("tournament.finished"));
     }
 
@@ -176,6 +185,7 @@ pub fn apply(
         slug,
         texts,
         admission,
+        reserve_signup,
         setup,
         rest_changed,
         stages_changed,
@@ -278,6 +288,7 @@ mod tests {
             description: None,
             rules: None,
             admission: None,
+            reserve_signup: None,
             max_participants: None,
             champion_rules: None,
             stages: None,
@@ -308,6 +319,7 @@ mod tests {
             slug: "copa",
             texts: &texts(),
             admission: Admission::Open,
+            reserve_signup: true,
             setup,
             schedule: schedule(),
             contest_minutes: 5,
