@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select tn.name as community, t.name as tournament, v.stage, v.match_key as match_key,\n                  v.game, v.kind, mp.name as \"map?\", c.name as \"champion?\", v.created_at as at\n           from match_veto_events v\n           join tournaments t on t.id = v.tournament_id\n           join tenants tn on tn.id = v.tenant_id\n           left join maps mp on mp.id = v.map_id\n           left join champions c on c.id = v.champion_id\n           where v.actor = $1 or v.player_id = $1\n           order by v.created_at, v.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "community",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tournament",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "stage",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "stage"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "match_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "match_key"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "game",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "game"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "map?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "maps",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "champion?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "champions",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "match_veto_events",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b1b3123032dda84a85f83e1f0cf7fce4fb3c01af9cb5ba63310e58bebd235124"
+}

@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select tn.name as community, h.at, h.delta, h.rating_after, h.won,\n                  a.reason as \"adjustment_reason?\"\n           from rating_history h\n           join tenants tn on tn.id = h.tenant_id\n           left join rating_adjustments a on a.tenant_id = h.tenant_id and a.id = h.adjustment_id\n           where h.user_id = $1\n           order by tn.id, h.seq",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "community",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "rating_history",
+            "name": "at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "delta",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "rating_history",
+            "name": "delta"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "rating_after",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "rating_history",
+            "name": "rating_after"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "won",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "rating_history",
+            "name": "won"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "adjustment_reason?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rating_adjustments",
+            "name": "reason"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "d9e12348e3f42cc4823f2474a1872f06b6e67b525efa6901a24bd9fcaf597a04"
+}

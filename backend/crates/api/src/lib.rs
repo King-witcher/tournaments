@@ -6,6 +6,7 @@ pub mod audit;
 mod audit_log;
 pub mod auth;
 pub mod config;
+mod data_export;
 pub mod discord;
 pub mod feedback;
 mod health;
@@ -128,6 +129,7 @@ pub fn app(state: AppState, web_origin: HeaderValue) -> Router {
         .merge(feedback::router())
         .merge(admin::router())
         .merge(audit_log::router())
+        .merge(data_export::router())
         .merge(push::router())
         .merge(ratings::router())
         .merge(veto_rooms::router())
@@ -147,6 +149,9 @@ pub fn app(state: AppState, web_origin: HeaderValue) -> Router {
         ])
         .allow_headers([header::CONTENT_TYPE, realtime::ORIGIN_HEADER])
         .allow_credentials(true)
+        // O nome do arquivo da cópia dos dados (`/me/export`), que o front
+        // baixa por fetch.
+        .expose_headers([header::CONTENT_DISPOSITION])
         // Sem isto, o navegador guarda a resposta do preflight por 5 s, e cada
         // POST com JSON paga um OPTIONS antes (uma ida a mais até a
         // Virgínia). 2 h é o teto do Chrome.

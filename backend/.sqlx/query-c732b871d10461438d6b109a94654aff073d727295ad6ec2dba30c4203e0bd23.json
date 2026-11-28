@@ -1,0 +1,115 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select tn.name as community, t.name as tournament,\n                  $2 || '/' || tn.slug || '/' || t.slug as \"url!\", t.status,\n                  p.registered_at, p.checked_in_at, tm.name as \"team?\",\n                  coalesce(tm.captain = p.user_id, false) as \"captain!\",\n                  tm.withdrawn_at as \"withdrawn_at?\"\n           from participants p\n           join tournaments t on t.id = p.tournament_id\n           join tenants tn on tn.id = p.tenant_id\n           left join teams tm on tm.tournament_id = p.tournament_id and tm.id = p.team_id\n           where p.user_id = $1\n           order by p.registered_at, t.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "community",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tournament",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "url!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "registered_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "participants",
+            "name": "registered_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "checked_in_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "participants",
+            "name": "checked_in_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "team?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "captain!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "withdrawn_at?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "withdrawn_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      false,
+      false,
+      true,
+      true,
+      null,
+      true
+    ]
+  },
+  "hash": "c732b871d10461438d6b109a94654aff073d727295ad6ec2dba30c4203e0bd23"
+}

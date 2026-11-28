@@ -338,5 +338,8 @@
     "upload_invalid": "Una imagen llegó distinta de lo pedido. Quítala y adjúntala de nuevo.",
     "match_not_found": "Esta serie ya no existe en el torneo.",
     "images_not_configured": "Las imágenes están desactivadas en el sitio."
+  },
+  "data_export": {
+    "rate_limited": "Demasiadas copias pedidas en esta hora. Vuelve a intentarlo en {minutes, plural, one {# minuto} other {# minutos}}."
   }
 }

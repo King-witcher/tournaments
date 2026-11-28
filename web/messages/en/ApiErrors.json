@@ -338,5 +338,8 @@
     "upload_invalid": "An image arrived different from what was requested. Remove it and attach it again.",
     "match_not_found": "This match no longer exists in the tournament.",
     "images_not_configured": "Images are turned off on the site."
+  },
+  "data_export": {
+    "rate_limited": "Too many copies requested this hour. Try again in {minutes, plural, one {# minute} other {# minutes}}."
   }
 }

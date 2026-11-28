@@ -163,8 +163,14 @@ impl Storage {
         action
             .query_mut()
             .insert("response-cache-control", READ_CACHE);
-        let start = now.timestamp() - now.timestamp().rem_euclid(READ_WINDOW_SECS);
-        action.sign_with_time(READ_EXPIRES, &from_second(start))
+        action.sign_with_time(READ_EXPIRES, &from_second(read_window_start(now)))
+    }
+
+    /// Até quando vale a URL que `get_url` assina em `now`: entre uma e duas
+    /// horas depois (a janela começa na hora cheia).
+    pub fn get_url_valid_until(now: DateTime<Utc>) -> DateTime<Utc> {
+        let start = DateTime::from_timestamp(read_window_start(now), 0).unwrap_or(now);
+        start + READ_EXPIRES
     }
 
     /// O tipo e o tamanho de `key`; `None` se não existe. Sem a permissão
@@ -233,6 +239,11 @@ impl Storage {
 
 fn timestamp(at: DateTime<Utc>) -> jiff::Timestamp {
     from_second(at.timestamp())
+}
+
+/// O começo da janela de leitura de `now`, em segundos: a hora cheia.
+fn read_window_start(now: DateTime<Utc>) -> i64 {
+    now.timestamp() - now.timestamp().rem_euclid(READ_WINDOW_SECS)
 }
 
 fn from_second(second: i64) -> jiff::Timestamp {

@@ -79,9 +79,11 @@ pub use deletion::{end_all_sessions, remind_due_deletions as remind_due_account_
 pub use discord::{DiscordApi, DiscordLimit, DiscordUser, HttpDiscord, discord_gate};
 pub use email_grant::grant_email;
 pub use google::{GoogleApi, GoogleUser, HttpGoogle};
+pub use handlers::open_sessions;
 pub use session::{AuthSettings, OAuthClient};
 pub use session_store::SessionStore;
 pub use super_admin::SuperAdmin;
+pub use types::SessionInfo;
 
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()

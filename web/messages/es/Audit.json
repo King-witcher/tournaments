@@ -107,6 +107,7 @@
       "identity_linked": "{provider, select, discord {Discord vinculado} google {Google vinculado} other {Acceso vinculado}}",
       "identity_unlinked": "{provider, select, discord {Discord desvinculado} google {Google desvinculado} other {Acceso desvinculado}}",
       "profile_changed": "Perfil modificado",
+      "data_exported": "Copia de los datos descargada",
       "deletion_scheduled": "Eliminación de la cuenta programada",
       "deletion_cancelled": "Eliminación de la cuenta cancelada",
       "deleted": "Cuenta eliminada"

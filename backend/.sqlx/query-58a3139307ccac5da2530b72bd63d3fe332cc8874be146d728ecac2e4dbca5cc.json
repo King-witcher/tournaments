@@ -1,0 +1,116 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select tn.name as community, t.name as tournament, r.stage, r.match_key as match_key,\n                  r.best_of, coalesce(ot.name, nullif(om.nickname, '')) as opponent, r.status,\n                  case when r.side_a = p.team_id then r.a_wins else r.b_wins end as your_maps,\n                  case when r.side_a = p.team_id then r.b_wins else r.a_wins end as opponent_maps,\n                  r.winner = p.team_id as won\n           from participants p\n           join match_results r on r.tournament_id = p.tournament_id\n                               and p.team_id in (r.side_a, r.side_b)\n           join tournaments t on t.id = p.tournament_id\n           join tenants tn on tn.id = p.tenant_id\n           join teams ot on ot.tournament_id = r.tournament_id\n                        and ot.id = case when r.side_a = p.team_id then r.side_b else r.side_a end\n           left join tenant_members om on om.tenant_id = ot.tenant_id and om.user_id = ot.captain\n           where p.user_id = $1\n           order by r.reported_at, r.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "community",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tournament",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "stage",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "stage"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "match_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "match_key"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "best_of",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "best_of"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "opponent",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_results",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "your_maps",
+        "type_info": "Int2",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "opponent_maps",
+        "type_info": "Int2",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "won",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "58a3139307ccac5da2530b72bd63d3fe332cc8874be146d728ecac2e4dbca5cc"
+}

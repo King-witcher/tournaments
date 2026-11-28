@@ -1,0 +1,119 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select f.created_at as at, f.message, f.page_path as page, f.locale,\n                  f.user_agent as browser, f.viewport_width as window_width,\n                  f.viewport_height as window_height, f.theme,\n                  array(select i.object_key from feedback_images i\n                        where i.feedback_id = f.id order by i.position) as \"image_keys!\"\n           from feedback f\n           where f.author_id = $1\n           order by f.created_at, f.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "page",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "page_path"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "locale",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "locale"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "browser",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "user_agent"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "window_width",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "viewport_width"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "window_height",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "viewport_height"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "theme",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feedback",
+            "name": "theme"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "image_keys!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "ad199b22b8fece0ff57b76a70b84bf10834a0c4add9a9d6840bcf0b928394912"
+}

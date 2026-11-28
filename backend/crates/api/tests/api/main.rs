@@ -6,6 +6,7 @@ mod admin;
 mod audit;
 mod auth;
 mod common;
+mod data_export;
 mod db;
 mod discord;
 mod docs;

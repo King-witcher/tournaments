@@ -1,0 +1,154 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select tn.name as community, t.name as tournament, g.stage, g.match_key as match_key,\n                  g.number, mp.name as \"map?\", g.status,\n                  case when gp.side = 'a' then g.a_frags else g.b_frags end as your_frags,\n                  case when gp.side = 'a' then g.b_frags else g.a_frags end as opponent_frags,\n                  g.winner = case when gp.side = 'a' then g.side_a else g.side_b end as \"won!\",\n                  g.reported_at,\n                  coalesce(g.reported_by = $1, false) as \"reported_by_you!\",\n                  coalesce(g.contested_by = $1, false) as \"contested_by_you!\",\n                  case when g.contested_by = $1 then g.contest_comment end as contest_comment\n           from match_game_players gp\n           join match_games g on g.id = gp.game_id\n           join tournaments t on t.id = g.tournament_id\n           join tenants tn on tn.id = g.tenant_id\n           left join maps mp on mp.id = g.map_id\n           where gp.user_id = $1\n           order by g.reported_at, g.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "community",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tournament",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "stage",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "stage"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "match_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "match_key"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "number",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "map?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "maps",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "your_frags",
+        "type_info": "Int2",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "opponent_frags",
+        "type_info": "Int2",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "won!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "reported_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "reported_at"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "reported_by_you!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "contested_by_you!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "contest_comment",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "c15f85c9a3afb92ecdbccfe928c2a8bfece89ccf9ceeeb4c3c99604987d97e50"
+}

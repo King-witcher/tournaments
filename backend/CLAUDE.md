@@ -26,12 +26,13 @@ crates/api/src/
   feedback/       feedback do site (texto, imagens no bucket privado, contexto) e o tratamento em /admin/feedback
   admin/          a área de administração (SuperAdmin): comunidades, contas e scanners banidos
   audit_log/      registro de auditoria, a leitura: /me/activity, /tenants/{slug}/audit, .../tournaments/{t}/audit, /admin/audit
+  data_export/    a cópia dos dados da conta (GET /me/export): lê direto as tabelas dos outros domínios, só leitura
   realtime/       WebSocket, despachante do outbox, agendador (acima de todos)
   scanners/       banimento de scanners de vulnerabilidade: middleware na frente de tudo e a rota que não existe
   health.rs  maps.rs   domínios pequenos, um arquivo cada
 ```
 
-O que cada domínio faz, de quem depende e o papel de cada arquivo estão no `//!` do `mod.rs` dele: leia antes de mexer e atualize ao acrescentar arquivo ou responsabilidade. Fora do óbvio: `ratings` lê mapas e torneios direto no banco, sem chamar `matches`; `screenshots` e `tickets` (chamados) ficam acima de `matches`; `lifecycle` tem o sorteio dos times (lê o rating); `stages` (as fases ligadas da 2 em diante: check-in, início e desfazer de cada fase) fica acima de `matches`, como o `lifecycle`.
+O que cada domínio faz, de quem depende e o papel de cada arquivo estão no `//!` do `mod.rs` dele: leia antes de mexer e atualize ao acrescentar arquivo ou responsabilidade. Fora do óbvio: `ratings` lê mapas e torneios direto no banco, sem chamar `matches`, e `data_export` lê as tabelas de todos (o que guardam sobre uma pessoa); `screenshots` e `tickets` (chamados) ficam acima de `matches`; `lifecycle` tem o sorteio dos times (lê o rating); `stages` (as fases ligadas da 2 em diante: check-in, início e desfazer de cada fase) fica acima de `matches`, como o `lifecycle`.
 
 ### Tempo real: mudou estado visível, `emit` na mesma transação
 

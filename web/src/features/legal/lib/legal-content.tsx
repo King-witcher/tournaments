@@ -62,6 +62,7 @@ export function legalContent(
       logins: (chunks) => marks.link("/account/logins", chunks),
       sessions: (chunks) => marks.link("/account/sessions", chunks),
       activity: (chunks) => marks.link("/account/activity", chunks),
+      data: (chunks) => marks.link("/account/data", chunks),
       mail: () => marks.mail(CONTACT_EMAIL),
     });
   const p = (key: Key): LegalBlock => ({
@@ -209,7 +210,12 @@ export function legalContent(
       section(
         "rights",
         t("privacy.rights.title"),
-        ul("privacy.rights.see", "privacy.rights.delete", "privacy.rights.ask"),
+        ul(
+          "privacy.rights.see",
+          "privacy.rights.download",
+          "privacy.rights.delete",
+          "privacy.rights.ask",
+        ),
         p("privacy.rights.anpd"),
       ),
       section("minors", t("privacy.minors.title"), p("privacy.minors.text")),

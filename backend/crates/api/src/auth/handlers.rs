@@ -179,21 +179,25 @@ pub async fn sessions(
     user: CurrentUser,
     jar: CookieJar,
 ) -> Result<Json<Vec<SessionInfo>>, ApiError> {
-    let current = state.auth.current_hash(&jar);
-    Ok(Json(
-        state
-            .sessions
-            .of_user(user.id)
-            .into_iter()
-            .map(|s| SessionInfo {
-                id: session_id(&s.hash),
-                current: current.as_ref() == Some(&s.hash),
-                created_at: s.created_at,
-                expires_at: s.expires_at(),
-                user_agent: s.user_agent,
-            })
-            .collect(),
-    ))
+    Ok(Json(open_sessions(&state, user.id, &jar)))
+}
+
+/// As sessões abertas de `user_id`, da mais nova para a mais antiga, com a do
+/// cookie de `jar` marcada (a lista da conta e a cópia dos dados).
+pub fn open_sessions(state: &AppState, user_id: i64, jar: &CookieJar) -> Vec<SessionInfo> {
+    let current = state.auth.current_hash(jar);
+    state
+        .sessions
+        .of_user(user_id)
+        .into_iter()
+        .map(|s| SessionInfo {
+            id: session_id(&s.hash),
+            current: current.as_ref() == Some(&s.hash),
+            created_at: s.created_at,
+            expires_at: s.expires_at(),
+            user_agent: s.user_agent,
+        })
+        .collect()
 }
 
 #[utoipa::path(

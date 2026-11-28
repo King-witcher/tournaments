@@ -29,6 +29,7 @@ export const ACTIONS = {
     "identity_linked",
     "identity_unlinked",
     "profile_changed",
+    "data_exported",
     "deletion_scheduled",
     "deletion_cancelled",
     "deleted",

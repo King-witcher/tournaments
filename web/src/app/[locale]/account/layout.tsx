@@ -9,7 +9,8 @@ import { Page } from "@/shared/ui/page";
 import { PageHeaderSkeleton, SectionSkeleton } from "@/shared/ui/skeleton";
 
 /**
- * A conta: o menu lateral dela (Perfil, Logins, Sessões e Notificações, cada
+ * A conta: o menu lateral dela (Perfil, Logins, Sessões, Atividade,
+ * Notificações e Seus dados, cada
  * uma uma sub-rota, as que buscam dado com o próprio `loading.tsx`), que não
  * remonta ao navegar, e a página larga. Cada seção desenha o próprio
  * cabeçalho. Sem sessão, no lugar delas, o convite a entrar (que volta para

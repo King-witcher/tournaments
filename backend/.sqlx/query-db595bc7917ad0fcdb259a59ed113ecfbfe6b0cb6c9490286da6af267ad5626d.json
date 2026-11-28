@@ -1,0 +1,151 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select tn.name, $2 || '/' || tn.slug as \"url!\", m.role, m.nickname, m.joined_at,\n                  m.left_at, m.removed_by is not null as \"removed!\",\n                  r.rating as \"rating?\", r.games as \"games?\", r.wins as \"wins?\",\n                  r.losses as \"losses?\", r.last_game_at\n           from tenant_members m\n           join tenants tn on tn.id = m.tenant_id\n           left join ratings r on r.tenant_id = m.tenant_id and r.user_id = m.user_id\n           where m.user_id = $1\n           order by m.joined_at, tn.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "url!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "role",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "nickname",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "nickname"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "joined_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "joined_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "left_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "left_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "removed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "rating?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ratings",
+            "name": "rating"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "games?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ratings",
+            "name": "games"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "wins?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ratings",
+            "name": "wins"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "losses?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ratings",
+            "name": "losses"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "last_game_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "ratings",
+            "name": "last_game_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      true,
+      null,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "db595bc7917ad0fcdb259a59ed113ecfbfe6b0cb6c9490286da6af267ad5626d"
+}

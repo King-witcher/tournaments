@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into push_subscriptions (user_id, endpoint, p256dh, auth, locale)\n         values ($1, 'https://push.exemplo.com/de-p2', repeat('a', 87), repeat('b', 22), 'pt')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f9ec72db8a3d8f08b4a7408fbb4dfabc67a54843b6ab7157bf58c3475e453938"
+}

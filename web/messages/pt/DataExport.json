@@ -1,0 +1,16 @@
+{
+  "title": "Seus dados",
+  "heading": "Cópia dos seus dados",
+  "intro": "Um arquivo com tudo o que o Telefrag guarda sobre você, gerado na hora. Ele vem no formato JSON, que abre em qualquer editor de texto.",
+  "contentsLabel": "O arquivo traz:",
+  "contents": {
+    "account": "Conta: nome, email, idioma, foto e logins. Da senha, só a data em que foi criada.",
+    "security": "Sessões abertas e a atividade da conta, com IP e navegador.",
+    "play": "Comunidades, apelidos, rating, inscrições, séries, partidas e escolhas do veto.",
+    "uploads": "Capturas de tela, chamados e feedback que você enviou.",
+    "notifications": "Notificações e os navegadores em que você as ativou."
+  },
+  "images": "As imagens vão como link. Os links das capturas de tela e dos anexos são privados e valem por pelo menos 1 hora. Depois disso, baixe o arquivo de novo.",
+  "others": "De outras pessoas, o arquivo traz só o necessário para entender o registro, como o apelido do adversário.",
+  "download": "Baixar meus dados"
+}

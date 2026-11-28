@@ -10,15 +10,16 @@ import { AccountSideNavSwitch } from "./account-side-nav-switch";
 /**
  * O menu lateral da conta, como o das configurações de conta do IBM Cloud:
  * no topo, "Conta", o avatar e o nome de quem entrou; as seções (Perfil,
- * Logins, Sessões, Atividade, Notificações), só nos endereços da conta
+ * Logins, Sessões, Atividade, Notificações, Seus dados), só nos endereços da conta
  * (`AccountSideNavSwitch`). Sem sessão, nada (a página pede para
  * entrar). Fica em `<Suspense>`.
  */
 export async function AccountSideNav() {
-  const [user, t, tAudit] = await Promise.all([
+  const [user, t, tAudit, tData] = await Promise.all([
     getCurrentUser(),
     getTranslations("Account"),
     getTranslations("Audit"),
+    getTranslations("DataExport"),
   ]);
   if (!user) return null;
 
@@ -56,6 +57,7 @@ export async function AccountSideNav() {
         <AppSideNavLink href="/account/notifications">
           {t("tabs.notifications")}
         </AppSideNavLink>
+        <AppSideNavLink href="/account/data">{tData("title")}</AppSideNavLink>
       </AppSideNav>
     </AccountSideNavSwitch>
   );

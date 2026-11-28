@@ -1,0 +1,16 @@
+{
+  "title": "Your data",
+  "heading": "Copy of your data",
+  "intro": "A file with everything Telefrag stores about you, generated on the spot. It comes in JSON format, which opens in any text editor.",
+  "contentsLabel": "The file includes:",
+  "contents": {
+    "account": "Account: name, email, language, photo, and logins. For the password, only the date it was created.",
+    "security": "Open sessions and the account activity, with IP address and browser.",
+    "play": "Communities, nicknames, rating, registrations, matches, games, and veto choices.",
+    "uploads": "Screenshots, tickets, and feedback you sent.",
+    "notifications": "Notifications and the browsers where you turned them on."
+  },
+  "images": "Images come as links. Links to screenshots and attachments are private and work for at least 1 hour. After that, download the file again.",
+  "others": "About other people, the file has only what is needed to understand the record, such as the opponent’s nickname.",
+  "download": "Download my data"
+}

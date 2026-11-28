@@ -43,6 +43,7 @@ actions! {
     AccountIdentityLinked = "account.identity_linked",
     AccountIdentityUnlinked = "account.identity_unlinked",
     AccountProfileChanged = "account.profile_changed",
+    AccountDataExported = "account.data_exported",
     AccountDeletionScheduled = "account.deletion_scheduled",
     AccountDeletionCancelled = "account.deletion_cancelled",
     AccountDeleted = "account.deleted",
