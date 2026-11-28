@@ -9,22 +9,30 @@
 //! pôs, trocou ou tirou o email nesse meio tempo, a mudança dela fica. O
 //! endereço de antes, se havia, recebe o aviso da troca.
 
-use axum::{Json, extract::State, http::HeaderMap};
+use axum::{Json, extract::State};
 use axum_extra::extract::CookieJar;
 
 use super::{
-    credentials::start_session,
+    account_audit::AccountAudit,
+    credentials::start_session_in,
     db,
-    email_login::{set_new_password, validate_new_password},
+    email_change::email_changed,
+    email_login::{NewPassword, password_set_by_email, set_new_password, validate_new_password},
     emails::{self, EMAIL_GRANT_TTL_SECS, Notice},
     kv,
     notify::notify,
+    password::hash_password,
     types::{EmailLoginLink, SignedIn},
 };
 use crate::{
     AppState,
     shared::{ApiError, ErrorBody, JsonBody, Locale},
 };
+
+/// O `method` no registro do que o link da administração faz: a troca do
+/// email, a senha nova e a entrada. Quem agiu é a própria pessoa, ao abrir o
+/// link; o pedido do superadmin não muda nada sozinho e não grava.
+const METHOD: &str = "email_grant";
 
 /// Manda ao endereço `raw` o link que o põe na conta `user_id`, no lugar de um
 /// link anterior, e devolve o endereço na forma canônica. Esperar o provedor de
@@ -94,7 +102,7 @@ pub async fn grant_email(
 )]
 pub async fn confirm_email_grant(
     State(state): State<AppState>,
-    headers: HeaderMap,
+    req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<EmailLoginLink>,
 ) -> Result<(CookieJar, Json<SignedIn>), ApiError> {
@@ -103,23 +111,39 @@ pub async fn confirm_email_grant(
     let Some((user_id, grant)) = kv::take_email_grant(&state.redis, &body.token).await? else {
         return Err(expired());
     };
-    let saved = db::set_granted_email(&state.db, user_id, &grant.email, grant.before.as_deref())
+    let hash = match body.password {
+        Some(password) => Some(hash_password(password).await?),
+        None => None,
+    };
+    // O email, a senha e a entrada numa transação, e no registro numa ida.
+    let mut tx = state.db.begin().await?;
+    let saved = db::set_granted_email(&mut tx, user_id, &grant.email, grant.before.as_deref())
         .await?
         .ok_or_else(expired)?;
     // Foram para o email de antes, ou são de quem o tinha.
     kv::cancel_email_login(&state.redis, user_id).await?;
     kv::cancel_email_change(&state.redis, user_id).await?;
+    let mut events = vec![email_changed(&req, user_id, saved.before.is_some(), METHOD)];
+    if let Some(hash) = &hash {
+        let new_password = NewPassword {
+            user_id,
+            hash,
+            method: METHOD,
+        };
+        events.push(set_new_password(&state, &mut tx, &req, new_password).await?);
+    }
+    let signed_in = start_session_in(&state, tx, &req, jar, user_id, METHOD, events).await?;
     tracing::info!(user_id, "email da administração confirmado");
+    if hash.is_some() {
+        password_set_by_email(&state, user_id, &grant.email);
+    }
     if let Some(old) = saved.before {
         let notice = Notice::EmailChangedByAdmin {
             old,
-            new: grant.email.clone(),
+            new: grant.email,
             has_provider: saved.has_provider,
         };
         notify(&state, user_id, notice);
     }
-    if let Some(password) = body.password {
-        set_new_password(&state, user_id, &grant.email, password).await?;
-    }
-    start_session(&state, &headers, jar, user_id, None).await
+    Ok(signed_in)
 }

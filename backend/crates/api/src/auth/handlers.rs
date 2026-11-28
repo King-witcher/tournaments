@@ -5,14 +5,18 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use axum_extra::extract::CookieJar;
+use sqlx::PgConnection;
 
 use super::{
-    CurrentUser, db,
+    CurrentUser,
+    account_audit::AccountAudit,
+    db,
     session::{SESSION_ID_LEN, session_id},
     types::{LoginMethods, SessionInfo, SessionPath, UpdateMe},
 };
 use crate::{
     AppState,
+    audit::{self, Action, Changes},
     outbox::{self, Event},
     shared::{ApiError, ErrorBody, JsonBody, PathParams, text::clean_text, token},
 };
@@ -48,6 +52,7 @@ pub async fn me(user: CurrentUser) -> Json<CurrentUser> {
 pub async fn update_me(
     State(state): State<AppState>,
     user: CurrentUser,
+    req: AccountAudit,
     JsonBody(body): JsonBody<UpdateMe>,
 ) -> Result<Json<CurrentUser>, ApiError> {
     let name = clean_text(
@@ -55,7 +60,17 @@ pub async fn update_me(
         DISPLAY_NAME_MAX,
         "auth.display_name_invalid",
     )?;
-    db::set_display_name(&state.db, user.id, &name).await?;
+    // O mesmo nome não muda nada nem vai ao registro.
+    let changes = Changes::new().set("display_name", &user.display_name, &name);
+    if !changes.is_empty() {
+        let mut tx = state.db.begin().await?;
+        db::set_display_name(&mut tx, user.id, &name).await?;
+        let entry = req
+            .event(Action::AccountProfileChanged, user.id)
+            .changes(changes);
+        audit::record(&mut tx, entry).await?;
+        tx.commit().await?;
+    }
     Ok(Json(db::user_by_id(&state.db, user.id).await?))
 }
 
@@ -118,9 +133,35 @@ pub(super) async fn sessions_ended(
     user: i64,
     hashes: &[String],
 ) -> Result<(), ApiError> {
+    sessions_ended_in(&mut *state.db.acquire().await?, user, hashes).await
+}
+
+/// Como [`sessions_ended`], na transação de quem chama: quem já segura uma
+/// conexão não pede outra ao pool, que é pequeno.
+pub(super) async fn sessions_ended_in(
+    conn: &mut PgConnection,
+    user: i64,
+    hashes: &[String],
+) -> Result<(), ApiError> {
     let sessions = hashes.iter().map(|h| session_id(h)).collect();
     let event = Event::SessionsEnded { user, sessions };
-    outbox::emit(&mut *state.db.acquire().await?, event).await?;
+    outbox::emit(conn, event).await?;
+    Ok(())
+}
+
+/// A conta encerrou uma sessão pela lista (`all`: todas as outras); sair e as
+/// sessões encerradas por outra ação (senha nova, exclusão) não gravam. A
+/// sessão fica fora do banco, então o registro vai sozinho, depois dela.
+async fn session_revoked(
+    state: &AppState,
+    req: &AccountAudit,
+    user_id: i64,
+    all: bool,
+) -> Result<(), ApiError> {
+    let entry = req
+        .event(Action::AccountSessionRevoked, user_id)
+        .detail("all", all);
+    audit::record(&mut *state.db.acquire().await?, entry).await?;
     Ok(())
 }
 
@@ -167,6 +208,7 @@ pub async fn sessions(
 pub async fn end_other_sessions(
     State(state): State<AppState>,
     user: CurrentUser,
+    req: AccountAudit,
     jar: CookieJar,
 ) -> Result<StatusCode, ApiError> {
     let current = state
@@ -176,6 +218,10 @@ pub async fn end_other_sessions(
     let keep = token::hash_token(current);
     let ended = state.sessions.end_others(user.id, &keep).await?;
     sessions_ended(&state, user.id, &ended).await?;
+    // Sem outra sessão aberta, nada mudou.
+    if !ended.is_empty() {
+        session_revoked(&state, &req, user.id, true).await?;
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -193,6 +239,7 @@ pub async fn end_other_sessions(
 pub async fn end_session(
     State(state): State<AppState>,
     user: CurrentUser,
+    req: AccountAudit,
     jar: CookieJar,
     PathParams(path): PathParams<SessionPath>,
 ) -> Result<Response, ApiError> {
@@ -205,6 +252,7 @@ pub async fn end_session(
         .ok_or(ApiError::not_found("auth.session_not_found"))?;
     state.sessions.end_listed(&hash).await?;
     sessions_ended(&state, user.id, std::slice::from_ref(&hash)).await?;
+    session_revoked(&state, &req, user.id, false).await?;
     let jar = if state.auth.current_hash(&jar) == Some(hash) {
         jar.remove(state.auth.clear_session_cookie())
     } else {

@@ -22,7 +22,14 @@
 //! Excluir a conta (`deletion.rs`) agenda para 7 dias, e entrar de novo antes
 //! (por qualquer login) cancela; na data, `members` a tira
 //! das comunidades e daqui sai a anonimização.
+//! Cada mudança da conta vai ao registro de auditoria (`account.*`, pelo
+//! `audit`) na transação dela, com o IP e o navegador do pedido
+//! (`account_audit.rs`, também usado pela foto de perfil em `images`); toda
+//! entrada passa por `credentials::start_session`, que grava a entrada, o
+//! cancelamento da exclusão e o que veio junto (conta nova, senha, email)
+//! numa ida. A senha errada grava só na conta que existe.
 
+mod account_audit;
 mod attempts;
 mod avatar;
 mod credentials;
@@ -53,6 +60,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::AppState;
 
+pub use account_audit::AccountAudit;
 pub use avatar::{resolve_avatar, resolve_avatars};
 pub use current_user::{CurrentUser, UserRow};
 pub use db::{

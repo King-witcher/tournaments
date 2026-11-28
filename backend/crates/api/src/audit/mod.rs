@@ -5,7 +5,10 @@
 //! das ações está em `action` (o mesmo do check da migration), o evento a
 //! gravar em `entry` (alvo, escopo, `details`, IP e navegador só nos de conta)
 //! e o antes/depois campo a campo em `changes`. Também a retenção de um ano
-//! (`sweep_due`, chamada pelo agendador). As rotas de leitura ficam em
+//! (`sweep_due`, chamada pelo agendador) e, na conta anonimizada, os valores
+//! dos eventos de conta dela (`forget_account_values`). `record_if` faz a ida
+//! ao banco mesmo sem evento, para o tempo da resposta não dizer nada (a falha
+//! ao entrar). As rotas de leitura ficam em
 //! `audit_log`, acima de `tenants`. Decisões em `docs/decisions/audit.md`.
 
 mod action;
@@ -15,5 +18,5 @@ mod entry;
 
 pub use action::Action;
 pub use changes::{Changes, LONG_TEXT};
-pub use db::{Sweep, record, record_all, sweep_due};
+pub use db::{Sweep, forget_account_values, record, record_all, record_if, sweep_due};
 pub use entry::{Actor, Entry, Origin, Target, TargetType};

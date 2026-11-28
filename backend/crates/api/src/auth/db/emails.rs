@@ -26,30 +26,34 @@ pub struct EmailSet {
     pub has_provider: bool,
 }
 
-/// Grava o email confirmado. Em uso por outra conta → 409 `auth.email_taken`.
-pub async fn set_email(db: &PgPool, user_id: i64, email: &str) -> Result<EmailSet, ApiError> {
-    let mut tx = db.begin().await?;
-    lock_user(&mut tx, user_id).await?;
-    let before = current_email(&mut tx, user_id).await?;
-    write_email(tx, user_id, email, before).await
+/// Grava o email confirmado, na transação de quem chama. Em uso por outra
+/// conta → 409 `auth.email_taken`.
+pub async fn set_email(
+    conn: &mut PgConnection,
+    user_id: i64,
+    email: &str,
+) -> Result<EmailSet, ApiError> {
+    lock_user(conn, user_id).await?;
+    let before = current_email(conn, user_id).await?;
+    write_email(conn, user_id, email, before).await
 }
 
-/// Grava o email que a administração pôs na conta, se ela ainda tem o email de
-/// quando o link saiu (`expected`) e não foi excluída; senão, `None`, sem mudar
-/// nada. Em uso por outra conta → 409 `auth.email_taken`.
+/// Grava o email que a administração pôs na conta, na transação de quem
+/// chama, se ela ainda tem o email de quando o link saiu (`expected`) e não
+/// foi excluída; senão, `None`, sem mudar nada. Em uso por outra conta → 409
+/// `auth.email_taken`.
 pub async fn set_granted_email(
-    db: &PgPool,
+    conn: &mut PgConnection,
     user_id: i64,
     email: &str,
     expected: Option<&str>,
 ) -> Result<Option<EmailSet>, ApiError> {
-    let mut tx = db.begin().await?;
     let Some(account) = sqlx::query!(
         r#"select email, deleted_at is not null as "deleted!"
            from users where id = $1 for update"#,
         user_id
     )
-    .fetch_optional(&mut *tx)
+    .fetch_optional(&mut *conn)
     .await?
     else {
         return Ok(None);
@@ -57,7 +61,9 @@ pub async fn set_granted_email(
     if account.deleted || account.email.as_deref() != expected {
         return Ok(None);
     }
-    Ok(Some(write_email(tx, user_id, email, account.email).await?))
+    Ok(Some(
+        write_email(conn, user_id, email, account.email).await?,
+    ))
 }
 
 /// O email de uma conta para a administração: `None` se ela não existe;
@@ -77,15 +83,15 @@ pub async fn admin_email(
 
 /// Grava `email` na conta já travada, que tinha `before`.
 async fn write_email(
-    mut tx: sqlx::Transaction<'_, sqlx::Postgres>,
+    conn: &mut PgConnection,
     user_id: i64,
     email: &str,
     before: Option<String>,
 ) -> Result<EmailSet, ApiError> {
-    let has_password = password_login_exists(&mut tx, user_id).await?;
-    let has_provider = has_identity_except(&mut tx, user_id, None).await?;
+    let has_password = password_login_exists(conn, user_id).await?;
+    let has_provider = has_identity_except(conn, user_id, None).await?;
     let result = sqlx::query!("update users set email = $2 where id = $1", user_id, email)
-        .execute(&mut *tx)
+        .execute(conn)
         .await;
     match result {
         Ok(_) => {}
@@ -94,7 +100,6 @@ async fn write_email(
         }
         Err(err) => return Err(err.into()),
     }
-    tx.commit().await?;
     Ok(EmailSet {
         before,
         has_password,
@@ -102,25 +107,24 @@ async fn write_email(
     })
 }
 
-/// Tira o email da conta e devolve o que saiu (para o aviso). Sem email → 409
-/// `auth.no_email`; com senha → 409 `auth.password_needs_email`: ela entra com
-/// ele; sem Discord nem Google → 409 `auth.last_login`.
-pub async fn remove_email(db: &PgPool, user_id: i64) -> Result<String, ApiError> {
-    let mut tx = db.begin().await?;
-    lock_user(&mut tx, user_id).await?;
-    let email = current_email(&mut tx, user_id)
+/// Tira o email da conta, na transação de quem chama, e devolve o que saiu
+/// (para o aviso). Sem email → 409 `auth.no_email`; com senha → 409
+/// `auth.password_needs_email`: ela entra com ele; sem Discord nem Google →
+/// 409 `auth.last_login`.
+pub async fn remove_email(conn: &mut PgConnection, user_id: i64) -> Result<String, ApiError> {
+    lock_user(conn, user_id).await?;
+    let email = current_email(conn, user_id)
         .await?
         .ok_or(ApiError::conflict("auth.no_email"))?;
-    if password_login_exists(&mut tx, user_id).await? {
+    if password_login_exists(conn, user_id).await? {
         return Err(ApiError::conflict("auth.password_needs_email"));
     }
-    if !has_identity_except(&mut tx, user_id, None).await? {
+    if !has_identity_except(conn, user_id, None).await? {
         return Err(ApiError::conflict("auth.last_login"));
     }
     sqlx::query!("update users set email = null where id = $1", user_id)
-        .execute(&mut *tx)
+        .execute(conn)
         .await?;
-    tx.commit().await?;
     Ok(email)
 }
 

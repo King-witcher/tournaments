@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into password_credentials (user_id, password_hash) values ($1, $2)\n           on conflict (user_id) do update set password_hash = excluded.password_hash\n           returning xmax <> 0 as \"replaced!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "replaced!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8a7578ebaa8913d1da604276ae5e48d8b6f6c4e42bc5ee232287897b2b45bff8"
+}

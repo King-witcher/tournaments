@@ -4,7 +4,7 @@ use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 
-use super::{Actor, Entry, Origin};
+use super::{Action, Actor, Entry, Origin};
 
 /// Grava o evento na transação de quem age: a ação e o registro vão juntos
 /// ou nenhum vai.
@@ -21,6 +21,42 @@ pub async fn record_all(
     if rows.is_empty() {
         return Ok(());
     }
+    insert(conn, rows).await
+}
+
+/// Como `record`, mas a ida ao banco acontece também sem evento: o tempo da
+/// resposta não diz se havia o que gravar (a falha ao entrar, que só grava
+/// na conta que existe).
+pub async fn record_if(conn: &mut PgConnection, entry: Option<Entry>) -> Result<(), sqlx::Error> {
+    insert(conn, entry.into_iter().map(row).collect()).await
+}
+
+/// A conta anonimizada: os eventos sobre ela que guardam o nome dela (os de
+/// conta, com o nome exibido de antes, e a troca de apelido, em qualquer
+/// comunidade) ficam só com os nomes dos campos que mudaram (`{}`), sem os
+/// valores. A troca de papel e os outros eventos de comunidade sobre a pessoa
+/// não guardam nome e ficam como estão. O IP e o navegador saem pelo trigger
+/// `users_deleted_audit`.
+pub async fn forget_account_values(
+    conn: &mut PgConnection,
+    user_id: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        r#"update audit_events
+           set changes = (select jsonb_object_agg(c.key, '{}'::jsonb)
+                          from jsonb_each(changes) as c)
+           where target_type = 'user' and target_id = $1
+             and (starts_with(action, 'account.') or action = $2)
+             and changes <> '{}'::jsonb"#,
+        user_id,
+        Action::MemberNicknameChanged.code()
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+async fn insert(conn: &mut PgConnection, rows: Vec<Value>) -> Result<(), sqlx::Error> {
     sqlx::query!(
         r#"insert into audit_events
                (action, origin, actor_id, tenant_id, tenant_label, tournament_id,

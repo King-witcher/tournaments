@@ -1,6 +1,6 @@
 //! O usuário da conta logada.
 
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 
 use crate::auth::{CurrentUser, UserRow};
 
@@ -30,9 +30,13 @@ pub async fn user_by_id(db: &PgPool, id: i64) -> Result<CurrentUser, sqlx::Error
     Ok(CurrentUser::from_row(row))
 }
 
-pub async fn set_display_name(db: &PgPool, id: i64, name: &str) -> Result<(), sqlx::Error> {
+pub async fn set_display_name(
+    conn: &mut PgConnection,
+    id: i64,
+    name: &str,
+) -> Result<(), sqlx::Error> {
     sqlx::query!("update users set display_name = $1 where id = $2", name, id)
-        .execute(db)
+        .execute(conn)
         .await?;
     Ok(())
 }

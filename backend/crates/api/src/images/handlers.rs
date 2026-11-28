@@ -13,7 +13,7 @@ use super::{
 use crate::{
     AppState,
     audit::{self, Action, Changes},
-    auth::CurrentUser,
+    auth::{AccountAudit, CurrentUser},
     shared::{ApiError, ErrorBody, JsonBody, PathParams, Storage, public_base, public_url},
     tenants::{Organizer, TenantMember},
     tournaments::{self, StoredTournament, find_visible},
@@ -236,15 +236,19 @@ pub async fn create_avatar_upload(
 pub async fn attach_avatar(
     State(state): State<AppState>,
     user: CurrentUser,
+    req: AccountAudit,
     PathParams(path): PathParams<AvatarUploadPath>,
 ) -> Result<Json<PublicImage>, ApiError> {
     let storage = storage(&state)?;
     let pending = upload::verify(&state.db, storage, &avatar(&user), path.upload).await?;
     let mut tx = state.db.begin().await?;
     // A foto primeiro: o upload que sai já é dela e não vai para a fila.
-    db::set_avatar(&mut tx, user.id, Some(&pending.object_key)).await?;
+    let changed = db::set_avatar(&mut tx, user.id, Some(&pending.object_key)).await?;
     if !db::delete_upload(&mut tx, pending.id).await? {
         return Err(NOT_FOUND);
+    }
+    if changed {
+        audit::record(&mut tx, avatar_changed(&req, &user)).await?;
     }
     tx.commit().await?;
     image(&pending)
@@ -262,8 +266,19 @@ pub async fn attach_avatar(
 pub async fn remove_avatar(
     State(state): State<AppState>,
     user: CurrentUser,
+    req: AccountAudit,
 ) -> Result<StatusCode, ApiError> {
-    let mut conn = state.db.acquire().await?;
-    db::set_avatar(&mut conn, user.id, None).await?;
+    let mut tx = state.db.begin().await?;
+    if db::set_avatar(&mut tx, user.id, None).await? {
+        audit::record(&mut tx, avatar_changed(&req, &user)).await?;
+    }
+    tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// A foto de perfil trocada ou tirada, no registro da conta: o campo
+/// `avatar`, sem os valores (`account.profile_changed`).
+fn avatar_changed(req: &AccountAudit, user: &CurrentUser) -> audit::Entry {
+    req.event(Action::AccountProfileChanged, user.id)
+        .changes(Changes::new().mark("avatar"))
 }

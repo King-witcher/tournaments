@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update audit_events\n           set changes = (select jsonb_object_agg(c.key, '{}'::jsonb)\n                          from jsonb_each(changes) as c)\n           where target_type = 'user' and target_id = $1\n             and (starts_with(action, 'account.') or action = $2)\n             and changes <> '{}'::jsonb",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e54a70397120d5e7c5bf2b4283da1f8202234a5fe9f1dbaf3b499d66889301da"
+}

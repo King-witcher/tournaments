@@ -4,18 +4,16 @@
 //! aqui diz se o email tem conta: o pedido responde igual, e o código errado
 //! responde igual a não haver pedido nem conta.
 
-use axum::{
-    Json,
-    extract::State,
-    http::{HeaderMap, StatusCode},
-};
+use axum::{Json, extract::State, http::StatusCode};
 use axum_extra::extract::CookieJar;
+use sqlx::PgConnection;
 
 use super::{
-    credentials::start_session,
+    account_audit::AccountAudit,
+    credentials::start_session_in,
     db::{self, AccountContact},
     emails::{self, EMAIL_LOGIN_TTL_SECS, Notice},
-    handlers::sessions_ended,
+    handlers::sessions_ended_in,
     kv,
     notify::notify,
     password::{hash_password, validate_password},
@@ -23,6 +21,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{Action, Entry},
     shared::{ApiError, ClientIp, ErrorBody, JsonBody, Locale, token},
 };
 
@@ -107,7 +106,7 @@ async fn send_login_email(state: &AppState, contact: AccountContact) -> Result<(
 )]
 pub async fn email_login_by_link(
     State(state): State<AppState>,
-    headers: HeaderMap,
+    req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<EmailLoginLink>,
 ) -> Result<(CookieJar, Json<SignedIn>), ApiError> {
@@ -122,8 +121,9 @@ pub async fn email_login_by_link(
         sent_to,
         password: body.password,
         refused: expired,
+        method: "email_link",
     };
-    enter(&state, &headers, jar, attempt).await
+    enter(&state, &req, jar, attempt).await
 }
 
 #[utoipa::path(
@@ -138,7 +138,7 @@ pub async fn email_login_by_link(
 )]
 pub async fn email_login_by_code(
     State(state): State<AppState>,
-    headers: HeaderMap,
+    req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<EmailLoginCode>,
 ) -> Result<(CookieJar, Json<SignedIn>), ApiError> {
@@ -159,8 +159,9 @@ pub async fn email_login_by_code(
         sent_to,
         password: body.password,
         refused: rejected,
+        method: "email_code",
     };
-    enter(&state, &headers, jar, attempt).await
+    enter(&state, &req, jar, attempt).await
 }
 
 pub(super) fn validate_new_password(password: Option<&str>) -> Result<(), ApiError> {
@@ -175,15 +176,18 @@ struct Entering {
     password: Option<String>,
     /// A resposta se a conta não tem mais esse endereço.
     refused: ApiError,
+    /// O `method` da entrada no registro: `email_link` ou `email_code`.
+    method: &'static str,
 }
 
 /// Abre a sessão de quem provou receber no email da conta, com a senha nova, se
-/// veio. Só vale o endereço de agora: o pedido pode ter ido ao de antes, se a
-/// troca aconteceu entre ler a conta e guardar o pedido, e a conta pode ter
-/// perdido o email (ou sido anonimizada) desde então.
+/// veio, na mesma transação (e no registro, na mesma ida). Só vale o endereço
+/// de agora: o pedido pode ter ido ao de antes, se a troca aconteceu entre ler
+/// a conta e guardar o pedido, e a conta pode ter perdido o email (ou sido
+/// anonimizada) desde então.
 async fn enter(
     state: &AppState,
-    headers: &HeaderMap,
+    req: &AccountAudit,
     jar: CookieJar,
     attempt: Entering,
 ) -> Result<(CookieJar, Json<SignedIn>), ApiError> {
@@ -193,30 +197,67 @@ async fn enter(
     if current.as_deref() != Some(attempt.sent_to.as_str()) {
         return Err(attempt.refused);
     }
-    if let Some(password) = attempt.password {
-        set_new_password(state, user_id, &attempt.sent_to, password).await?;
+    let hash = match attempt.password {
+        Some(password) => Some(hash_password(password).await?),
+        None => None,
+    };
+    let mut tx = state.db.begin().await?;
+    let mut events = Vec::new();
+    if let Some(hash) = &hash {
+        let new_password = NewPassword {
+            user_id,
+            hash,
+            method: attempt.method,
+        };
+        events.push(set_new_password(state, &mut tx, req, new_password).await?);
     }
-    start_session(state, headers, jar, user_id, None).await
+    let signed_in = start_session_in(state, tx, req, jar, user_id, attempt.method, events).await?;
+    if hash.is_some() {
+        password_set_by_email(state, user_id, &attempt.sent_to);
+    }
+    Ok(signed_in)
 }
 
-/// A senha nova, criada ou no lugar da de antes. Quem a sabia pode estar logado:
-/// todas as sessões saem (a de quem entra abre depois), e os erros de senha do
-/// email, que eram contra a antiga, também. E a troca de email que ele tenha
-/// pedido: confirmada, poria o email dele na conta, e o próximo email de entrar
-/// iria para lá. Nessa ordem: se o Redis falhar antes do fim, a senha ainda é a
-/// de antes, e não uma nova com as sessões de quem sabia a antiga abertas.
-pub(super) async fn set_new_password(
-    state: &AppState,
-    user_id: i64,
-    email: &str,
-    password: String,
-) -> Result<(), ApiError> {
-    let hash = hash_password(password).await?;
-    kv::cancel_email_change(&state.redis, user_id).await?;
-    let ended = state.sessions.end_all(user_id).await?;
-    sessions_ended(state, user_id, &ended).await?;
-    db::set_password(&state.db, user_id, &hash).await?;
+/// Depois do commit da senha nova de quem entrou pelo email: os erros de
+/// senha, que eram contra a antiga, saem, e o email recebe o aviso.
+pub(super) fn password_set_by_email(state: &AppState, user_id: i64, email: &str) {
     state.password_attempts.forget(email);
     notify(state, user_id, Notice::PasswordSetByEmail);
-    Ok(())
+}
+
+/// A senha nova de quem entra pelo email (o hash), para `set_new_password`.
+pub(super) struct NewPassword<'a> {
+    pub user_id: i64,
+    pub hash: &'a str,
+    /// Como entrou (`method` da entrada), que vai também no evento da senha.
+    pub method: &'static str,
+}
+
+/// A senha nova, criada ou no lugar da de antes, na transação de quem entra
+/// (os erros de senha e o aviso por email saem depois dela, por quem chama,
+/// com `password_set_by_email`). Quem a sabia pode estar logado: todas as
+/// sessões saem (a de quem entra abre depois, e o fechar dos sockets vai na
+/// mesma transação). E a troca de
+/// email que ele tenha pedido: confirmada, poria o email dele na conta, e o
+/// próximo email de entrar iria para lá. Nessa ordem: se o Redis falhar antes
+/// do fim, a senha ainda é a de antes, e não uma nova com as sessões de quem
+/// sabia a antiga abertas. Devolve o evento do registro: `password_set` ou
+/// `password_changed`, com o `method` da entrada.
+pub(super) async fn set_new_password(
+    state: &AppState,
+    conn: &mut PgConnection,
+    req: &AccountAudit,
+    new: NewPassword<'_>,
+) -> Result<Entry, ApiError> {
+    let user_id = new.user_id;
+    kv::cancel_email_change(&state.redis, user_id).await?;
+    let ended = state.sessions.end_all(user_id).await?;
+    sessions_ended_in(conn, user_id, &ended).await?;
+    let replaced = db::set_password(conn, user_id, new.hash).await?;
+    let action = if replaced {
+        Action::AccountPasswordChanged
+    } else {
+        Action::AccountPasswordSet
+    };
+    Ok(req.event(action, user_id).detail("method", new.method))
 }

@@ -13,6 +13,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 
 use super::{
     CurrentUser,
+    account_audit::AccountAudit,
     attempts::confirm_password,
     db, emails,
     handlers::sessions_ended,
@@ -20,6 +21,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action},
     shared::{ApiError, ErrorBody, JsonBody, Locale},
 };
 
@@ -46,6 +48,7 @@ const REMINDER_HOURS: i64 = 24;
 pub async fn schedule_account_deletion(
     State(state): State<AppState>,
     user: CurrentUser,
+    req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<ScheduleAccountDeletion>,
 ) -> Result<(CookieJar, Json<AccountDeletion>), ApiError> {
@@ -57,7 +60,13 @@ pub async fn schedule_account_deletion(
             .ok_or(ApiError::forbidden("auth.wrong_password"))?;
         confirm_password(&state, user.id, current, "auth.no_password").await?;
     }
-    let due = db::schedule_deletion(&state.db, user.id, DELETION_DAYS).await?;
+    let mut tx = state.db.begin().await?;
+    let due = db::schedule_deletion(&mut tx, user.id, DELETION_DAYS).await?;
+    let scheduled = req
+        .event(Action::AccountDeletionScheduled, user.id)
+        .detail("scheduled_for", due);
+    audit::record(&mut tx, scheduled).await?;
+    tx.commit().await?;
     end_all_sessions(&state, user.id).await?;
 
     if let Some(email) = methods.email {

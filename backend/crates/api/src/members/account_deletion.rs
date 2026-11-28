@@ -3,13 +3,20 @@
 //! torneios em andamento, com W.O. nas partidas dela, e sai das inscrições dos
 //! que não começaram), os apelidos dela viram o
 //! marcador de conta excluída (o vazio), as inscrições de push e as
-//! notificações saem e `auth` anonimiza o resto. Cada conta na própria
-//! transação; o erro de uma fica no log e não para as outras.
+//! notificações saem e `auth` anonimiza o resto, com `account.deleted` (do
+//! agendador) no registro de auditoria. Cada conta na própria transação; o
+//! erro de uma fica no log e não para as outras.
 
 use chrono::{DateTime, Utc};
 
 use super::{db, departure};
-use crate::{AppState, audit::Actor, auth, notifications, push, shared::ApiError, tenants};
+use crate::{
+    AppState,
+    audit::{self, Action, Actor, Entry, Target},
+    auth, notifications, push,
+    shared::ApiError,
+    tenants,
+};
 
 /// Executa as exclusões de conta vencidas em `now` e devolve quantas fez.
 pub async fn delete_due_accounts(state: &AppState, now: DateTime<Utc>) -> Result<usize, ApiError> {
@@ -52,6 +59,11 @@ async fn delete_account(
     }
     push::forget_user(&mut tx, user_id).await?;
     notifications::forget_user(&mut tx, user_id).await?;
+    // O registro antes de anonimizar: o trigger que tira IP e navegador dos
+    // eventos da conta passa também por este (que, do agendador, não tem).
+    let deleted = Entry::system(Action::AccountDeleted).target(Target::user(user_id));
+    audit::record(&mut tx, deleted).await?;
+    audit::forget_account_values(&mut tx, user_id).await?;
     auth::anonymize_account(&mut tx, user_id).await?;
     tx.commit().await?;
     // Ninguém entrou desde o pedido (entrar cancela), mas por garantia.

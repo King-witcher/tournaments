@@ -11,7 +11,7 @@ use crate::shared::ApiError;
 /// (`users_deletion_owner`), que confere com a linha do usuário travada, como
 /// criar comunidade e transferir a posse.
 pub async fn schedule_deletion(
-    db: &PgPool,
+    conn: &mut PgConnection,
     user_id: i64,
     days: i32,
 ) -> Result<DateTime<Utc>, ApiError> {
@@ -22,7 +22,7 @@ pub async fn schedule_deletion(
         user_id,
         days
     )
-    .fetch_one(db)
+    .fetch_one(conn)
     .await;
     match result {
         Ok(due) => Ok(due),

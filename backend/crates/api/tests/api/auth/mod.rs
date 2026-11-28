@@ -48,11 +48,11 @@ const REDIRECT: &str = "http://localhost:4001/auth/discord/callback";
 const GOOGLE_REDIRECT: &str = "http://localhost:4001/auth/google/callback";
 
 /// O par do apêndice B da RFC 7636: o verifier e o challenge S256 dele.
-const VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
-const CHALLENGE: &str = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+pub(crate) const VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+pub(crate) const CHALLENGE: &str = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 /// Outro verifier bem formado, que não é o do `CHALLENGE`.
 const OTHER_VERIFIER: &str = "outro-verifier-de-outra-aba-com-43-caracter";
-const STATE: &str = "state-da-aba-com-mais-de-128-bits";
+pub(crate) const STATE: &str = "state-da-aba-com-mais-de-128-bits";
 
 struct FakeGoogle {
     user: Option<GoogleUser>,
@@ -114,7 +114,7 @@ impl DiscordApi for FakeDiscord {
 }
 
 /// Usuário do Discord de id `123`.
-fn discord_user(avatar: Option<&str>) -> DiscordUser {
+pub(crate) fn discord_user(avatar: Option<&str>) -> DiscordUser {
     DiscordUser {
         id: "123".into(),
         username: "quaker".into(),
@@ -124,7 +124,7 @@ fn discord_user(avatar: Option<&str>) -> DiscordUser {
 }
 
 /// Usuário do Google de id (`sub`) `g-1`.
-fn google_user(name: &str) -> GoogleUser {
+pub(crate) fn google_user(name: &str) -> GoogleUser {
     GoogleUser {
         id: "g-1".into(),
         name: Some(name.into()),
@@ -159,7 +159,7 @@ fn gated_app(db: PgPool, refused: Refused) -> Router {
 
 /// App com os dois provedores: cada um responde com o usuário dado (`None`
 /// simula falha). `configured` liga os dois.
-fn providers_app(
+pub(crate) fn providers_app(
     db: PgPool,
     discord: Option<DiscordUser>,
     google: Option<GoogleUser>,
@@ -287,7 +287,7 @@ async fn confirm_signup(app: &Router, email: &Email) -> User {
 }
 
 /// Liga um Discord à conta direto no banco.
-async fn add_discord(db: &PgPool, user_id: i64) {
+pub(crate) async fn add_discord(db: &PgPool, user_id: i64) {
     sqlx::query!(
         "insert into user_identities (user_id, provider, provider_user_id) values ($1, 'discord', $2)",
         user_id,
@@ -299,7 +299,7 @@ async fn add_discord(db: &PgPool, user_id: i64) {
 }
 
 /// Grava o email da conta direto no banco, como se já tivesse confirmado.
-async fn set_email(db: &PgPool, user_id: i64, email: &str) {
+pub(crate) async fn set_email(db: &PgPool, user_id: i64, email: &str) {
     sqlx::query!("update users set email = $2 where id = $1", user_id, email)
         .execute(db)
         .await
@@ -314,7 +314,7 @@ async fn session_count(app: &Router, who: &User) -> usize {
 }
 
 /// Libera um envio novo para `address` antes das esperas entre envios.
-async fn skip_cooldown(db: &PgPool, address: &str) {
+pub(crate) async fn skip_cooldown(db: &PgPool, address: &str) {
     let redis = redis(db);
     for prefix in ["email_cooldown", "email_quiet_cooldown"] {
         let key = redis.key(format_args!("{prefix}:{address}"));

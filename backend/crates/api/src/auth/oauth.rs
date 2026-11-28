@@ -16,17 +16,14 @@
 
 use std::time::Duration;
 
-use axum::{
-    Json,
-    extract::State,
-    http::{HeaderMap, StatusCode},
-};
+use axum::{Json, extract::State, http::StatusCode};
 use axum_extra::extract::CookieJar;
 
 use super::{
     CurrentUser,
+    account_audit::AccountAudit,
     attempts::confirm_password_if_set,
-    credentials::start_session,
+    credentials::start_session_in,
     db::{self, ExternalLogin},
     discord,
     email_proof::require_email_proof,
@@ -39,6 +36,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action},
     shared::{ApiError, ClientIp, ErrorBody, JsonBody, Refused},
 };
 
@@ -95,7 +93,7 @@ pub async fn discord_authorize(
 pub async fn discord_login(
     State(state): State<AppState>,
     ip: ClientIp,
-    headers: HeaderMap,
+    req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<OAuthCode>,
 ) -> Result<(CookieJar, Json<OAuthSignedIn>), ApiError> {
@@ -112,7 +110,7 @@ pub async fn discord_login(
             ));
         }
     }
-    login(&state, Provider::Discord, &ip, &headers, jar, body).await
+    login(&state, Provider::Discord, &ip, &req, jar, body).await
 }
 
 #[utoipa::path(
@@ -135,10 +133,11 @@ pub async fn discord_link(
     State(state): State<AppState>,
     ip: ClientIp,
     user: CurrentUser,
+    req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<OAuthCode>,
 ) -> Result<Json<LoginMethods>, ApiError> {
-    link(&state, &ip, &user, &jar, Provider::Discord, body).await
+    link(&state, &ip, &req, &user, &jar, Provider::Discord, body).await
 }
 
 #[utoipa::path(
@@ -158,9 +157,10 @@ pub async fn discord_link(
 pub async fn unlink_discord(
     State(state): State<AppState>,
     user: CurrentUser,
+    req: AccountAudit,
     JsonBody(body): JsonBody<UnlinkLogin>,
 ) -> Result<Json<LoginMethods>, ApiError> {
-    unlink(&state, &user, Provider::Discord, body).await
+    unlink(&state, &req, &user, Provider::Discord, body).await
 }
 
 #[utoipa::path(
@@ -202,11 +202,11 @@ pub async fn google_authorize(
 pub async fn google_login(
     State(state): State<AppState>,
     ip: ClientIp,
-    headers: HeaderMap,
+    req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<OAuthCode>,
 ) -> Result<(CookieJar, Json<OAuthSignedIn>), ApiError> {
-    login(&state, Provider::Google, &ip, &headers, jar, body).await
+    login(&state, Provider::Google, &ip, &req, jar, body).await
 }
 
 #[utoipa::path(
@@ -228,10 +228,11 @@ pub async fn google_link(
     State(state): State<AppState>,
     ip: ClientIp,
     user: CurrentUser,
+    req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<OAuthCode>,
 ) -> Result<Json<LoginMethods>, ApiError> {
-    link(&state, &ip, &user, &jar, Provider::Google, body).await
+    link(&state, &ip, &req, &user, &jar, Provider::Google, body).await
 }
 
 #[utoipa::path(
@@ -251,9 +252,10 @@ pub async fn google_link(
 pub async fn unlink_google(
     State(state): State<AppState>,
     user: CurrentUser,
+    req: AccountAudit,
     JsonBody(body): JsonBody<UnlinkLogin>,
 ) -> Result<Json<LoginMethods>, ApiError> {
-    unlink(&state, &user, Provider::Google, body).await
+    unlink(&state, &req, &user, Provider::Google, body).await
 }
 
 /// A URL de autorização do provedor para ligá-lo à conta logada, com o state
@@ -310,18 +312,28 @@ async fn authorize(
 
 /// Entra pela conta do provedor, criando a conta daqui se é a primeira vez,
 /// com a sessão no cookie, como no login com senha (que também cancela a
-/// exclusão agendada). A resposta diz se a conta foi criada agora.
+/// exclusão agendada), na mesma transação. A resposta diz se a conta foi
+/// criada agora; o registro ganha a conta criada e a entrada, com o provedor
+/// como `method`.
 async fn login(
     state: &AppState,
     provider: Provider,
     ip: &ClientIp,
-    headers: &HeaderMap,
+    req: &AccountAudit,
     jar: CookieJar,
     body: OAuthCode,
 ) -> Result<(CookieJar, Json<OAuthSignedIn>), ApiError> {
     let login = fetch_login(state, provider, ip, &body).await?;
-    let user = db::upsert_external_user(&state.db, &login).await?;
-    let (jar, Json(signed_in)) = start_session(state, headers, jar, user.id, None).await?;
+    let method = provider.as_str();
+    let mut tx = state.db.begin().await?;
+    let user = db::upsert_external_user(&mut tx, &login).await?;
+    let created = user.created.then(|| {
+        req.event(Action::AccountCreated, user.id)
+            .detail("method", method)
+    });
+    let events = created.into_iter().collect();
+    let (jar, Json(signed_in)) =
+        start_session_in(state, tx, req, jar, user.id, method, events).await?;
     let signed_in = OAuthSignedIn {
         signed_in,
         account_created: user.created,
@@ -331,10 +343,12 @@ async fn login(
 
 /// Liga a conta do provedor à conta logada e avisa por email. Só o code do
 /// fluxo que `authorize` abriu para ligar nesta sessão (o verifier é o do
-/// challenge guardado), uma vez.
+/// challenge guardado), uma vez. Ligar de novo a mesma conta do provedor não
+/// vai ao registro.
 async fn link(
     state: &AppState,
     ip: &ClientIp,
+    req: &AccountAudit,
     user: &CurrentUser,
     jar: &CookieJar,
     provider: Provider,
@@ -349,7 +363,16 @@ async fn link(
         return Err(ApiError::forbidden("auth.state_mismatch"));
     }
     let login = fetch_login(state, provider, ip, &body).await?;
-    if db::link_external(&state.db, user.id, &login).await? {
+    let mut tx = state.db.begin().await?;
+    let linked = db::link_external(&mut tx, user.id, &login).await?;
+    if linked {
+        let entry = req
+            .event(Action::AccountIdentityLinked, user.id)
+            .detail("provider", provider.as_str());
+        audit::record(&mut tx, entry).await?;
+    }
+    tx.commit().await?;
+    if linked {
         let notice = match provider {
             Provider::Discord => Notice::DiscordLinked {
                 discord: login.account,
@@ -448,12 +471,19 @@ async fn fetch_login(
 /// não tira um login para pôr o seu.
 async fn unlink(
     state: &AppState,
+    req: &AccountAudit,
     user: &CurrentUser,
     provider: Provider,
     body: UnlinkLogin,
 ) -> Result<Json<LoginMethods>, ApiError> {
     confirm_password_if_set(state, user.id, body.current_password).await?;
-    db::unlink_external(&state.db, user.id, provider).await?;
+    let mut tx = state.db.begin().await?;
+    db::unlink_external(&mut tx, user.id, provider).await?;
+    let entry = req
+        .event(Action::AccountIdentityUnlinked, user.id)
+        .detail("provider", provider.as_str());
+    audit::record(&mut tx, entry).await?;
+    tx.commit().await?;
     let methods = db::login_methods(&state.db, user.id).await?;
     // O aviso só chega a quem tem email: a conta segue por ele, com ou sem senha.
     let password = methods.password;

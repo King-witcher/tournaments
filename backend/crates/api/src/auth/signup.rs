@@ -3,15 +3,12 @@
 //! (o link aberto ou o código digitado), então cadastro que ninguém confirma
 //! não chega ao banco.
 
-use axum::{
-    Json,
-    extract::State,
-    http::{HeaderMap, StatusCode},
-};
+use axum::{Json, extract::State, http::StatusCode};
 use axum_extra::extract::CookieJar;
 
 use super::{
-    credentials::start_session,
+    account_audit::AccountAudit,
+    credentials::start_session_in,
     db::{self, NewPasswordUser},
     emails::{self, LINK_TTL_SECS},
     handlers::DISPLAY_NAME_MAX,
@@ -21,6 +18,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::Action,
     shared::{ApiError, ClientIp, ErrorBody, JsonBody, Locale, text::clean_text, token},
 };
 
@@ -104,14 +102,14 @@ pub async fn signup(
 )]
 pub async fn confirm_signup(
     State(state): State<AppState>,
-    headers: HeaderMap,
+    req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<LinkToken>,
 ) -> Result<(StatusCode, CookieJar, Json<SignedIn>), ApiError> {
     let pending = kv::take_signup(&state.redis, &body.token)
         .await?
         .ok_or(ApiError::gone("auth.link_expired"))?;
-    create_account(&state, &headers, jar, pending).await
+    create_account(&state, &req, jar, pending, "email_link").await
 }
 
 #[utoipa::path(
@@ -127,7 +125,7 @@ pub async fn confirm_signup(
 )]
 pub async fn confirm_signup_code(
     State(state): State<AppState>,
-    headers: HeaderMap,
+    req: AccountAudit,
     jar: CookieJar,
     JsonBody(body): JsonBody<SignupCode>,
 ) -> Result<(StatusCode, CookieJar, Json<SignedIn>), ApiError> {
@@ -138,15 +136,18 @@ pub async fn confirm_signup_code(
     let pending = kv::take_signup_by_code(&state.redis, &email, &body.code)
         .await?
         .ok_or(ApiError::invalid("auth.code_rejected"))?;
-    create_account(&state, &headers, jar, pending).await
+    create_account(&state, &req, jar, pending, "email_code").await
 }
 
-/// Cria a conta do cadastro confirmado e entra nela.
+/// Cria a conta do cadastro confirmado e entra nela, na mesma transação: o
+/// registro ganha a conta criada (`method` `password`) e a entrada, pelo
+/// link ou pelo código que confirmou o email (`confirmed_by`).
 async fn create_account(
     state: &AppState,
-    headers: &HeaderMap,
+    req: &AccountAudit,
     jar: CookieJar,
     pending: PendingSignup,
+    confirmed_by: &'static str,
 ) -> Result<(StatusCode, CookieJar, Json<SignedIn>), ApiError> {
     let user = NewPasswordUser {
         display_name: &pending.display_name,
@@ -154,7 +155,12 @@ async fn create_account(
         locale: pending.locale,
         password_hash: &pending.password_hash,
     };
-    let user_id = db::create_password_user(&state.db, user).await?;
-    let (jar, user) = start_session(state, headers, jar, user_id, None).await?;
+    let mut tx = state.db.begin().await?;
+    let user_id = db::create_password_user(&mut tx, user).await?;
+    let created = req
+        .event(Action::AccountCreated, user_id)
+        .detail("method", "password");
+    let (jar, user) =
+        start_session_in(state, tx, req, jar, user_id, confirmed_by, vec![created]).await?;
     Ok((StatusCode::CREATED, jar, user))
 }

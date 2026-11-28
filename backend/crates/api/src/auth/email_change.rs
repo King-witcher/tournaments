@@ -12,6 +12,7 @@ use axum_extra::extract::CookieJar;
 
 use super::{
     CurrentUser,
+    account_audit::AccountAudit,
     attempts::confirm_password,
     db,
     email_proof::require_email_proof,
@@ -22,6 +23,7 @@ use super::{
 };
 use crate::{
     AppState,
+    audit::{self, Action, Entry},
     shared::{ApiError, ClientIp, ErrorBody, JsonBody, Locale, token},
 };
 
@@ -121,8 +123,15 @@ async fn send_change_email(
 pub async fn remove_email(
     State(state): State<AppState>,
     user: CurrentUser,
+    req: AccountAudit,
 ) -> Result<Json<LoginMethods>, ApiError> {
-    let email = db::remove_email(&state.db, user.id).await?;
+    let mut tx = state.db.begin().await?;
+    let email = db::remove_email(&mut tx, user.id).await?;
+    let removed = req
+        .event(Action::AccountEmailChanged, user.id)
+        .detail("state", "removed");
+    audit::record(&mut tx, removed).await?;
+    tx.commit().await?;
     kv::cancel_email_change(&state.redis, user.id).await?;
     kv::cancel_email_login(&state.redis, user.id).await?;
     notify(&state, user.id, Notice::EmailRemoved { email });
@@ -143,13 +152,20 @@ pub async fn remove_email(
 )]
 pub async fn confirm_email(
     State(state): State<AppState>,
+    req: AccountAudit,
     JsonBody(body): JsonBody<LinkToken>,
 ) -> Result<StatusCode, ApiError> {
     let expired = ApiError::gone("auth.link_expired");
     let Some((user_id, change)) = kv::take_email_change(&state.redis, &body.token).await? else {
         return Err(expired);
     };
-    apply_change(&state, user_id, change, expired).await?;
+    let confirmed = Confirmed {
+        user_id,
+        change,
+        refused: expired,
+        method: "email_link",
+    };
+    apply_change(&state, &req, confirmed).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -168,6 +184,7 @@ pub async fn confirm_email(
 pub async fn confirm_email_by_code(
     State(state): State<AppState>,
     user: CurrentUser,
+    req: AccountAudit,
     JsonBody(body): JsonBody<EmailCode>,
 ) -> Result<StatusCode, ApiError> {
     if !token::is_code(&body.code) {
@@ -178,25 +195,54 @@ pub async fn confirm_email_by_code(
     else {
         return Err(rejected);
     };
-    apply_change(&state, user.id, change, rejected).await?;
+    let confirmed = Confirmed {
+        user_id: user.id,
+        change,
+        refused: rejected,
+        method: "email_code",
+    };
+    apply_change(&state, &req, confirmed).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Grava o email confirmado e avisa o endereço de antes, se a sessão que pediu a
-/// troca ainda existe; senão, `refused`. Só a existência dela é conferida: o link
-/// abre em outro navegador. Cobre logout, encerrar sessões e senha nova, que
-/// encerram quem pegou a sessão.
-async fn apply_change(
-    state: &AppState,
+/// A troca confirmada pelo link ou pelo código.
+struct Confirmed {
     user_id: i64,
     change: ConfirmedChange,
+    /// A resposta se a sessão que pediu não existe mais.
     refused: ApiError,
+    /// Como foi confirmada, no registro: `email_link` ou `email_code`.
+    method: &'static str,
+}
+
+/// Grava o email confirmado (e o registro, na mesma transação) e avisa o
+/// endereço de antes, se a sessão que pediu a troca ainda existe; senão,
+/// `refused`. Só a existência dela é conferida: o link abre em outro
+/// navegador. Cobre logout, encerrar sessões e senha nova, que encerram quem
+/// pegou a sessão.
+async fn apply_change(
+    state: &AppState,
+    req: &AccountAudit,
+    confirmed: Confirmed,
 ) -> Result<(), ApiError> {
+    let Confirmed {
+        user_id,
+        change,
+        refused,
+        method,
+    } = confirmed;
     if !state.sessions.exists(&change.session) {
         return Err(refused);
     }
     let email = change.email;
-    let saved = db::set_email(&state.db, user_id, &email).await?;
+    let mut tx = state.db.begin().await?;
+    let saved = db::set_email(&mut tx, user_id, &email).await?;
+    // O mesmo endereço de novo não muda nada.
+    if saved.before.as_deref() != Some(email.as_str()) {
+        let entry = email_changed(req, user_id, saved.before.is_some(), method);
+        audit::record(&mut tx, entry).await?;
+    }
+    tx.commit().await?;
     // O link e o código de entrar que estavam valendo foram para o email de antes.
     kv::cancel_email_login(&state.redis, user_id).await?;
     // Quem põe o primeiro email não tem a quem avisar.
@@ -210,4 +256,21 @@ async fn apply_change(
         notify(state, user_id, notice);
     }
     Ok(())
+}
+
+/// O email que a conta passou a ter (`account.email_changed`), sem o
+/// endereço, que não vai ao registro: `state` é `set` (a conta não tinha) ou
+/// `changed`, e `method`, como foi confirmado (`email_link`, `email_code` ou
+/// `email_grant`, o link da administração). Tirar o email é `state`
+/// `removed`, sem `method`.
+pub(super) fn email_changed(
+    req: &AccountAudit,
+    user_id: i64,
+    had_email: bool,
+    method: &'static str,
+) -> Entry {
+    let state = if had_email { "changed" } else { "set" };
+    req.event(Action::AccountEmailChanged, user_id)
+        .detail("state", state)
+        .detail("method", method)
 }

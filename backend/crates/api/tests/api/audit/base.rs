@@ -161,8 +161,8 @@ async fn the_account_activity_is_only_the_persons_own() {
     let app = app_from(state.clone());
     let ana = user(&db, "Ana").await;
     create(&app, &ana, "quake-br").await;
-    // O cadastro também abre uma sessão, mas só o login por senha grava (por
-    // enquanto).
+    // O `clear` tira o que o preparo gravou (a conta, a entrada, o convite);
+    // a senha errada grava a falha (o que cada caminho grava fica em `account`).
     let rapha = crate::auth::signup(&app, &db, "Rapha", PASSWORD).await;
     join(&app, &rapha, &invite(&app, &ana, "quake-br").await).await;
     clear(&db).await;
@@ -174,18 +174,24 @@ async fn the_account_activity_is_only_the_persons_own() {
         login(&app, "rapha@example.com", PASSWORD).await,
         StatusCode::OK
     );
+    let account: Vec<_> = recorded(&db)
+        .await
+        .into_iter()
+        .filter(|(action, ..)| action.starts_with("account."))
+        .collect();
     assert_eq!(
-        recorded(&db).await,
-        [(
+        account.last().unwrap(),
+        &(
             "account.signed_in".to_owned(),
             json!({ "method": "password" }),
             json!({})
-        )]
+        )
     );
 
     let (status, page) = get(&app, "/me/activity", &rapha).await;
     assert_eq!(status, StatusCode::OK, "{page}");
-    assert_eq!(actions(&page), ["account.signed_in"]);
+    let own = ["account.signed_in", "account.sign_in_failed"];
+    assert_eq!(actions(&page), own);
     let item = &page["items"][0];
     assert_eq!(
         (&item["ip"], &item["user_agent"]),
@@ -201,7 +207,7 @@ async fn the_account_activity_is_only_the_persons_own() {
     );
     assert_eq!(item["tenant"], Value::Null);
     let (_, page) = get(&app, "/me/activity?action=account", &rapha).await;
-    assert_eq!(actions(&page).len(), 1);
+    assert_eq!(actions(&page).len(), own.len());
     let (_, page) = get(&app, "/me/activity?action=member", &rapha).await;
     assert_eq!(actions(&page).len(), 0);
 
@@ -238,7 +244,9 @@ async fn the_account_activity_is_only_the_persons_own() {
         .unwrap();
     assert_eq!(tick.deleted_accounts, 1);
     let (_, page) = get(&app, &format!("{person}&action=account"), &root).await;
-    let item = &page["items"][0];
+    // O primeiro é a exclusão, do agendador; o seguinte, a entrada com senha.
+    assert_eq!(page["items"][0]["action"], "account.deleted");
+    let item = &page["items"][1];
     assert_eq!(
         (&item["ip"], &item["user_agent"], &item["actor"]["name"]),
         (&Value::Null, &Value::Null, &json!(""))

@@ -16,8 +16,9 @@
 //! pelo agendador do tempo real) esvazia a fila. As imagens das regras
 //! (`rules`) seguem o mesmo envio, registradas na comunidade, com cache de uma
 //! hora; `tournaments` confere quais textos as usam. Sem o bucket público
-//! configurado, o envio fica desligado (`GET /images/settings`). Fica acima
-//! de `tenants` e `tournaments`.
+//! configurado, o envio fica desligado (`GET /images/settings`). Trocar ou
+//! tirar a foto de perfil vai ao registro da conta (`account.profile_changed`,
+//! o campo `avatar` sem valores). Fica acima de `tenants` e `tournaments`.
 
 mod db;
 mod handlers;

@@ -59,9 +59,11 @@ pub async fn password_login_of_user(
 
 /// Cria o usuário, com o nome exibido, o email e o login com senha. Email que
 /// outra conta pegou desde o pedido → 409 `auth.email_taken`. Devolve o id do
-/// usuário.
-pub async fn create_password_user(db: &PgPool, user: NewPasswordUser<'_>) -> Result<i64, ApiError> {
-    let mut tx = db.begin().await?;
+/// usuário. Na transação de quem chama, que entra na conta nova.
+pub async fn create_password_user(
+    conn: &mut PgConnection,
+    user: NewPasswordUser<'_>,
+) -> Result<i64, ApiError> {
     let user_id = sqlx::query_scalar!(
         "insert into users (display_name, email, locale) values ($1, $2, $3)
          on conflict (email) do nothing
@@ -70,33 +72,34 @@ pub async fn create_password_user(db: &PgPool, user: NewPasswordUser<'_>) -> Res
         user.email,
         user.locale.as_str()
     )
-    .fetch_optional(&mut *tx)
+    .fetch_optional(&mut *conn)
     .await?
     .ok_or(ApiError::conflict("auth.email_taken"))?;
-    insert_password(&mut tx, user_id, user.password_hash).await?;
-    tx.commit().await?;
+    insert_password(conn, user_id, user.password_hash).await?;
     Ok(user_id)
 }
 
-/// Dá senha a uma conta que ainda não tem. Sem email → 409
-/// `auth.email_required`: é o login com ela.
-pub async fn add_password(db: &PgPool, user_id: i64, password_hash: &str) -> Result<(), ApiError> {
-    let mut tx = db.begin().await?;
-    lock_user(&mut tx, user_id).await?;
-    if password_login_exists(&mut tx, user_id).await? {
+/// Dá senha a uma conta que ainda não tem, na transação de quem chama. Sem
+/// email → 409 `auth.email_required`: é o login com ela.
+pub async fn add_password(
+    conn: &mut PgConnection,
+    user_id: i64,
+    password_hash: &str,
+) -> Result<(), ApiError> {
+    lock_user(conn, user_id).await?;
+    if password_login_exists(conn, user_id).await? {
         return Err(ApiError::conflict("auth.password_exists"));
     }
-    if !has_email(&mut tx, user_id).await? {
+    if !has_email(conn, user_id).await? {
         return Err(ApiError::conflict("auth.email_required"));
     }
-    insert_password(&mut tx, user_id, password_hash).await?;
-    tx.commit().await?;
+    insert_password(conn, user_id, password_hash).await?;
     Ok(())
 }
 
 /// Troca o hash da senha. Sem senha → 409 `auth.no_password`.
 pub async fn update_password(
-    db: &PgPool,
+    conn: &mut PgConnection,
     user_id: i64,
     password_hash: &str,
 ) -> Result<(), ApiError> {
@@ -105,7 +108,7 @@ pub async fn update_password(
         user_id,
         password_hash
     )
-    .execute(db)
+    .execute(conn)
     .await?;
     if done.rows_affected() == 0 {
         return Err(ApiError::conflict("auth.no_password"));
@@ -115,30 +118,31 @@ pub async fn update_password(
 
 /// A senha da conta passa a ser esta, tenha ela senha ou não (quem entrou pelo
 /// email). A conta sem email é recusada pelo banco, e quem chama já sabe que
-/// ela tem.
+/// ela tem. `true` se ela já tinha senha (trocou; senão, criou).
 pub async fn set_password(
-    db: &PgPool,
+    conn: &mut PgConnection,
     user_id: i64,
     password_hash: &str,
-) -> Result<(), sqlx::Error> {
-    sqlx::query!(
-        "insert into password_credentials (user_id, password_hash) values ($1, $2)
-         on conflict (user_id) do update set password_hash = excluded.password_hash",
+) -> Result<bool, sqlx::Error> {
+    // `xmax` é zero na linha inserida e o id da transação na atualizada.
+    sqlx::query_scalar!(
+        r#"insert into password_credentials (user_id, password_hash) values ($1, $2)
+           on conflict (user_id) do update set password_hash = excluded.password_hash
+           returning xmax <> 0 as "replaced!""#,
         user_id,
         password_hash
     )
-    .execute(db)
-    .await?;
-    Ok(())
+    .fetch_one(conn)
+    .await
 }
 
 /// Tira a senha. Sem senha → 409 `auth.no_password`.
-pub async fn remove_password(db: &PgPool, user_id: i64) -> Result<(), ApiError> {
+pub async fn remove_password(conn: &mut PgConnection, user_id: i64) -> Result<(), ApiError> {
     let done = sqlx::query!(
         "delete from password_credentials where user_id = $1",
         user_id
     )
-    .execute(db)
+    .execute(conn)
     .await?;
     if done.rows_affected() == 0 {
         return Err(ApiError::conflict("auth.no_password"));
