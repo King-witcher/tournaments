@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { StatusTag } from "@/shared/ui/status-tag";
 import { useVetoBoard } from "../hooks/use-veto-board";
+import { gameDrafted } from "../lib/match-steps";
 import { draftOrder } from "../lib/veto-order";
 import { ChampionFigure } from "./champion-figure";
 import { DraftGameRow } from "./draft-game-row";
@@ -18,7 +19,14 @@ import styles from "./draft-summary.module.scss";
  * picks), menos os picks às cegas, feitos ao mesmo tempo; o que o capitão
  * escolheu por um colega diz por quem.
  */
-export function DraftSummary({ current }: { current?: number }) {
+export function DraftSummary({
+  current,
+  onlyDrafted = false,
+}: {
+  current?: number;
+  /** Sem as partidas sem campeão: a que a série decidida não chegou a jogar. */
+  onlyDrafted?: boolean;
+}) {
   const t = useTranslations("Match.veto.draft");
   const { veto, mine, names, viewerId, hideEmptyMaps } = useVetoBoard();
   if (!veto) return null;
@@ -76,17 +84,19 @@ export function DraftSummary({ current }: { current?: number }) {
             <td>{bans("b")}</td>
           </tr>
         )}
-        {veto.games.map((g) => (
-          <DraftGameRow
-            key={g.game}
-            veto={veto}
-            game={g}
-            viewerId={viewerId}
-            picks={order.picks}
-            current={g.game === current}
-            hideEmptyMap={hideEmptyMaps}
-          />
-        ))}
+        {veto.games
+          .filter((g) => !onlyDrafted || gameDrafted(g))
+          .map((g) => (
+            <DraftGameRow
+              key={g.game}
+              veto={veto}
+              game={g}
+              viewerId={viewerId}
+              picks={order.picks}
+              current={g.game === current}
+              hideEmptyMap={hideEmptyMaps}
+            />
+          ))}
       </tbody>
     </table>
   );

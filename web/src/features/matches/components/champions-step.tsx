@@ -98,7 +98,7 @@ export function ChampionsStep({ rule, done = false }: Props) {
             xlg={board ? { span: 6, start: 11 } : 8}
             className={styles.summary}
           >
-            <DraftSummary current={current} />
+            <DraftSummary current={current} onlyDrafted={done} />
           </Column>
           {board && (
             <Column

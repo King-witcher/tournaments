@@ -129,24 +129,33 @@ function vetoTurnIsMine(detail: Detail) {
   );
 }
 
+/** A partida tem algum campeão escolhido (ou escolhido às cegas, sem dizer qual). */
+export function gameDrafted(game: Veto["games"][number]): boolean {
+  return (
+    game.pick_a != null ||
+    game.pick_b != null ||
+    game.team_picks.length > 0 ||
+    game.hidden_picks.length > 0
+  );
+}
+
+/** Houve ban ou pick de campeão (o que a série decidida tem para mostrar dos Campeões). */
+function hasDraft(veto: Veto): boolean {
+  return veto.bans.length > 0 || veto.games.some(gameDrafted);
+}
+
 /**
  * Até onde o veto de uma série decidida chegou, pelo que ele tem: um W.O. no
- * meio deixa o veto em andamento, sem vez.
+ * meio deixa o veto em andamento, sem vez, e a série que acabou antes da última
+ * partida (2 a 0 numa melhor de 3) deixa o veto na vez dela, sem os campeões
+ * dela. Os Campeões ficam à vista se algum já foi escolhido ou banido.
  */
 function vetoReached(veto: Veto): "ready" | "maps" | "champions" | "games" {
   if (veto.status === "done") return "games";
   if (veto.status === "waiting_ready") return "ready";
   if (veto.map_mode === "veto" && veto.map_steps.length < veto.pool.length - 1)
     return "maps";
-  const drafted =
-    veto.missing.length === 0 &&
-    veto.games.every(
-      (g) =>
-        (g.pick_a && g.pick_b) ||
-        g.team_picks.length > 0 ||
-        g.hidden_picks.length > 0,
-    );
-  return veto.champion_phase && !drafted ? "champions" : "games";
+  return veto.champion_phase && !hasDraft(veto) ? "champions" : "games";
 }
 
 /**
