@@ -17,6 +17,7 @@ import { useEnterAccount } from "../hooks/use-enter-account";
 import { useNewPassword } from "../hooks/use-new-password";
 import { afterEmailLogin } from "../lib/after-email-login";
 import { type AuthField, errorField } from "../lib/auth-field";
+import { takeSignupReturnTo } from "../lib/signup-return-to";
 import { CODE_LENGTH, CodeInput } from "./code-input";
 import { NewPasswordFields } from "./new-password-fields";
 
@@ -68,6 +69,7 @@ export function EmailLoginCodeForm({ email, returnTo, focusOnMount }: Props) {
           code: typed,
         };
       }
+      takeSignupReturnTo();
       setLeaving(true);
       enter(
         afterEmailLogin(

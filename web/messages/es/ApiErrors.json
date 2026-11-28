@@ -193,6 +193,8 @@
     "comment_invalid": "Escribe un comentario de 1 a 280 caracteres, en una línea.",
     "correction_conflicts": "Esta corrección cambia el resultado de la serie, pero la serie siguiente ya está decidida. Corrige antes la serie siguiente hasta que quede sin decisión.",
     "series_decided": "La serie ya está decidida.",
+    "already_reported": "La serie ya está decidida. Recarga la página.",
+    "invalid_score": "El marcador no cierra un al mejor de {best_of}.",
     "no_games_left": "El al mejor de {best_of} ya tuvo todas sus partidas.",
     "game_already_reported": "Esta partida ya fue enviada. Recarga la página.",
     "game_out_of_order": "La próxima partida de la serie es la {next}.",

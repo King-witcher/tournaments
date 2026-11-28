@@ -182,7 +182,10 @@ export class RealtimeClient {
     if (!this.active) return;
     this.retryWhileHidden = document.visibilityState === "hidden";
     const steps = this.retryWhileHidden ? HIDDEN_BACKOFF_MS : BACKOFF_MS;
-    const wait = steps[Math.min(this.attempt, steps.length - 1)];
+    // De 0,5 a 1,5 vez o passo: num reinício da API, as abas de todos não
+    // voltam (nem recarregam) no mesmo instante.
+    const wait =
+      steps[Math.min(this.attempt, steps.length - 1)] * (0.5 + Math.random());
     this.attempt++;
     this.retry = setTimeout(() => {
       this.retry = undefined;

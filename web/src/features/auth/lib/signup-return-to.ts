@@ -6,9 +6,10 @@ const KEY = "signup-return-to";
 const TTL_MS = 60 * 60 * 1000;
 
 /**
- * Guarda, neste navegador, para onde o cadastro voltaria (`?return_to=`, o
- * convite que trouxe a pessoa): a conta só nasce quando o link do email é
- * aberto, numa página que não tem o `return_to`. Aberto no mesmo navegador,
+ * Guarda, neste navegador, para onde o cadastro ou o entrar por email
+ * voltaria (`?return_to=`, o convite que trouxe a pessoa): a conta só nasce,
+ * ou a sessão, quando o link do email é aberto, numa página que não tem o
+ * `return_to`. Aberto no mesmo navegador,
  * o link leva para lá; em outro (o app de email do celular), ou sem
  * armazenamento (aba anônima, bloqueado), vai para o início.
  */

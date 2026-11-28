@@ -13,6 +13,7 @@ import { Form } from "@/shared/ui/carbon/form";
 import { Stack } from "@/shared/ui/carbon/stack";
 import { FormError } from "@/shared/ui/form-error";
 import { TextInput } from "@/shared/ui/text-input";
+import { rememberSignupReturnTo } from "../lib/signup-return-to";
 import { EmailLoginSent } from "./email-login-sent";
 
 type Props = {
@@ -40,6 +41,8 @@ export function EmailLogin({ initialEmail, returnTo, alternatives }: Props) {
       api.POST("/auth/email/login", { body: { email } }),
     );
     if (!outcome.ok) return errorMessage(outcome.code, outcome.params);
+    // O link do email abre numa página sem o `return_to` (o convite).
+    rememberSignupReturnTo(returnTo);
     setSentTo(email.trim());
     return undefined;
   }, undefined);

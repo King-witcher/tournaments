@@ -1,4 +1,4 @@
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useRef } from "react";
 
 import { useRealtimeHub } from "@/features/realtime/hooks/use-realtime-hub";
 import { useRouter } from "@/i18n/navigation";
@@ -41,6 +41,10 @@ export function useSendGame(
   const router = useRouter();
   const hub = useRealtimeHub();
   const markMine = useMarkMine();
+  // Dois Enter antes do `pending` chegar à tela enfileirariam dois envios, e o
+  // segundo voltaria `match.game_already_reported` com o primeiro já gravado.
+  // Solta quando a API responde (o mesmo formulário pode servir ao mapa seguinte).
+  const busy = useRef(false);
   const [error, dispatch, pending] = useActionState<string | undefined, Sent>(
     async (_previous, { game, comment }) => {
       const params = gameParams(target, number);
@@ -71,6 +75,7 @@ export function useSendGame(
                   },
                 ),
               );
+      busy.current = false;
       if (!result.ok) return errorMessage(result.code, result.params);
       markMine();
       // Depois do `await`, só entra na transition (e no `pending`) o que roda
@@ -86,5 +91,10 @@ export function useSendGame(
     },
     undefined,
   );
-  return { error, pending, send: (sent: Sent) => dispatch(sent) };
+  const send = (sent: Sent) => {
+    if (busy.current) return;
+    busy.current = true;
+    dispatch(sent);
+  };
+  return { error, pending, send };
 }

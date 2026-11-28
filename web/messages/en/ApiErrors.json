@@ -193,6 +193,8 @@
     "comment_invalid": "Write a comment of 1 to 280 characters, on one line.",
     "correction_conflicts": "This correction changes the match result, but the next match is already decided. First correct the next match until it's undecided.",
     "series_decided": "The match is already decided.",
+    "already_reported": "The match is already decided. Reload the page.",
+    "invalid_score": "The score doesn't fit a best of {best_of}.",
     "no_games_left": "Best of {best_of} has already had all its games.",
     "game_already_reported": "This game was already submitted. Reload the page.",
     "game_out_of_order": "The next game in the match is game {next}.",

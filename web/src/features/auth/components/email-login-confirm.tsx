@@ -21,6 +21,7 @@ import { useLinkToken } from "../hooks/use-link-token";
 import { useNewPassword } from "../hooks/use-new-password";
 import { afterEmailLogin } from "../lib/after-email-login";
 import { type AuthField, errorField } from "../lib/auth-field";
+import { takeSignupReturnTo } from "../lib/signup-return-to";
 import { NewPasswordFields } from "./new-password-fields";
 
 /**
@@ -69,7 +70,7 @@ export function EmailLoginConfirm({ grant = false }: { grant?: boolean }) {
         afterEmailLogin(
           outcome.data.deletion_cancelled,
           newPassword.value !== undefined,
-          "/",
+          grant ? "/" : takeSignupReturnTo(),
         ),
       );
       return {};

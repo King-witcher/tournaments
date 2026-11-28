@@ -136,6 +136,7 @@ export function GameRespond({
             id={fieldId}
             labelText={t("comment")}
             helperText={t("commentHint")}
+            required
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             rows={2}
@@ -161,7 +162,7 @@ export function GameRespond({
             <Button
               size="sm"
               pending={pending}
-              disabled={proposing && !proposed}
+              disabled={!comment.trim() || (proposing && !proposed)}
               onClick={contest}
             >
               {t("submitContest")}
