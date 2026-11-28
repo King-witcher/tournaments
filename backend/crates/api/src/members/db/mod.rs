@@ -135,11 +135,13 @@ pub async fn set_nickname(
     user_id: i64,
     nickname: &str,
 ) -> Result<Option<String>, sqlx::Error> {
-    // O de antes, travado: dois pedidos juntos registram cada um o seu.
+    // O de antes, travado: dois pedidos juntos registram cada um o seu. Só
+    // de membro ativo: `None` para quem saiu ou nunca entrou.
     sqlx::query_scalar!(
         r#"update tenant_members t set nickname = $3
            from (select nickname from tenant_members
-                 where tenant_id = $1 and user_id = $2 for update) old
+                 where tenant_id = $1 and user_id = $2 and left_at is null
+                 for update) old
            where t.tenant_id = $1 and t.user_id = $2
            returning old.nickname as "before!""#,
         tenant.get(),

@@ -7,13 +7,13 @@ import { useRouter } from "@/i18n/navigation";
 import { api } from "@/shared/api/client";
 import type { components } from "@/shared/api/schema";
 import { useApiAction } from "@/shared/api/use-api-action";
+import { useMenuTrigger } from "@/shared/hooks/use-menu-trigger";
 import { focusIfLost } from "@/shared/lib/focus";
 import { ActionWithNote } from "@/shared/ui/action-with-note";
 import {
   type OverflowAction,
   OverflowActions,
 } from "@/shared/ui/overflow-actions";
-import { useMenuTrigger } from "../hooks/use-menu-trigger";
 import { useTeamName } from "../hooks/use-team-name";
 import { teamBlockId } from "../lib/focus";
 import { CaptainModal } from "./captain-modal";

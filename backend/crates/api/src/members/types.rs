@@ -59,6 +59,13 @@ impl From<AssignableRole> for Role {
     }
 }
 
+/// O apelido de outro membro, que o owner troca.
+#[derive(Deserialize, ToSchema)]
+pub struct SetNickname {
+    /// 1 a 32 caracteres; espaços nas pontas são removidos.
+    pub nickname: String,
+}
+
 #[derive(Deserialize, ToSchema)]
 pub struct SetRole {
     pub role: AssignableRole,

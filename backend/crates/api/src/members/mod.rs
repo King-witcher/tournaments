@@ -1,5 +1,5 @@
 //! Membros de um tenant: listar, ver um (o cabeçalho da página dele), o
-//! owner trocar papéis, cada um editar o próprio apelido, sair da comunidade
+//! owner trocar papéis e apelidos, cada um editar o próprio apelido, sair da comunidade
 //! e remover um membro (`departure`). Sair ou ser removido deixa o membro
 //! inativo, com o histórico; mexe nos torneios dele (`lifecycle`). As abas da
 //! página de um membro ficam em `record`: os torneios da comunidade em que se
@@ -36,6 +36,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(handlers::list_members))
         .routes(routes!(handlers::get_member, handlers::remove_member))
         .routes(routes!(handlers::set_member_role))
+        .routes(routes!(handlers::set_member_nickname))
         .routes(routes!(record::list_member_tournaments))
         .routes(routes!(record::get_member_career))
         .routes(routes!(record::list_member_games))

@@ -1268,6 +1268,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenants/{slug}/members/{user_id}/nickname": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["set_member_nickname"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenants/{slug}/members/{user_id}/opponents": {
         parameters: {
             query?: never;
@@ -5091,6 +5107,11 @@ export interface components {
             /** @description Nota opcional no histórico, até 280 caracteres. */
             comment?: string | null;
             game: components["schemas"]["GameInput"];
+        };
+        /** @description O apelido de outro membro, que o owner troca. */
+        SetNickname: {
+            /** @description 1 a 32 caracteres; espaços nas pontas são removidos. */
+            nickname: string;
         };
         SetResult: {
             /** @description Nota opcional no histórico, até 280 caracteres. */
@@ -11586,6 +11607,80 @@ export interface operations {
             };
             /** @description tenant.not_found, member.not_found (não é membro ativo) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_member_nickname: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Id do usuário membro */
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNickname"];
+            };
+        };
+        responses: {
+            /** @description Apelido do membro trocado (só o owner pode; o dele mesmo também) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            /** @description request.invalid_path */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, member.not_found (não é membro ativo) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description member.nickname_invalid, request.invalid_body */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

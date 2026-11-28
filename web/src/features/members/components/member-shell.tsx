@@ -25,8 +25,9 @@ type Props = {
 
 /**
  * A casca da página da pessoa, só para membros: o cabeçalho (avatar,
- * apelido, papel e desde quando é membro; se for você, "Editar apelido" e,
- * no ⋯, "Sair da comunidade", que o owner não tem: transfere a posse antes)
+ * apelido, papel e desde quando é membro; "Editar apelido" se for você ou
+ * para o owner, que edita o de qualquer membro; se for você, no ⋯, "Sair da
+ * comunidade", que o owner não tem: transfere a posse antes)
  * e as abas Visão geral, Partidas, Torneios e Confrontos, com a atual
  * embaixo. A própria página fica no menu lateral ("Seu perfil"): a trilha
  * segue a das seções (só abaixo do `lg`); a de outra pessoa leva a Membros.
@@ -96,8 +97,12 @@ export async function MemberShell({ tenant, user, children }: Props) {
           </>
         }
         actions={
-          isYou && (
-            <EditNicknameButton slug={tenant} nickname={profile.nickname} />
+          (isYou || loaded.tenant.role === "owner") && (
+            <EditNicknameButton
+              slug={tenant}
+              nickname={profile.nickname}
+              userId={isYou ? undefined : profile.user_id}
+            />
           )
         }
         overflow={

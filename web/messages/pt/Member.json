@@ -5,6 +5,7 @@
   "backToMembers": "Ver os membros",
   "since": "Membro desde <date></date>",
   "editNickname": "Editar apelido",
+  "editNicknameOf": "Editar apelido de {name}",
   "deletedAccount": "Conta excluída",
   "left": "{name} (saiu)",
   "tournaments": {

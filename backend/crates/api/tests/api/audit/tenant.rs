@@ -227,6 +227,13 @@ async fn members_join_leave_are_removed_and_change_nickname() {
     let total = recorded(&db).await.len();
     patch(&app, me, &bia, json!({ "nickname": "Bibia" })).await;
     assert_eq!(recorded(&db).await.len(), total);
+    // Trocado pelo owner: ele agiu, ela é o alvo.
+    let uri = format!("/tenants/quake-br/members/{}/nickname", bia.id);
+    put(&app, &uri, &ana, json!({ "nickname": "Bia" })).await;
+    let item = latest(&app, audit, &ana).await;
+    assert_eq!(item["action"], "member.nickname_changed");
+    assert_eq!(item["actor"]["user_id"], ana.id);
+    assert_eq!(item["target"]["id"], bia.id);
 
     // Removido pela organização: o alvo é quem saiu.
     let uri = format!("/tenants/quake-br/members/{}", caio.id);

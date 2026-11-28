@@ -2,12 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-
+import { useMenuTrigger } from "@/shared/hooks/use-menu-trigger";
 import {
   type OverflowAction,
   OverflowActions,
 } from "@/shared/ui/overflow-actions";
-import { useMenuTrigger } from "../hooks/use-menu-trigger";
 import type { Destination, Formation, Spot } from "../lib/formation";
 import { MovePlayerModal } from "./move-player-modal";
 

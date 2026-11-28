@@ -5,6 +5,7 @@
   "backToMembers": "See members",
   "since": "Member since <date></date>",
   "editNickname": "Edit nickname",
+  "editNicknameOf": "Edit {name}'s nickname",
   "deletedAccount": "Deleted account",
   "left": "{name} (left)",
   "tournaments": {

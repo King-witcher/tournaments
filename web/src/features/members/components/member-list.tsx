@@ -21,7 +21,7 @@ function canRemove(viewer: Role, member: Role) {
 
 /**
  * A aba Membros: a tabela (membro com avatar, papel, desde), com busca; a
- * linha abre a página da pessoa. O owner troca papéis e remove; o
+ * linha abre a página da pessoa. O owner edita apelidos, troca papéis e remove; o
  * organizador remove jogadores. O número de membros e "Convidar" ficam no
  * cabeçalho da seção (`MemberCount`, `MemberInviteAction`). Fica em
  * `<Suspense>`.
@@ -49,6 +49,7 @@ export async function MemberList({ slug }: { slug: string }) {
         ]}
         rows={members.map((member) => {
           const changeRole = viewer === "owner" && member.role !== "owner";
+          const editNickname = viewer === "owner";
           const remove = canRemove(viewer, member.role);
           return {
             id: String(member.user_id),
@@ -60,11 +61,12 @@ export async function MemberList({ slug }: { slug: string }) {
               since: <LocalDate value={member.joined_at} />,
             },
             actions:
-              changeRole || remove ? (
+              changeRole || editNickname || remove ? (
                 <MemberActions
                   slug={slug}
                   member={member}
                   canChangeRole={changeRole}
+                  canEditNickname={editNickname}
                   canRemove={remove}
                   focusId={MEMBERS_ID}
                 />
