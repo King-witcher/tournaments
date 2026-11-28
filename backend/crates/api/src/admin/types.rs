@@ -97,6 +97,13 @@ pub struct AccountEmailSent {
     pub email: String,
 }
 
+/// Como ver o site como a conta.
+#[derive(Deserialize, ToSchema)]
+pub struct ImpersonationBody {
+    /// `false`: só ver ("Ver como"); `true`: agir como ela ("Entrar como").
+    pub write: bool,
+}
+
 /// A conta que a administração cria.
 #[derive(Deserialize, ToSchema)]
 pub struct NewAccountBody {

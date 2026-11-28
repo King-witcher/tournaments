@@ -55,6 +55,8 @@ struct Row {
     created_at: DateTime<Utc>,
     actor_id: Option<i64>,
     actor_name: Option<String>,
+    impersonator_id: Option<i64>,
+    impersonator_name: Option<String>,
     tenant_id: Option<i64>,
     tenant_label: Option<String>,
     tenant_slug: Option<String>,
@@ -82,6 +84,7 @@ pub async fn account(
         Row,
         r#"select e.id, e.action, e.origin, e.created_at,
                   e.actor_id, au.display_name as "actor_name?",
+                  e.impersonator_id, null::text as "impersonator_name?",
                   e.tenant_id, e.tenant_label, null::text as "tenant_slug?",
                   e.tournament_id, e.tournament_label, null::text as "tournament_slug?",
                   e.target_type, e.target_id, e.target_label,
@@ -125,6 +128,7 @@ pub async fn tenant(
         Row,
         r#"select e.id, e.action, e.origin, e.created_at,
                   e.actor_id, coalesce(am.nickname, au.display_name) as "actor_name?",
+                  e.impersonator_id, null::text as "impersonator_name?",
                   e.tenant_id, e.tenant_label, t.slug as "tenant_slug?",
                   e.tournament_id, e.tournament_label, r.slug as "tournament_slug?",
                   e.target_type, e.target_id, e.target_label,
@@ -180,6 +184,7 @@ pub async fn tournament(
         Row,
         r#"select e.id, e.action, e.origin, e.created_at,
                   e.actor_id, coalesce(am.nickname, au.display_name) as "actor_name?",
+                  e.impersonator_id, null::text as "impersonator_name?",
                   e.tenant_id, e.tenant_label, t.slug as "tenant_slug?",
                   e.tournament_id, e.tournament_label, r.slug as "tournament_slug?",
                   e.target_type, e.target_id, e.target_label,
@@ -230,6 +235,7 @@ pub async fn admin(
         Row,
         r#"select e.id, e.action, e.origin, e.created_at,
                   e.actor_id, au.display_name as "actor_name?",
+                  e.impersonator_id, iu.display_name as "impersonator_name?",
                   e.tenant_id, e.tenant_label, t.slug as "tenant_slug?",
                   e.tournament_id, e.tournament_label, r.slug as "tournament_slug?",
                   e.target_type, e.target_id, e.target_label,
@@ -237,13 +243,14 @@ pub async fn admin(
                   e.details, e.changes, host(e.ip) as "ip?", e.user_agent
            from audit_events e
            left join users au on au.id = e.actor_id
+           left join users iu on iu.id = e.impersonator_id
            left join users tu on e.target_type = 'user' and tu.id = e.target_id
            left join tenants t on t.id = e.tenant_id
            left join tournaments r on r.id = e.tournament_id and r.tenant_id = e.tenant_id
            where ($1::text is null or e.tenant_id = (select x.id from tenants x where x.slug = $1))
              and ($2::bigint is null or e.tenant_id = $2)
              and ($3::bigint is null or e.tournament_id = $3)
-             and ($4::bigint is null or e.actor_id = $4
+             and ($4::bigint is null or e.actor_id = $4 or e.impersonator_id = $4
                   or (e.target_type = 'user' and e.target_id = $4))
              and ($5::text is null or e.action = $5 or split_part(e.action, '.', 1) = $5)
              and ($6::timestamptz is null or e.created_at >= $6)
@@ -300,6 +307,14 @@ fn event(r: Row, ids: bool) -> Result<AuditEvent, ApiError> {
             user_id,
             name: r.actor_name.unwrap_or_default(),
         }),
+        impersonated: r.impersonator_id.is_some(),
+        impersonator: r
+            .impersonator_id
+            .filter(|_| ids)
+            .map(|user_id| AuditPerson {
+                user_id,
+                name: r.impersonator_name.unwrap_or_default(),
+            }),
         tenant: scope(r.tenant_id, r.tenant_slug, r.tenant_label),
         tournament: scope(r.tournament_id, r.tournament_slug, r.tournament_label),
         target,

@@ -1,0 +1,18 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/breakpoint";
+
+// O `AppContent` não tem margem lateral (é a do Grid de cada página): as
+// mesmas do Grid aqui, para o aviso alinhar com a página embaixo.
+.wrapper {
+  padding-inline: spacing.$spacing-05;
+  margin-block-end: spacing.$spacing-06;
+
+  @include breakpoint.breakpoint(md) {
+    padding-inline: spacing.$spacing-07;
+  }
+}
+
+// Ocupa a largura da página, em todo tamanho (o Carbon o limita).
+.notice.notice {
+  max-inline-size: none;
+}

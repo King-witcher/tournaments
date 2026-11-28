@@ -109,6 +109,7 @@ pub fn app(state: AppState, web_origin: HeaderValue) -> Router {
     let realtime = state.realtime.clone();
     let api_docs = state.api_docs;
     let scanner_state = state.clone();
+    let impersonation_state = state.clone();
     let (router, openapi) = OpenApiRouter::with_openapi(ApiDoc::openapi())
         .merge(health::router())
         .merge(auth::router())
@@ -171,6 +172,12 @@ pub fn app(state: AppState, web_origin: HeaderValue) -> Router {
         router
     };
     router
+        // A sessão personificada: o que o modo não deixa e quem personifica
+        // no registro de auditoria. Dentro do CORS, para a recusa chegar ao front.
+        .layer(middleware::from_fn_with_state(
+            impersonation_state,
+            auth::impersonation_guard,
+        ))
         .layer(middleware::from_fn_with_state(
             realtime,
             realtime::wake_after_emit,

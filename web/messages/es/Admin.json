@@ -130,6 +130,12 @@
       "unchanged": "Ese ya es el email de la cuenta.",
       "sent": "Enlace enviado a {email}."
     },
+    "impersonation": {
+      "view": "Ver como",
+      "act": "Entrar como",
+      "actTitle": "¿Entrar como {name}?",
+      "actQuestion": "Durante hasta 1 hora, actúas como {name}. Cada acción queda en el registro de auditoría con tu nombre junto."
+    },
     "create": {
       "open": "Crear cuenta",
       "title": "Crear cuenta",

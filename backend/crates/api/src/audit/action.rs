@@ -102,13 +102,15 @@ actions! {
     MatchResultSet = "match.result_set",
     MatchVetoUndone = "match.veto_undone",
     MatchScreenshotRemoved = "match.screenshot_removed",
+    AdminImpersonationStarted = "admin.impersonation_started",
+    AdminImpersonationEnded = "admin.impersonation_ended",
     FeedbackDeleted = "feedback.deleted",
     ScannerUnbanned = "scanner.unbanned",
 }
 
 /// Domínios cujos eventos não são de uma comunidade: a conta (a própria
 /// pessoa e o superadmin veem) e a administração (só o superadmin).
-pub const UNSCOPED_DOMAINS: [&str; 3] = ["account", "feedback", "scanner"];
+pub const UNSCOPED_DOMAINS: [&str; 4] = ["account", "admin", "feedback", "scanner"];
 
 impl Action {
     /// A ação do código, se ele está no catálogo.

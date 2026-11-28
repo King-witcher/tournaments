@@ -10,6 +10,7 @@ mod email_grant;
 mod email_login;
 mod email_proof;
 mod google;
+mod impersonation;
 mod ip_limit;
 mod link;
 mod notices;

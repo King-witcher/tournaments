@@ -4,7 +4,7 @@ use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 
-use super::{Action, Actor, Entry, Origin};
+use super::{Action, Actor, Entry, Origin, impersonation};
 
 /// Grava o evento na transação de quem age: a ação e o registro vão juntos
 /// ou nenhum vai.
@@ -59,18 +59,18 @@ pub async fn forget_account_values(
 async fn insert(conn: &mut PgConnection, rows: Vec<Value>) -> Result<(), sqlx::Error> {
     sqlx::query!(
         r#"insert into audit_events
-               (action, origin, actor_id, tenant_id, tenant_label, tournament_id,
-                tournament_label, target_type, target_id, target_label, details, changes,
-                ip, user_agent)
-           select e.action, e.origin, e.actor_id, e.tenant_id, e.tenant_label, e.tournament_id,
-                  e.tournament_label, e.target_type, e.target_id, e.target_label,
-                  e.details, e.changes, e.ip::inet, e.user_agent
+               (action, origin, actor_id, impersonator_id, tenant_id, tenant_label,
+                tournament_id, tournament_label, target_type, target_id, target_label,
+                details, changes, ip, user_agent)
+           select e.action, e.origin, e.actor_id, e.impersonator_id, e.tenant_id,
+                  e.tenant_label, e.tournament_id, e.tournament_label, e.target_type,
+                  e.target_id, e.target_label, e.details, e.changes, e.ip::inet, e.user_agent
            from jsonb_array_elements($1::jsonb) with ordinality as x(event, n)
            cross join lateral jsonb_to_record(x.event)
-                as e(action text, origin text, actor_id bigint, tenant_id bigint,
-                     tenant_label text, tournament_id bigint, tournament_label text,
-                     target_type text, target_id bigint, target_label text, details jsonb,
-                     changes jsonb, ip text, user_agent text)
+                as e(action text, origin text, actor_id bigint, impersonator_id bigint,
+                     tenant_id bigint, tenant_label text, tournament_id bigint,
+                     tournament_label text, target_type text, target_id bigint,
+                     target_label text, details jsonb, changes jsonb, ip text, user_agent text)
            order by x.n"#,
         Value::Array(rows)
     )
@@ -79,13 +79,17 @@ async fn insert(conn: &mut PgConnection, rows: Vec<Value>) -> Result<(), sqlx::E
     Ok(())
 }
 
-/// A linha do evento, nos nomes das colunas.
+/// A linha do evento, nos nomes das colunas. Com a conta do pedido
+/// personificada, o superadmin vai junto de quem agiu (não no que ele mesmo
+/// faz, como voltar à própria conta).
 fn row(entry: Entry) -> Value {
     let (origin, actor_id) = match entry.actor {
         Actor::User(id) => (Origin::User, Some(id)),
         Actor::Unknown => (Origin::User, None),
         Actor::System => (Origin::System, None),
     };
+    let impersonator_id =
+        actor_id.and_then(|actor| impersonation::current().filter(|&i| i != actor));
     let (tenant_id, tenant_label) = entry.tenant.unzip();
     let (tournament_id, tournament_label) = entry.tournament.unzip();
     let target = entry.target;
@@ -93,6 +97,7 @@ fn row(entry: Entry) -> Value {
         "action": entry.action.code(),
         "origin": origin.as_str(),
         "actor_id": actor_id,
+        "impersonator_id": impersonator_id,
         "tenant_id": tenant_id,
         "tenant_label": tenant_label,
         "tournament_id": tournament_id,

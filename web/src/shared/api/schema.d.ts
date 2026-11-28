@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/accounts/{user_id}/impersonation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["impersonate_account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/audit": {
         parameters: {
             query?: never;
@@ -479,6 +495,22 @@ export interface paths {
         put?: never;
         post: operations["google_login"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/impersonation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["end_impersonation"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2739,7 +2771,7 @@ export interface components {
          * @description O que aconteceu, como `domínio.ação` (o domínio é o módulo da API).
          * @enum {string}
          */
-        Action: "account.created" | "account.signed_in" | "account.sign_in_failed" | "account.session_revoked" | "account.password_set" | "account.password_changed" | "account.password_removed" | "account.email_changed" | "account.identity_linked" | "account.identity_unlinked" | "account.profile_changed" | "account.data_exported" | "account.deletion_scheduled" | "account.deletion_cancelled" | "account.deleted" | "tenant.created" | "tenant.settings_changed" | "tenant.ownership_transferred" | "tenant.deletion_scheduled" | "tenant.deletion_cancelled" | "tenant.deleted" | "member.joined" | "member.left" | "member.removed" | "member.role_changed" | "member.nickname_changed" | "invite.rotated" | "discord.webhook_changed" | "rating.settings_changed" | "rating.adjusted" | "tournament.created" | "tournament.settings_changed" | "tournament.translation_changed" | "tournament.published" | "tournament.unpublished" | "tournament.check_in_opened" | "tournament.check_in_closed" | "tournament.started" | "tournament.start_undone" | "tournament.deleted" | "stage.check_in_opened" | "stage.started" | "stage.start_undone" | "stage.tie_decided" | "team.drawn" | "team.formation_changed" | "team.roster_changed" | "team.substituted" | "team.player_removed" | "team.player_left" | "team.merged" | "team.shorthanded_kept" | "team.seeding_changed" | "team.withdrew" | "participant.registered" | "participant.unregistered" | "participant.added" | "participant.removed" | "participant.checked_in" | "participant.check_in_undone" | "participant.withdrew" | "participant.reserve_joined" | "participant.reserve_added" | "participant.reserve_left" | "match.game_entered" | "match.game_corrected" | "match.game_replayed" | "match.result_set" | "match.veto_undone" | "match.screenshot_removed" | "feedback.deleted" | "scanner.unbanned";
+        Action: "account.created" | "account.signed_in" | "account.sign_in_failed" | "account.session_revoked" | "account.password_set" | "account.password_changed" | "account.password_removed" | "account.email_changed" | "account.identity_linked" | "account.identity_unlinked" | "account.profile_changed" | "account.data_exported" | "account.deletion_scheduled" | "account.deletion_cancelled" | "account.deleted" | "tenant.created" | "tenant.settings_changed" | "tenant.ownership_transferred" | "tenant.deletion_scheduled" | "tenant.deletion_cancelled" | "tenant.deleted" | "member.joined" | "member.left" | "member.removed" | "member.role_changed" | "member.nickname_changed" | "invite.rotated" | "discord.webhook_changed" | "rating.settings_changed" | "rating.adjusted" | "tournament.created" | "tournament.settings_changed" | "tournament.translation_changed" | "tournament.published" | "tournament.unpublished" | "tournament.check_in_opened" | "tournament.check_in_closed" | "tournament.started" | "tournament.start_undone" | "tournament.deleted" | "stage.check_in_opened" | "stage.started" | "stage.start_undone" | "stage.tie_decided" | "team.drawn" | "team.formation_changed" | "team.roster_changed" | "team.substituted" | "team.player_removed" | "team.player_left" | "team.merged" | "team.shorthanded_kept" | "team.seeding_changed" | "team.withdrew" | "participant.registered" | "participant.unregistered" | "participant.added" | "participant.removed" | "participant.checked_in" | "participant.check_in_undone" | "participant.withdrew" | "participant.reserve_joined" | "participant.reserve_added" | "participant.reserve_left" | "match.game_entered" | "match.game_corrected" | "match.game_replayed" | "match.result_set" | "match.veto_undone" | "match.screenshot_removed" | "admin.impersonation_started" | "admin.impersonation_ended" | "feedback.deleted" | "scanner.unbanned";
         AddParticipant: {
             /**
              * Format: int64
@@ -2848,6 +2880,9 @@ export interface components {
             details: Record<string, never>;
             /** Format: int64 */
             id: number;
+            /** @description Um superadmin agia como `actor`, personificando a conta. */
+            impersonated: boolean;
+            impersonator?: components["schemas"]["AuditPerson"] | null;
             /**
              * @description Só nos eventos de conta, em `/me/activity` e `/admin/audit`; nulos
              *     depois de a conta ser excluída.
@@ -3308,6 +3343,7 @@ export interface components {
             display_name: string;
             /** Format: int64 */
             id: number;
+            impersonation?: components["schemas"]["ImpersonationInfo"] | null;
             /**
              * @description Vê a área de administração do site (`/admin`): o link no painel da
              *     pessoa só aparece para ela. Só muda por SQL.
@@ -3856,6 +3892,24 @@ export interface components {
             id: number;
             /** @description URL assinada para o PUT direto ao bucket. */
             url: string;
+        };
+        /** @description Como ver o site como a conta. */
+        ImpersonationBody: {
+            /** @description `false`: só ver ("Ver como"); `true`: agir como ela ("Entrar como"). */
+            write: boolean;
+        };
+        /** @description A personificação da sessão. */
+        ImpersonationInfo: {
+            /**
+             * Format: date-time
+             * @description Quando a sessão volta sozinha a ser do superadmin.
+             */
+            expires_at: string;
+            /**
+             * @description `false`: só ver (todo pedido que muda alguma coisa é recusado com
+             *     `auth.impersonation_read_only`).
+             */
+            write: boolean;
         };
         /** @description O link de convite de uma comunidade ou o de inscrição de um torneio. */
         InviteLink: {
@@ -7680,6 +7734,58 @@ export interface operations {
             };
         };
     };
+    impersonate_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id da conta */
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImpersonationBody"];
+            };
+        };
+        responses: {
+            /** @description A sessão de quem pede passa a ser a da conta por 60 minutos (só ver, ou também agir com `write`), até `DELETE /auth/impersonation`. Nesse tempo, a administração responde 404, e o que só a própria pessoa faz (senha, email, logins, sessões, exclusão, cópia dos dados, Web Push, feedback) é recusado com `auth.impersonation_forbidden`; sem `write`, toda escrita, com `auth.impersonation_read_only` */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description admin.account_not_found; sem corpo, quem pede não é superadmin (ou já personifica alguém) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description admin.account_deleted, admin.impersonation_self, admin.impersonation_superadmin */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     admin_audit: {
         parameters: {
             query?: {
@@ -9264,6 +9370,33 @@ export interface operations {
             };
             /** @description auth.google_not_configured */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    end_impersonation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A sessão volta a ser do superadmin (os sockets dela fecham). Sem personificação, nada muda */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.unauthenticated */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -44,7 +44,9 @@
     "no_email": "Your account has no email.",
     "owns_tenants": "You own a community. Transfer ownership or delete the community before deleting your account.",
     "password_needs_email": "To remove the email, remove the password first. You sign in with the email and password.",
-    "session_not_found": "This session has already ended."
+    "session_not_found": "This session has already ended.",
+    "impersonation_read_only": "You're only viewing as this account. To change something, go back and use Sign in as.",
+    "impersonation_forbidden": "Only the account's owner can do this."
   },
   "email": {
     "invalid": "Invalid email. Before the @, use only letters, numbers, dots, _, or - (on Gmail, only letters, numbers, and dots). After it, use a domain like gmail.com.",
@@ -327,7 +329,9 @@
   },
   "admin": {
     "account_not_found": "Account not found.",
-    "account_deleted": "This account was deleted."
+    "account_deleted": "This account was deleted.",
+    "impersonation_self": "This is your account.",
+    "impersonation_superadmin": "You can't sign in as another superadmin."
   },
   "ticket": {
     "not_found": "Ticket not found.",

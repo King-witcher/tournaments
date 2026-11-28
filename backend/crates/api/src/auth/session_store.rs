@@ -1,7 +1,8 @@
 //! As sessões em memória: toda requisição logada lê daqui, sem ida ao Redis. O
 //! Redis (`kv::sessions`) só guarda entre os boots: a memória sobe dele, e toda
 //! escrita vai primeiro a ele (falhou, nada muda e a rota responde 500) e depois
-//! à memória. Vale porque a API roda em uma instância só; com duas, uma não veria
+//! à memória. A sessão do superadmin personificando outra conta continua dele
+//! (`SessionIdentity`: o dono e a conta que ela aparenta). Vale porque a API roda em uma instância só; com duas, uma não veria
 //! o logout da outra. Os motivos estão em `docs/decisions/stack.md`, "Redis".
 
 use std::{
@@ -14,8 +15,31 @@ use chrono::{DateTime, Utc};
 use redis::RedisResult;
 use tokio::sync::Mutex;
 
-use super::kv::{self, StoredSession};
+use super::kv::{self, Impersonation, StoredSession};
 use crate::shared::{Redis, token};
+
+/// Quem uma sessão é agora.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SessionIdentity {
+    /// O dono da sessão.
+    pub owner: i64,
+    /// A conta que o dono vê como, se a personificação ainda vale.
+    pub impersonation: Option<Impersonation>,
+}
+
+impl SessionIdentity {
+    fn of(session: &StoredSession, now: DateTime<Utc>) -> Self {
+        Self {
+            owner: session.user_id,
+            impersonation: session.impersonation_at(now),
+        }
+    }
+
+    /// A conta que a sessão aparenta: a personificada ou o dono.
+    pub fn user_id(&self) -> i64 {
+        self.impersonation.map_or(self.owner, |i| i.user_id)
+    }
+}
 
 /// Num deploy, a instância antiga atende até a nova ficar no ar, e a nova já leu
 /// o Redis ao subir: quem entrou ou saiu nesse meio tempo só aparece nesta segunda
@@ -94,6 +118,7 @@ impl SessionStore {
             user_id,
             created_at: Utc::now(),
             user_agent: user_agent.map(str::to_owned),
+            impersonation: None,
         };
         let _writing = self.writing.lock().await;
         kv::save_session(&self.redis, &session).await?;
@@ -101,25 +126,48 @@ impl SessionStore {
         Ok(token)
     }
 
-    /// Dono da sessão com este hash, se ela não expirou.
-    pub(super) async fn owner(&self, hash: &[u8; 32]) -> RedisResult<Option<i64>> {
+    /// Quem é a sessão com este hash, se ela não expirou.
+    pub(super) async fn identity(&self, hash: &[u8; 32]) -> RedisResult<Option<SessionIdentity>> {
         let hash = token::hex(hash);
-        let owner = self.read().owner(&hash, Utc::now());
-        if owner.is_some() || !self.read_through {
-            return Ok(owner);
+        let now = Utc::now();
+        let identity = self.read().identity(&hash, now);
+        if identity.is_some() || !self.read_through {
+            return Ok(identity);
         }
         let Some(session) = kv::load_session(&self.redis, &hash).await? else {
             return Ok(None);
         };
-        let owner = session.user_id;
+        let identity = SessionIdentity::of(&session, now);
         let _writing = self.writing.lock().await;
-        self.write().insert(session, Utc::now());
-        Ok(Some(owner))
+        self.write().insert(session, now);
+        Ok(Some(identity))
+    }
+
+    /// Começa (`Some`) ou termina (`None`) a personificação na sessão com este
+    /// hash. `false` se a sessão não existe mais.
+    pub(super) async fn impersonate(
+        &self,
+        hash: &[u8; 32],
+        impersonation: Option<Impersonation>,
+    ) -> RedisResult<bool> {
+        let hash = token::hex(hash);
+        let now = Utc::now();
+        let _writing = self.writing.lock().await;
+        let Some(session) = self.read().alive(&hash, now).cloned() else {
+            return Ok(false);
+        };
+        let session = StoredSession {
+            impersonation,
+            ..session
+        };
+        kv::save_session(&self.redis, &session).await?;
+        self.write().insert(session, now);
+        Ok(true)
     }
 
     /// A sessão de hash `hash` (em hexadecimal) ainda existe.
     pub(super) fn exists(&self, hash: &str) -> bool {
-        self.read().owner(hash, Utc::now()).is_some()
+        self.read().alive(hash, Utc::now()).is_some()
     }
 
     /// Sessões vivas da conta, da mais nova para a mais antiga.
@@ -131,7 +179,7 @@ impl SessionStore {
     pub(super) async fn end(&self, hash: &[u8; 32]) -> RedisResult<Option<i64>> {
         let hash = token::hex(hash);
         let _writing = self.writing.lock().await;
-        let owner = self.read().owner(&hash, Utc::now());
+        let owner = self.read().alive(&hash, Utc::now()).map(|s| s.user_id);
         if owner.is_some() {
             self.remove(std::slice::from_ref(&hash)).await?;
         }
@@ -214,9 +262,12 @@ impl Live {
         self.0.insert(session.hash.clone(), session);
     }
 
-    fn owner(&self, hash: &str, now: DateTime<Utc>) -> Option<i64> {
-        let session = self.0.get(hash)?;
-        (session.expires_at() > now).then_some(session.user_id)
+    fn alive(&self, hash: &str, now: DateTime<Utc>) -> Option<&StoredSession> {
+        self.0.get(hash).filter(|s| s.expires_at() > now)
+    }
+
+    fn identity(&self, hash: &str, now: DateTime<Utc>) -> Option<SessionIdentity> {
+        self.alive(hash, now).map(|s| SessionIdentity::of(s, now))
     }
 
     fn of_user(&self, user_id: i64, now: DateTime<Utc>) -> Vec<StoredSession> {
@@ -244,6 +295,7 @@ mod tests {
             user_id,
             created_at,
             user_agent: None,
+            impersonation: None,
         }
     }
 
@@ -255,8 +307,8 @@ mod tests {
             session("velha", 1, now - lasts),
             session("nova", 1, now - lasts + TimeDelta::seconds(1)),
         ]);
-        assert_eq!(live.owner("velha", now), None);
-        assert_eq!(live.owner("nova", now), Some(1));
+        assert_eq!(live.identity("velha", now), None);
+        assert_eq!(live.identity("nova", now).map(|i| i.user_id()), Some(1));
         let listed = live.of_user(1, now);
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].hash, "nova");
@@ -285,5 +337,26 @@ mod tests {
         ]);
         let hashes: Vec<_> = live.of_user(1, now).into_iter().map(|s| s.hash).collect();
         assert_eq!(hashes, ["recente", "antiga"]);
+    }
+
+    #[test]
+    fn an_impersonating_session_stays_its_owners_and_lapses_back_to_them() {
+        let now = Utc::now();
+        let mut impersonating = session("admin", 1, now);
+        let as_two = Impersonation {
+            user_id: 2,
+            write: false,
+            until: now + TimeDelta::minutes(1),
+        };
+        impersonating.impersonation = Some(as_two);
+        let live = Live::from(vec![impersonating]);
+        let identity = live.identity("admin", now).unwrap();
+        assert_eq!((identity.owner, identity.user_id()), (1, 2));
+        assert_eq!(identity.impersonation, Some(as_two));
+        // A lista de sessões é a do dono.
+        assert_eq!(live.of_user(1, now).len(), 1);
+        assert!(live.of_user(2, now).is_empty());
+        let later = live.identity("admin", now + TimeDelta::minutes(2)).unwrap();
+        assert_eq!((later.user_id(), later.impersonation), (1, None));
     }
 }

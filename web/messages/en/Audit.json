@@ -17,6 +17,8 @@
   },
   "system": "System",
   "unknownActor": "Unknown",
+  "impersonatedBy": "<admin></admin> as <actor></actor>",
+  "impersonatedByAdmin": "Administration as <actor></actor>",
   "deletedAccount": "Deleted account",
   "match": "Match {code}",
   "loadMore": "Load more",
@@ -84,6 +86,10 @@
     "match": {
       "label": "Matches",
       "all": "All match actions"
+    },
+    "admin": {
+      "label": "Administration",
+      "all": "All administration actions"
     },
     "feedback": {
       "label": "Feedback",
@@ -186,6 +192,10 @@
       "result_set": "{kind, select, walkover {Walkover awarded} other {Match result set}}",
       "veto_undone": "Veto undone",
       "screenshot_removed": "Screenshot removed"
+    },
+    "admin": {
+      "impersonation_started": "{write, select, true {Signed in as the account} false {Viewed as the account} other {Viewed or signed in as the account}}",
+      "impersonation_ended": "Returned to their own account"
     },
     "feedback": {
       "deleted": "Feedback deleted"

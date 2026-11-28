@@ -143,9 +143,10 @@ impl Connection {
                     tenant: tenant.clone(),
                 }
             }
-            Event::SessionsEnded { user, sessions }
-                if *user == self.user && sessions.contains(&self.session) =>
-            {
+            // Pela sessão só (64 bits do hash, que não se repetem): a conexão
+            // de uma sessão personificada é da conta que ela aparenta, e o
+            // evento, do dono dela (a senha nova do superadmin, sair).
+            Event::SessionsEnded { sessions, .. } if sessions.contains(&self.session) => {
                 return Delivery::Close;
             }
             // Destinatário é quem tem a notificação guardada.
@@ -397,7 +398,8 @@ mod tests {
         };
         assert_eq!(c.deliver(&ended(7, "abcd").into()), Delivery::Close);
         assert_eq!(c.deliver(&ended(7, "ffff").into()), Delivery::Skip);
-        assert_eq!(c.deliver(&ended(8, "abcd").into()), Delivery::Skip);
+        // A sessão de outra conta personificando a desta conexão.
+        assert_eq!(c.deliver(&ended(8, "abcd").into()), Delivery::Close);
     }
 
     #[test]

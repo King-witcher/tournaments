@@ -12,7 +12,7 @@ use super::*;
 async fn insert(db: &PgPool, action: &str, user: i64, tenant: i64) -> Result<u64, sqlx::Error> {
     let unscoped = matches!(
         action.split('.').next(),
-        Some("account" | "feedback" | "scanner")
+        Some("account" | "admin" | "feedback" | "scanner")
     );
     let (tenant, label) = if unscoped {
         (None, None)
@@ -142,6 +142,18 @@ async fn shape_of_an_event() {
         (
             format!("insert into audit_events (action, origin, tenant_id, tenant_label, details) values ('member.joined', 'user', {t}, 'Q', '[]')"),
             "audit_events_details",
+        ),
+        (
+            format!("insert into audit_events (action, origin, actor_id, tenant_id, tenant_label) values ('admin.impersonation_started', 'user', {a}, {t}, 'Q')"),
+            "audit_events_scope",
+        ),
+        (
+            format!("insert into audit_events (action, origin, tenant_id, tenant_label, impersonator_id) values ('member.joined', 'user', {t}, 'Q', {a})"),
+            "audit_events_impersonator",
+        ),
+        (
+            format!("insert into audit_events (action, origin, actor_id, tenant_id, tenant_label, impersonator_id) values ('member.joined', 'user', {a}, {t}, 'Q', {a})"),
+            "audit_events_impersonator",
         ),
     ] {
         assert_eq!(rejected(exec(&db, &sql).await), rule(CHECK, name), "{sql}");

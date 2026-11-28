@@ -8,7 +8,7 @@ import { DataTable } from "@/shared/ui/data-table";
 import { LocalDate } from "@/shared/ui/local-date";
 import { StatusTag } from "@/shared/ui/status-tag";
 import { type ListQuery, listHref } from "../lib/admin-query";
-import { AccountEmailButton } from "./account-email-button";
+import { AccountActions } from "./account-actions";
 import styles from "./account-table.module.scss";
 
 type Props = {
@@ -20,8 +20,8 @@ const LOGINS = ["discord", "google", "password"] as const;
 
 /**
  * As contas, da mais nova: nome (com a etiqueta do superadmin), id, os
- * logins, o email, as comunidades em que é membro e a criação. Na linha,
- * "Pôr email" ou "Trocar email" (menos na conta excluída).
+ * logins, o email, as comunidades em que é membro e a criação. Na linha, o ⋯
+ * com o email e o "Ver como" e "Entrar como" (menos na conta excluída).
  */
 export function AccountTable({ page, query }: Props) {
   const t = useTranslations("Admin");
@@ -69,10 +69,11 @@ export function AccountTable({ page, query }: Props) {
             created: <LocalDate value={account.created_at} />,
           },
           actions: account.deleted ? undefined : (
-            <AccountEmailButton
+            <AccountActions
               userId={account.user_id}
               name={account.display_name}
               email={account.email}
+              isSuperadmin={account.is_superadmin}
             />
           ),
         };

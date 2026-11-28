@@ -9,6 +9,7 @@ import { hasLocale } from "next-intl";
 import { getMessages, getTimeZone, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { ImpersonationSession } from "@/features/auth/components/impersonation-session";
 import { UserMenu } from "@/features/auth/components/user-menu";
 import { FeedbackAction } from "@/features/feedback/components/feedback-action";
 import { LegalLinks } from "@/features/legal/components/legal-links";
@@ -126,7 +127,12 @@ export default async function LocaleLayout({
                   <UserMenu />
                 </Suspense>
               </AppHeader>
-              <AppContent>{children}</AppContent>
+              <AppContent>
+                <Suspense fallback={null}>
+                  <ImpersonationSession />
+                </Suspense>
+                {children}
+              </AppContent>
               <AppFooter>
                 <LegalLinks />
               </AppFooter>

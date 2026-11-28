@@ -3,6 +3,7 @@ use axum::{
     http::request::Parts,
 };
 use axum_extra::extract::CookieJar;
+use chrono::{DateTime, Utc};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -28,6 +29,23 @@ pub struct CurrentUser {
     /// Vê a área de administração do site (`/admin`): o link no painel da
     /// pessoa só aparece para ela. Só muda por SQL.
     pub is_superadmin: bool,
+    /// Um superadmin vendo o site como esta conta (o aviso com "Voltar");
+    /// nulo para a própria pessoa. Só o extractor `CurrentUser` preenche: a
+    /// conta que vem com a participação (`TenantMember`) não traz.
+    pub impersonation: Option<ImpersonationInfo>,
+}
+
+/// A personificação da sessão.
+#[derive(Serialize, ToSchema, Debug, Clone, Copy)]
+pub struct ImpersonationInfo {
+    /// O superadmin (o dono da sessão).
+    #[serde(skip)]
+    pub by: i64,
+    /// `false`: só ver (todo pedido que muda alguma coisa é recusado com
+    /// `auth.impersonation_read_only`).
+    pub write: bool,
+    /// Quando a sessão volta sozinha a ser do superadmin.
+    pub expires_at: DateTime<Utc>,
 }
 
 /// Uma linha de `users` com o que o `CurrentUser` mostra.
@@ -53,25 +71,42 @@ impl CurrentUser {
             photo_url,
             locale: row.locale,
             is_superadmin: row.is_superadmin,
+            impersonation: None,
         }
     }
 
-    /// Dono da sessão com este hash: o dono vem da memória e o usuário, do
-    /// banco. Sessão vencida ou conta que não existe mais → `None`.
+    /// A conta da sessão com este hash: quem ela é vem da memória e o
+    /// usuário, do banco. Personificando, a conta personificada; se ela não
+    /// existe mais (excluída no meio), o próprio dono. Sessão vencida ou conta
+    /// que não existe mais → `None`.
     pub(super) async fn of_session(
         state: &AppState,
         hash: &[u8; 32],
     ) -> Result<Option<Self>, ApiError> {
-        let Some(user_id) = state.sessions.owner(hash).await? else {
+        let Some(identity) = state.sessions.identity(hash).await? else {
             return Ok(None);
         };
-        Ok(db::find_user(&state.db, user_id).await?)
+        if let Some(as_user) = identity.impersonation
+            && let Some(user) = db::find_user(&state.db, as_user.user_id).await?
+        {
+            let impersonation = ImpersonationInfo {
+                by: identity.owner,
+                write: as_user.write,
+                expires_at: as_user.until,
+            };
+            return Ok(Some(Self {
+                impersonation: Some(impersonation),
+                ..user
+            }));
+        }
+        Ok(db::find_user(&state.db, identity.owner).await?)
     }
 
-    /// O id do dono da sessão do cookie, sem ler o usuário:
-    /// para quem lê o usuário na mesma query de outra coisa (`TenantMember`,
-    /// uma ida ao banco a menos por requisição). Quem chama confere que a
-    /// conta existe. 401 `auth.unauthenticated` sem sessão válida.
+    /// O id da conta da sessão do cookie (a personificada, se for o caso),
+    /// sem ler o usuário: para quem lê o usuário na mesma query de outra
+    /// coisa (`TenantMember`, uma ida ao banco a menos por requisição). Quem
+    /// chama confere que a conta existe. 401 `auth.unauthenticated` sem
+    /// sessão válida.
     pub async fn session_owner(parts: &Parts, state: &AppState) -> Result<i64, ApiError> {
         let jar = CookieJar::from_headers(&parts.headers);
         let token = state
@@ -80,8 +115,9 @@ impl CurrentUser {
             .ok_or(ApiError::unauthenticated())?;
         state
             .sessions
-            .owner(&hash_token(token))
+            .identity(&hash_token(token))
             .await?
+            .map(|identity| identity.user_id())
             .ok_or(ApiError::unauthenticated())
     }
 }

@@ -13,6 +13,8 @@
 //! selado da conta (`seal_account`) e quem enviou cada upload registrado, de
 //! onde (`record_uploads`, chamado por `images`, `screenshots`, `tickets` e
 //! `feedback`); a mesma passada diária os apaga, respeitando a retenção legal.
+//! Em `impersonation`, o superadmin que personifica a conta do pedido (posto
+//! pelo `auth` em volta dele), que todo evento de pessoa grava junto.
 //! As rotas de leitura ficam em `audit_log`, acima de `tenants`. Decisões em
 //! `docs/decisions/audit.md` e `docs/decisions/deletion.md`.
 
@@ -20,10 +22,12 @@ mod action;
 mod changes;
 mod db;
 mod entry;
+mod impersonation;
 mod trace;
 
 pub use action::Action;
 pub use changes::{Changes, LONG_TEXT};
 pub use db::{Sweep, forget_account_values, record, record_all, record_if, sweep_due};
 pub use entry::{Actor, Entry, Origin, Target, TargetType};
+pub use impersonation::as_impersonator;
 pub use trace::{Client, Upload, UploadKind, record_uploads, seal_account};

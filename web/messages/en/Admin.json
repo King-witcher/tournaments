@@ -130,6 +130,12 @@
       "unchanged": "That's already the account's email.",
       "sent": "Link sent to {email}."
     },
+    "impersonation": {
+      "view": "View as",
+      "act": "Sign in as",
+      "actTitle": "Sign in as {name}?",
+      "actQuestion": "For up to 1 hour, you act as {name}. Each action goes into the audit log with your name beside it."
+    },
     "create": {
       "open": "Create account",
       "title": "Create account",

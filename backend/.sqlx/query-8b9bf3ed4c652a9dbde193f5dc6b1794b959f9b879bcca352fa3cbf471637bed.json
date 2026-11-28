@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select deleted_at is not null as \"deleted!\", is_superadmin from users where id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "deleted!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "is_superadmin",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "is_superadmin"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      false
+    ]
+  },
+  "hash": "8b9bf3ed4c652a9dbde193f5dc6b1794b959f9b879bcca352fa3cbf471637bed"
+}

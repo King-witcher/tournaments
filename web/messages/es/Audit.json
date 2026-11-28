@@ -17,6 +17,8 @@
   },
   "system": "Sistema",
   "unknownActor": "Desconocido",
+  "impersonatedBy": "<admin></admin> como <actor></actor>",
+  "impersonatedByAdmin": "Administración como <actor></actor>",
   "deletedAccount": "Cuenta eliminada",
   "match": "Serie {code}",
   "loadMore": "Cargar más",
@@ -84,6 +86,10 @@
     "match": {
       "label": "Series",
       "all": "Todas de series"
+    },
+    "admin": {
+      "label": "Administración",
+      "all": "Todas de la administración"
     },
     "feedback": {
       "label": "Feedback",
@@ -186,6 +192,10 @@
       "result_set": "{kind, select, walkover {W.O. dado} other {Resultado de la serie definido}}",
       "veto_undone": "Veto deshecho",
       "screenshot_removed": "Captura de pantalla quitada"
+    },
+    "admin": {
+      "impersonation_started": "{write, select, true {Entró como la cuenta} false {Vio como la cuenta} other {Vio o entró como la cuenta}}",
+      "impersonation_ended": "Volvió a su propia cuenta"
     },
     "feedback": {
       "deleted": "Feedback eliminado"

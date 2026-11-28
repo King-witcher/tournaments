@@ -30,6 +30,21 @@ pub async fn user_by_id(db: &PgPool, id: i64) -> Result<CurrentUser, sqlx::Error
     Ok(CurrentUser::from_row(row))
 }
 
+/// Uma conta para a personificação: `None` se ela não existe;
+/// `Some((excluída, superadmin))`.
+pub async fn impersonation_target(
+    db: &PgPool,
+    id: i64,
+) -> Result<Option<(bool, bool)>, sqlx::Error> {
+    let row = sqlx::query!(
+        r#"select deleted_at is not null as "deleted!", is_superadmin from users where id = $1"#,
+        id
+    )
+    .fetch_optional(db)
+    .await?;
+    Ok(row.map(|r| (r.deleted, r.is_superadmin)))
+}
+
 pub async fn set_display_name(
     conn: &mut PgConnection,
     id: i64,

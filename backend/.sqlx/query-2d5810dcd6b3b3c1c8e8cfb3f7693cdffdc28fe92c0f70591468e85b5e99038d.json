@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select user_id from tenant_members where role = 'owner' and tenant_id = (select id from tenants where slug = 'quake-br')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2d5810dcd6b3b3c1c8e8cfb3f7693cdffdc28fe92c0f70591468e85b5e99038d"
+}

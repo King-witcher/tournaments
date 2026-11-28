@@ -1,12 +1,13 @@
 use axum::{Json, extract::State, http::StatusCode};
+use axum_extra::extract::CookieJar;
 use chrono::DateTime;
 
 use super::{
     db,
     types::{
         AccountEmailBody, AccountEmailSent, AccountPath, AdminAccountPage, AdminQuery,
-        AdminTenantPage, NewAccount, NewAccountBody, ScannerBan, ScannerBanPage, ScannerQuery,
-        UnbanBody,
+        AdminTenantPage, ImpersonationBody, NewAccount, NewAccountBody, ScannerBan, ScannerBanPage,
+        ScannerQuery, UnbanBody,
     },
 };
 use crate::{
@@ -142,6 +143,30 @@ pub async fn grant_account_email(
 ) -> Result<(StatusCode, Json<AccountEmailSent>), ApiError> {
     let email = auth::grant_email(&state, admin.id, path.user_id, &body.email).await?;
     Ok((StatusCode::ACCEPTED, Json(AccountEmailSent { email })))
+}
+
+#[utoipa::path(
+    post,
+    path = "/admin/accounts/{user_id}/impersonation",
+    tag = "admin",
+    params(("user_id" = i64, Path, description = "Id da conta")),
+    request_body = ImpersonationBody,
+    responses(
+        (status = NO_CONTENT, description = "A sessão de quem pede passa a ser a da conta por 60 minutos (só ver, ou também agir com `write`), até `DELETE /auth/impersonation`. Nesse tempo, a administração responde 404, e o que só a própria pessoa faz (senha, email, logins, sessões, exclusão, cópia dos dados, Web Push, feedback) é recusado com `auth.impersonation_forbidden`; sem `write`, toda escrita, com `auth.impersonation_read_only`"),
+        (status = NOT_FOUND, body = ErrorBody, description = "admin.account_not_found; sem corpo, quem pede não é superadmin (ou já personifica alguém)"),
+        (status = CONFLICT, body = ErrorBody, description = "admin.account_deleted, admin.impersonation_self, admin.impersonation_superadmin"),
+        (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "request.invalid_body"),
+    )
+)]
+pub async fn impersonate_account(
+    State(state): State<AppState>,
+    SuperAdmin(admin): SuperAdmin,
+    jar: CookieJar,
+    PathParams(path): PathParams<AccountPath>,
+    JsonBody(body): JsonBody<ImpersonationBody>,
+) -> Result<StatusCode, ApiError> {
+    auth::impersonate(&state, &jar, admin.id, path.user_id, body.write).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[utoipa::path(

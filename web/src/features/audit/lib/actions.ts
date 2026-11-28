@@ -91,6 +91,7 @@ export const ACTIONS = {
     "veto_undone",
     "screenshot_removed",
   ],
+  admin: ["impersonation_started", "impersonation_ended"],
   feedback: ["deleted"],
   scanner: ["unbanned"],
 } as const satisfies { [D in AuditDomain]: readonly ActionOf<D>[] };

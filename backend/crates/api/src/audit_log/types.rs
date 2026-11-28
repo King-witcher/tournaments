@@ -126,6 +126,11 @@ pub struct AuditEvent {
     /// Quem agiu; nulo com `origin` `system` e quando não se sabe quem foi
     /// (`account.sign_in_failed`).
     pub actor: Option<AuditPerson>,
+    /// Um superadmin agia como `actor`, personificando a conta.
+    pub impersonated: bool,
+    /// Quem personificava: só em `/admin/audit` (nas outras, só
+    /// `impersonated`: a administração do site, sem o nome).
+    pub impersonator: Option<AuditPerson>,
     pub tenant: Option<AuditScope>,
     pub tournament: Option<AuditScope>,
     pub target: Option<AuditTarget>,

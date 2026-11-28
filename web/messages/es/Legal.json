@@ -82,7 +82,7 @@
       "links": "Quien tiene el enlace de invitación de una comunidad ve el apodo de su dueño. Quien tiene el enlace de una sala de veto ve los nombres de quienes están en la sala.",
       "organizers": "Quien organiza la comunidad ve también el registro de las acciones hechas en ella y las solicitudes de los torneos.",
       "discord": "Si la comunidad conectó un canal de Discord, los avisos de los torneos salen ahí con tu apodo. Si vinculaste Discord, pueden mencionarte.",
-      "admin": "La administración del sitio ve los datos de las cuentas, incluidos el email y el registro con la IP, para dar soporte e investigar abusos. Fuera de la propia persona, que recibe los suyos en la copia de los datos, solo ella ve quién envió cada archivo y el registro de las cuentas eliminadas. Ese registro solo se entrega a una autoridad con orden judicial o cuando la ley lo exija."
+      "admin": "La administración del sitio ve los datos de las cuentas, incluidos el email y el registro con la IP, para dar soporte e investigar abusos. Para dar soporte, puede ver el sitio como tu cuenta, durante hasta 1 hora, y cada acción hecha así queda en el registro con el nombre de quien la hizo. Fuera de la propia persona, que recibe los suyos en la copia de los datos, solo ella ve quién envió cada archivo y el registro de las cuentas eliminadas. Ese registro solo se entrega a una autoridad con orden judicial o cuando la ley lo exija."
     },
     "browser": {
       "title": "Cookies y navegador",

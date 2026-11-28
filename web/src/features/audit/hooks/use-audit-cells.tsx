@@ -40,9 +40,23 @@ export function useAuditCells(
     return name;
   }
 
+  /**
+   * Quem agiu; feito por um superadmin personificando a conta, "Root como
+   * Ana" na administração e "Administração como Ana" nos outros registros,
+   * que não recebem o nome dele.
+   */
   function actor(event: AuditEvent): ReactNode {
     if (event.origin === "system") return t("system");
-    return event.actor ? person(event.actor) : t("unknownActor");
+    if (!event.actor) return t("unknownActor");
+    const who = person(event.actor);
+    if (!event.impersonated) return who;
+    const impersonator = event.impersonator;
+    return impersonator
+      ? t.rich("impersonatedBy", {
+          admin: () => person(impersonator),
+          actor: () => who,
+        })
+      : t.rich("impersonatedByAdmin", { actor: () => who });
   }
 
   function tournament(event: AuditEvent): ReactNode {

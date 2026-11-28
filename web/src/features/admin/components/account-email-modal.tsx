@@ -1,15 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useState } from "react";
 
 import { api } from "@/shared/api/client";
 import { useApiAction } from "@/shared/api/use-api-action";
 import { useFormValidity } from "@/shared/hooks/use-form-validity";
-import { Button } from "@/shared/ui/button";
 import { FormModal } from "@/shared/ui/form-modal";
 import { TextInput } from "@/shared/ui/text-input";
-import { Toast } from "@/shared/ui/toast";
 
 /** Os códigos que são erro do próprio campo (vão no `invalidText`). */
 const FIELD_ERRORS = new Set([
@@ -22,71 +20,28 @@ const FIELD_ERRORS = new Set([
 type Props = {
   userId: number;
   name: string;
-  /** O email de agora: o botão vira "Trocar email". */
+  /** O email de agora: o título vira "Trocar email". */
   email?: string | null;
+  /** Para onde o foco volta ao fechar (o ⋯ da linha). */
+  returnFocusTo: RefObject<HTMLElement | null>;
+  onClose: () => void;
+  onSent: (to: string) => void;
 };
 
 /**
- * "Pôr email" ou "Trocar email" na linha da conta: o `FormModal` com o
- * endereço, para onde a API manda o link que grava o email e entra na conta.
- * A conta só muda quando a pessoa abre o link; a lista continua igual, e o
- * toast diz para onde foi.
+ * "Pôr email" ou "Trocar email" de uma conta: o `FormModal` com o endereço,
+ * para onde a API manda o link que grava o email e entra na conta. A conta só
+ * muda quando a pessoa abre o link. Montado a cada abertura, para começar
+ * vazio.
  */
-export function AccountEmailButton({ userId, name, email }: Props) {
-  const t = useTranslations("Admin.accounts.email");
-  const trigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const [sentTo, setSentTo] = useState<string>();
-
-  return (
-    <>
-      <Button
-        ref={trigger}
-        kind="ghost"
-        size="sm"
-        onClick={() => {
-          setSentTo(undefined);
-          setOpen(true);
-        }}
-      >
-        {email ? t("change") : t("add")}
-      </Button>
-      {open && (
-        <EmailModal
-          userId={userId}
-          name={name}
-          email={email}
-          trigger={trigger}
-          onClose={() => setOpen(false)}
-          onSent={(to) => {
-            setOpen(false);
-            setSentTo(to);
-            trigger.current?.focus();
-          }}
-        />
-      )}
-      <Toast
-        open={sentTo !== undefined}
-        onClose={() => setSentTo(undefined)}
-        title={t("sent", { email: sentTo ?? "" })}
-      />
-    </>
-  );
-}
-
-/** O Modal aberto: um a cada abertura, para começar vazio. */
-function EmailModal({
+export function AccountEmailModal({
   userId,
   name,
   email,
-  trigger,
+  returnFocusTo,
   onClose,
   onSent,
-}: Props & {
-  trigger: RefObject<HTMLButtonElement | null>;
-  onClose: () => void;
-  onSent: (to: string) => void;
-}) {
+}: Props) {
   const t = useTranslations("Admin.accounts.email");
   const { run, pending, error } = useApiAction();
   const { ref, canSubmit } = useFormValidity();
@@ -104,7 +59,7 @@ function EmailModal({
       pending={pending}
       submitDisabled={!canSubmit}
       error={fieldError ? undefined : error}
-      returnFocusTo={trigger}
+      returnFocusTo={returnFocusTo}
       formRef={ref}
       onClose={onClose}
       onSubmit={() =>

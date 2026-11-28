@@ -82,7 +82,7 @@
       "links": "Anyone with a community's invite link sees its owner's nickname. Anyone with the link to a veto room sees the names of the people in the room.",
       "organizers": "The community's organizers also see the log of the actions taken in it and the tournaments' tickets.",
       "discord": "If the community connected a Discord channel, tournament notices are posted there with your nickname. If you linked Discord, they may mention you.",
-      "admin": "The site's administration sees account data, including the email and the log with the IP, to give support and investigate abuse. Apart from each person, who gets their own in the data copy, only the administration sees who sent each file and the record of deleted accounts. That record is only handed to an authority with a court order or when the law requires it."
+      "admin": "The site's administration sees account data, including the email and the log with the IP, to give support and investigate abuse. To give support, it can view the site as your account, for up to 1 hour, and each action taken that way goes into the log with the name of who took it. Apart from each person, who gets their own in the data copy, only the administration sees who sent each file and the record of deleted accounts. That record is only handed to an authority with a court order or when the law requires it."
     },
     "browser": {
       "title": "Cookies and browser",

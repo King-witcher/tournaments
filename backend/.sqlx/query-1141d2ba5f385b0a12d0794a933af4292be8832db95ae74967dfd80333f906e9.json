@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select e.id, e.action, e.origin, e.created_at,\n                  e.actor_id, au.display_name as \"actor_name?\",\n                  e.tenant_id, e.tenant_label, null::text as \"tenant_slug?\",\n                  e.tournament_id, e.tournament_label, null::text as \"tournament_slug?\",\n                  e.target_type, e.target_id, e.target_label,\n                  tu.display_name as \"target_name?\",\n                  e.details, e.changes, host(e.ip) as \"ip?\", e.user_agent\n           from audit_events e\n           left join users au on au.id = e.actor_id\n           left join users tu on tu.id = e.target_id\n           where e.target_type = 'user' and e.target_id = $1\n             and starts_with(e.action, 'account.')\n             and ($2::text is null or e.action = $2 or split_part(e.action, '.', 1) = $2)\n             and ($3::timestamptz is null or e.created_at >= $3)\n             and ($4::timestamptz is null or e.created_at < $4)\n             and ($5::timestamptz is null or (e.created_at, e.id) < ($5, $6))\n           order by e.created_at desc, e.id desc\n           limit $7",
+  "query": "select e.id, e.action, e.origin, e.created_at,\n                  e.actor_id, coalesce(am.nickname, au.display_name) as \"actor_name?\",\n                  e.impersonator_id, null::text as \"impersonator_name?\",\n                  e.tenant_id, e.tenant_label, t.slug as \"tenant_slug?\",\n                  e.tournament_id, e.tournament_label, r.slug as \"tournament_slug?\",\n                  e.target_type, e.target_id, e.target_label,\n                  coalesce(tm.nickname, tu.display_name) as \"target_name?\",\n                  e.details, e.changes, null::text as \"ip?\", null::text as \"user_agent?\"\n           from audit_events e\n           left join users au on au.id = e.actor_id\n           left join tenant_members am on am.tenant_id = e.tenant_id and am.user_id = e.actor_id\n           left join users tu on e.target_type = 'user' and tu.id = e.target_id\n           left join tenant_members tm\n                  on e.target_type = 'user' and tm.tenant_id = e.tenant_id\n                 and tm.user_id = e.target_id\n           left join tenants t on t.id = e.tenant_id\n           left join tournaments r on r.id = e.tournament_id and r.tenant_id = e.tenant_id\n           where e.tenant_id = $1 and e.tournament_id = $2\n             and ($3::bigint is null or e.actor_id = $3\n                  or (e.target_type = 'user' and e.target_id = $3))\n             and ($4::text is null or e.action = $4 or split_part(e.action, '.', 1) = $4)\n             and ($5::timestamptz is null or e.created_at >= $5)\n             and ($6::timestamptz is null or e.created_at < $6)\n             and ($7::timestamptz is null or (e.created_at, e.id) < ($7, $8))\n           order by e.created_at desc, e.id desc\n           limit $9",
   "describe": {
     "columns": [
       {
@@ -62,15 +62,27 @@
         "ordinal": 5,
         "name": "actor_name?",
         "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "impersonator_id",
+        "type_info": "Int8",
         "origin": {
           "Table": {
-            "table": "users",
-            "name": "display_name"
+            "table": "audit_events",
+            "name": "impersonator_id"
           }
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
+        "name": "impersonator_name?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
         "name": "tenant_id",
         "type_info": "Int8",
         "origin": {
@@ -81,7 +93,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 9,
         "name": "tenant_label",
         "type_info": "Text",
         "origin": {
@@ -92,13 +104,18 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 10,
         "name": "tenant_slug?",
         "type_info": "Text",
-        "origin": "Expression"
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "slug"
+          }
+        }
       },
       {
-        "ordinal": 9,
+        "ordinal": 11,
         "name": "tournament_id",
         "type_info": "Int8",
         "origin": {
@@ -109,7 +126,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 12,
         "name": "tournament_label",
         "type_info": "Text",
         "origin": {
@@ -120,13 +137,18 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 13,
         "name": "tournament_slug?",
         "type_info": "Text",
-        "origin": "Expression"
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "slug"
+          }
+        }
       },
       {
-        "ordinal": 12,
+        "ordinal": 14,
         "name": "target_type",
         "type_info": "Text",
         "origin": {
@@ -137,7 +159,7 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 15,
         "name": "target_id",
         "type_info": "Int8",
         "origin": {
@@ -148,7 +170,7 @@
         }
       },
       {
-        "ordinal": 14,
+        "ordinal": 16,
         "name": "target_label",
         "type_info": "Text",
         "origin": {
@@ -159,18 +181,13 @@
         }
       },
       {
-        "ordinal": 15,
+        "ordinal": 17,
         "name": "target_name?",
         "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "users",
-            "name": "display_name"
-          }
-        }
+        "origin": "Expression"
       },
       {
-        "ordinal": 16,
+        "ordinal": 18,
         "name": "details",
         "type_info": "Jsonb",
         "origin": {
@@ -181,7 +198,7 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 19,
         "name": "changes",
         "type_info": "Jsonb",
         "origin": {
@@ -192,25 +209,22 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 20,
         "name": "ip?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 19,
-        "name": "user_agent",
+        "ordinal": 21,
+        "name": "user_agent?",
         "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "audit_events",
-            "name": "user_agent"
-          }
-        }
+        "origin": "Expression"
       }
     ],
     "parameters": {
       "Left": [
+        "Int8",
+        "Int8",
         "Int8",
         "Text",
         "Timestamptz",
@@ -226,22 +240,24 @@
       false,
       false,
       true,
-      false,
-      true,
+      null,
       true,
       null,
       true,
       true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
       null,
-      true,
-      true,
-      true,
-      false,
       false,
       false,
       null,
-      true
+      null
     ]
   },
-  "hash": "519a569799298ec12606167559299e543f871e808cd9527e031cf86e832118ab"
+  "hash": "1141d2ba5f385b0a12d0794a933af4292be8832db95ae74967dfd80333f906e9"
 }

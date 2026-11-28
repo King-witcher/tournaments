@@ -44,7 +44,9 @@
     "no_email": "Tu cuenta no tiene email.",
     "owns_tenants": "Eres dueño de una comunidad. Transfiere la propiedad o elimina la comunidad antes de eliminar la cuenta.",
     "password_needs_email": "Para quitar el email, quita antes la contraseña. Con el email entras con ella.",
-    "session_not_found": "Esa sesión ya se cerró."
+    "session_not_found": "Esa sesión ya se cerró.",
+    "impersonation_read_only": "Solo estás viendo como esta cuenta. Para cambiar algo, vuelve y usa Entrar como.",
+    "impersonation_forbidden": "Solo la propia persona hace esto en su cuenta."
   },
   "email": {
     "invalid": "Email inválido. Antes de la @, usa solo letras, números, punto, _ o - (en Gmail, solo letras, números y punto); después, un dominio como gmail.com.",
@@ -327,7 +329,9 @@
   },
   "admin": {
     "account_not_found": "Cuenta no encontrada.",
-    "account_deleted": "Esta cuenta fue eliminada."
+    "account_deleted": "Esta cuenta fue eliminada.",
+    "impersonation_self": "Esta es tu cuenta.",
+    "impersonation_superadmin": "No se puede entrar en la cuenta de otro superadmin."
   },
   "ticket": {
     "not_found": "Solicitud no encontrada.",

@@ -1,6 +1,7 @@
 //! Sessões no Redis, só para sobreviverem a um boot: quem responde às requisições
 //! é a memória (`session_store.rs`). `session:{hash}` é um JSON com o dono, a
-//! criação (em milissegundos) e o `user_agent`, e expira sozinho com a sessão. Só
+//! criação (em milissegundos), o `user_agent` e a personificação, se houver,
+//! e expira sozinho com a sessão. Só
 //! o hash do token chega ao Redis. Ler tudo custa um SCAN e um MGET por página de
 //! chaves, seja quantas forem as sessões.
 
@@ -26,6 +27,21 @@ pub struct StoredSession {
     pub created_at: DateTime<Utc>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub user_agent: Option<String>,
+    /// O dono (superadmin) vendo o site como outra conta. A sessão continua
+    /// dele (`user_id`): é a dele que a lista de sessões mostra e que a senha
+    /// nova encerra.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub impersonation: Option<Impersonation>,
+}
+
+/// A conta que a sessão aparenta ser, até `until`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Impersonation {
+    pub user_id: i64,
+    /// `false`: só ver (o pedido que muda alguma coisa é recusado).
+    pub write: bool,
+    #[serde(with = "ts_milliseconds")]
+    pub until: DateTime<Utc>,
 }
 
 impl StoredSession {
@@ -33,15 +49,21 @@ impl StoredSession {
     pub fn expires_at(&self) -> DateTime<Utc> {
         self.created_at + TimeDelta::days(SESSION_DAYS)
     }
+
+    /// A personificação, se ainda vale em `now`.
+    pub fn impersonation_at(&self, now: DateTime<Utc>) -> Option<Impersonation> {
+        self.impersonation.filter(|i| i.until > now)
+    }
 }
 
 fn session_key(redis: &Redis, hash: &str) -> String {
     redis.key(format_args!("session:{hash}"))
 }
 
+/// Grava a sessão (nova ou mudada), que expira no Redis junto com ela.
 pub async fn save_session(redis: &Redis, session: &StoredSession) -> RedisResult<()> {
     let json = serde_json::to_string(session).expect("sessão vira JSON");
-    let ttl = SESSION_DAYS as u64 * 24 * 60 * 60;
+    let ttl = (session.expires_at() - Utc::now()).num_seconds().max(1) as u64;
     redis
         .query(&Cmd::set_ex(session_key(redis, &session.hash), json, ttl))
         .await
@@ -133,5 +155,6 @@ fn from_old_format(hash: String, mut fields: HashMap<String, String>) -> Option<
         user_id: fields.get("user_id")?.parse().ok()?,
         created_at: DateTime::from_timestamp_millis(fields.get("created_at")?.parse().ok()?)?,
         user_agent: fields.remove("user_agent"),
+        impersonation: None,
     })
 }
