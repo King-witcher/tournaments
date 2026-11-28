@@ -26,7 +26,7 @@ async fn status_of(db: &PgPool) -> String {
 }
 
 #[tokio::test]
-async fn screenshots_leave_thirty_days_after_the_end() {
+async fn screenshots_leave_two_years_after_the_end() {
     let (db, _lease) = crate::db::test_db().await;
     let c = cup(&db, 1, json!({})).await;
     let (_, screenshot) = attach_screenshot(&c.app, &c.p1, FINAL, 1).await;
@@ -38,13 +38,13 @@ async fn screenshots_leave_thirty_days_after_the_end() {
     assert_eq!(status_of(&db).await, "finished");
     let storage = c.state.storage.as_ref().unwrap();
 
-    let early = screenshots::sweep(&db, storage, Utc::now() + Duration::days(29))
+    let early = screenshots::sweep(&db, storage, Utc::now() + Duration::days(2 * 365 - 1))
         .await
         .unwrap();
     assert_eq!((early.expired, early.deleted, early.drained), (0, 0, true));
     assert!(c.s3.keys().contains(&key));
 
-    let late = screenshots::sweep(&db, storage, Utc::now() + Duration::days(31))
+    let late = screenshots::sweep(&db, storage, Utc::now() + Duration::days(2 * 365 + 1))
         .await
         .unwrap();
     assert_eq!((late.expired, late.deleted, late.drained), (1, 1, true));

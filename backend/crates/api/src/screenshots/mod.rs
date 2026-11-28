@@ -12,7 +12,7 @@
 //! de exclusão o nome de todo screenshot apagado, por qualquer caminho, e a
 //! rotina diária (`sweep`, chamada pelo agendador do tempo real) esvazia a fila
 //! (cada objeto só depois de a URL de upload dele vencer) e apaga os
-//! screenshots de torneios encerrados há mais de 30 dias. Sem o
+//! screenshots de torneios encerrados há mais de 2 anos. Sem o
 //! bucket configurado, os screenshots ficam desligados
 //! (`GET /screenshots/settings`). Fica acima de `matches`.
 

@@ -103,7 +103,7 @@
       "account": "The account data stays for as long as the account exists.",
       "deleted": "Deleting the account is scheduled 7 days ahead, and signing in again cancels it. After that, the name, nicknames, email, photo, logins, sessions and notifications are erased, and the action log loses the IP and the browser. The results of the tournaments you played and the messages you sent stay, under \"Deleted account\", so that other people's history does not break.",
       "activity": "The log of the account's actions is kept for 1 year.",
-      "temporary": "Screenshots are removed 30 days after the tournament ends. Notifications and the session last 30 days. A sign-up that is not confirmed is gone in 1 hour.",
+      "temporary": "Screenshots are removed 2 years after the tournament ends. Notifications and the session last 30 days. A sign-up that is not confirmed is gone in 1 hour.",
       "images": "An image you replace or remove leaves our storage within 1 day. Cached copies, in your browser or in the network that delivers the images, may last longer."
     },
     "rights": {

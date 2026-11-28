@@ -103,7 +103,7 @@
       "account": "Los datos de la cuenta quedan mientras ella exista.",
       "deleted": "La eliminación de la cuenta queda programada por 7 días, y entrar de nuevo la cancela. Después, el nombre, los apodos, el email, la foto, los accesos, las sesiones y las notificaciones se borran, y el registro de acciones pierde la IP y el navegador. Los resultados de los torneos que jugaste y los mensajes que mandaste siguen, a nombre de \"Cuenta eliminada\", para que el historial de los demás no se rompa.",
       "activity": "El registro de las acciones de la cuenta queda 1 año.",
-      "temporary": "Las capturas de pantalla salen 30 días después del fin del torneo. Las notificaciones y la sesión duran 30 días. Un registro que no se confirma desaparece en 1 hora.",
+      "temporary": "Las capturas de pantalla salen 2 años después del fin del torneo. Las notificaciones y la sesión duran 30 días. Un registro que no se confirma desaparece en 1 hora.",
       "images": "Una imagen cambiada o borrada sale de nuestro almacenamiento en hasta 1 día. Las copias en caché, en tu navegador o en la red que entrega las imágenes, pueden durar más."
     },
     "rights": {

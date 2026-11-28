@@ -1,6 +1,6 @@
 //! A rotina diária dos screenshots, que o agendador do tempo real chama a cada
 //! passada: uma vez por dia (a última fica em `screenshot_sweeps`), apaga do
-//! banco os screenshots dos torneios encerrados há mais de 30 dias e os uploads
+//! banco os screenshots dos torneios encerrados há mais de 2 anos e os uploads
 //! pedidos e nunca registrados, e depois esvazia a fila de exclusão
 //! (`screenshot_deletions`, que o banco preenche a cada screenshot apagado, por
 //! qualquer caminho) apagando os objetos do bucket, até mil por requisição.
@@ -19,8 +19,9 @@ use crate::{
 
 /// De quanto em quanto tempo a rotina roda.
 const EVERY: Duration = Duration::days(1);
-/// Quanto os screenshots ficam depois do fim do torneio.
-const KEEP_AFTER_FINISH: Duration = Duration::days(30);
+/// Quanto os screenshots ficam depois do fim do torneio (2 anos; do
+/// usuário, 28/11/2026).
+const KEEP_AFTER_FINISH: Duration = Duration::days(2 * 365);
 /// Upload pedido e não registrado depois disso não vai mais ser (a URL vale
 /// 10 minutos).
 const PENDING_FOR: Duration = Duration::days(1);
@@ -34,7 +35,7 @@ const BATCHES_PER_PASS: usize = 5;
 /// O que uma passada fez.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Sweep {
-    /// Screenshots de torneios encerrados há mais de 30 dias.
+    /// Screenshots de torneios encerrados há mais de 2 anos.
     pub expired: u64,
     /// Uploads nunca registrados.
     pub abandoned: u64,

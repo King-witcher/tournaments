@@ -103,7 +103,7 @@
       "account": "Os dados da conta ficam enquanto ela existir.",
       "deleted": "A exclusão da conta fica agendada por 7 dias, e entrar de novo cancela. Depois, nome, apelidos, email, foto, logins, sessões e notificações são apagados, e o registro de ações perde o IP e o navegador. Os resultados dos torneios que você jogou e as mensagens que você mandou continuam, em nome de \"Conta excluída\", para o histórico dos outros não quebrar.",
       "activity": "O registro das ações da conta fica 1 ano.",
-      "temporary": "As capturas de tela saem 30 dias depois do fim do torneio. As notificações e a sessão duram 30 dias. Um cadastro que não é confirmado some em 1 hora.",
+      "temporary": "As capturas de tela saem 2 anos depois do fim do torneio. As notificações e a sessão duram 30 dias. Um cadastro que não é confirmado some em 1 hora.",
       "images": "Uma imagem trocada ou apagada sai do nosso armazenamento em até 1 dia. Cópias em cache, no seu navegador ou na rede que entrega as imagens, podem durar mais."
     },
     "rights": {
