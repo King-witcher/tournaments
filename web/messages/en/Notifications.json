@@ -1,5 +1,15 @@
 {
   "notices": {
+    "team": {
+      "moved_to_reserve": {
+        "title": "You're a reserve in {tournament}",
+        "body": "The organizers removed you from the team {team}."
+      },
+      "dropped": {
+        "title": "You left {tournament}",
+        "body": "The organizers removed you from the team {team}."
+      }
+    },
     "check_in": {
       "opened": {
         "title": "Check-in open",

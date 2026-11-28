@@ -147,3 +147,31 @@ async fn seeding_by_hand_and_by_draw() {
         json!({ "team_ids": { "from": ids, "to": [ids[2], ids[0], ids[1]] } })
     );
 }
+
+#[tokio::test]
+async fn a_player_taken_out_of_the_team() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 6).await;
+    let who = [&p[0], &p[1], &p[2], &p[3], &p[4], &p[5]];
+    let teams = crate::teams::started(&app, &ana, tdm(3, json!({})), 3, &who).await;
+    let team = format!("{COPA}/teams/{}/removal", teams[0]);
+    for (player, to) in [(&p[1], "reserve"), (&p[2], "dropped")] {
+        let body = json!({ "player": player.id, "destination": to });
+        let (status, body) = post(&app, &team, &ana, body).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+
+    let items = log(&app, &ana, "copa").await;
+    let removed = all(&items, "team.player_removed");
+    assert_eq!(removed.len(), 2);
+    assert_eq!(actor(removed[0]), ana.id);
+    assert_eq!(removed[0]["target"]["id"], teams[0]);
+    assert_eq!(
+        (&removed[0]["details"], &removed[1]["details"]),
+        (
+            &json!({ "player": p[2].id, "destination": "dropped" }),
+            &json!({ "player": p[1].id, "destination": "reserve" })
+        )
+    );
+}

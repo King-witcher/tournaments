@@ -199,6 +199,14 @@ pub enum NoticeKind {
         team: String,
         captain: String,
     },
+    /// A organização tirou quem recebe do time `team` no torneio em
+    /// andamento, e ele ficou de reserva (pode voltar numa substituição).
+    #[serde(rename = "team.moved_to_reserve")]
+    MovedToReserve { tournament: String, team: String },
+    /// A organização tirou quem recebe do time `team` no torneio em
+    /// andamento, e ele saiu do torneio (não é reserva).
+    #[serde(rename = "team.dropped")]
+    Dropped { tournament: String, team: String },
     /// O torneio terminou e quem recebe venceu (duelo).
     #[serde(rename = "tournament.won")]
     TournamentWon { tournament: String },

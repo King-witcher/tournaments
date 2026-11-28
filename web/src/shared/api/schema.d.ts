@@ -2260,6 +2260,22 @@ export interface paths {
         patch: operations["update_team"];
         trace?: never;
     };
+    "/tenants/{slug}/tournaments/{tournament}/teams/{team}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["remove_player"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenants/{slug}/tournaments/{tournament}/teams/{team}/substitution": {
         parameters: {
             query?: never;
@@ -2643,7 +2659,7 @@ export interface components {
          * @description O que aconteceu, como `domínio.ação` (o domínio é o módulo da API).
          * @enum {string}
          */
-        Action: "account.created" | "account.signed_in" | "account.sign_in_failed" | "account.session_revoked" | "account.password_set" | "account.password_changed" | "account.password_removed" | "account.email_changed" | "account.identity_linked" | "account.identity_unlinked" | "account.profile_changed" | "account.data_exported" | "account.deletion_scheduled" | "account.deletion_cancelled" | "account.deleted" | "tenant.created" | "tenant.settings_changed" | "tenant.ownership_transferred" | "tenant.deletion_scheduled" | "tenant.deletion_cancelled" | "tenant.deleted" | "member.joined" | "member.left" | "member.removed" | "member.role_changed" | "member.nickname_changed" | "invite.rotated" | "discord.webhook_changed" | "rating.settings_changed" | "rating.adjusted" | "tournament.created" | "tournament.settings_changed" | "tournament.translation_changed" | "tournament.published" | "tournament.unpublished" | "tournament.check_in_opened" | "tournament.check_in_closed" | "tournament.started" | "tournament.start_undone" | "tournament.deleted" | "stage.check_in_opened" | "stage.started" | "stage.start_undone" | "stage.tie_decided" | "team.drawn" | "team.formation_changed" | "team.roster_changed" | "team.substituted" | "team.seeding_changed" | "team.withdrew" | "participant.registered" | "participant.unregistered" | "participant.added" | "participant.removed" | "participant.checked_in" | "participant.check_in_undone" | "participant.withdrew" | "match.game_entered" | "match.game_corrected" | "match.game_replayed" | "match.result_set" | "match.veto_undone" | "match.screenshot_removed" | "feedback.deleted" | "scanner.unbanned";
+        Action: "account.created" | "account.signed_in" | "account.sign_in_failed" | "account.session_revoked" | "account.password_set" | "account.password_changed" | "account.password_removed" | "account.email_changed" | "account.identity_linked" | "account.identity_unlinked" | "account.profile_changed" | "account.data_exported" | "account.deletion_scheduled" | "account.deletion_cancelled" | "account.deleted" | "tenant.created" | "tenant.settings_changed" | "tenant.ownership_transferred" | "tenant.deletion_scheduled" | "tenant.deletion_cancelled" | "tenant.deleted" | "member.joined" | "member.left" | "member.removed" | "member.role_changed" | "member.nickname_changed" | "invite.rotated" | "discord.webhook_changed" | "rating.settings_changed" | "rating.adjusted" | "tournament.created" | "tournament.settings_changed" | "tournament.translation_changed" | "tournament.published" | "tournament.unpublished" | "tournament.check_in_opened" | "tournament.check_in_closed" | "tournament.started" | "tournament.start_undone" | "tournament.deleted" | "stage.check_in_opened" | "stage.started" | "stage.start_undone" | "stage.tie_decided" | "team.drawn" | "team.formation_changed" | "team.roster_changed" | "team.substituted" | "team.player_removed" | "team.seeding_changed" | "team.withdrew" | "participant.registered" | "participant.unregistered" | "participant.added" | "participant.removed" | "participant.checked_in" | "participant.check_in_undone" | "participant.withdrew" | "match.game_entered" | "match.game_corrected" | "match.game_replayed" | "match.result_set" | "match.veto_undone" | "match.screenshot_removed" | "feedback.deleted" | "scanner.unbanned";
         AddParticipant: {
             /**
              * Format: int64
@@ -5053,6 +5069,28 @@ export interface components {
             };
         } | {
             /** @enum {string} */
+            code: "team.moved_to_reserve";
+            /**
+             * @description A organização tirou quem recebe do time `team` no torneio em
+             *     andamento, e ele ficou de reserva (pode voltar numa substituição).
+             */
+            params: {
+                team: string;
+                tournament: string;
+            };
+        } | {
+            /** @enum {string} */
+            code: "team.dropped";
+            /**
+             * @description A organização tirou quem recebe do time `team` no torneio em
+             *     andamento, e ele saiu do torneio (não é reserva).
+             */
+            params: {
+                team: string;
+                tournament: string;
+            };
+        } | {
+            /** @enum {string} */
             code: "tournament.won";
             /** @description O torneio terminou e quem recebe venceu (duelo). */
             params: {
@@ -5304,6 +5342,11 @@ export interface components {
              */
             checked_in: boolean;
             /**
+             * @description Saiu do torneio em andamento (TDM: tirado do time sem ficar de
+             *     reserva). Continua inscrito como histórico, sem time.
+             */
+            dropped: boolean;
+            /**
              * @description Saiu da comunidade (ou foi removido). Só fica inscrito assim em
              *     torneio iniciado, como histórico; no em andamento, o time dele também
              *     desistiu, se ninguém mais dele ficou.
@@ -5408,6 +5451,15 @@ export interface components {
          * @enum {string}
          */
         PickOrder: "alternating" | "blind" | "open";
+        /** @description Tirar um jogador do time durante o torneio, sem pôr ninguém no lugar. */
+        PlayerRemoval: {
+            destination: components["schemas"]["RemovalDestination"];
+            /**
+             * Format: int64
+             * @description `user_id` de um jogador do time (pode ter saído da comunidade).
+             */
+            player: number;
+        };
         /** @description A conta nova de quem entrou por um provedor que ainda não tinha conta. */
         ProviderSignup: {
             /**
@@ -5600,6 +5652,11 @@ export interface components {
             /** Format: int32 */
             of: number;
         };
+        /**
+         * @description Para onde vai o jogador tirado do time sem substituto.
+         * @enum {string}
+         */
+        RemovalDestination: "reserve" | "dropped";
         /** @description Anular o último mapa para ser jogado de novo. */
         ReplayGame: {
             /** @description Nota opcional no histórico, até 280 caracteres. */
@@ -5874,7 +5931,7 @@ export interface components {
          *     membro, no perfil dele na comunidade.
          * @enum {string}
          */
-        Situation: "registered" | "check_in_pending" | "checked_in" | "missed_check_in" | "reserve" | "playing" | "tie_pending" | "eliminated" | "withdrawn" | "champion" | "awaiting_stage" | "stage_check_in_pending" | "substitute";
+        Situation: "registered" | "check_in_pending" | "checked_in" | "missed_check_in" | "reserve" | "dropped" | "playing" | "tie_pending" | "eliminated" | "withdrawn" | "champion" | "awaiting_stage" | "stage_check_in_pending" | "substitute";
         /** @enum {string} */
         SourceOutcome: "winner" | "loser";
         /** @description Um candidato à fase: um time que jogou a anterior. */
@@ -6160,8 +6217,8 @@ export interface components {
         Substitution: {
             /**
              * Format: int64
-             * @description Quem entra: um reserva (inscrito sem time) ou outro membro ativo da
-             *     comunidade, que fica inscrito já no time.
+             * @description Quem entra: um reserva (inscrito sem time, que não saiu do torneio)
+             *     ou outro membro ativo da comunidade, que fica inscrito já no time.
              */
             in: number;
             /**
@@ -6395,6 +6452,11 @@ export interface components {
             /** @description `user_id` de quem fez check-in, entre todos os inscritos. */
             checked_in: number[];
             /**
+             * @description Quem saiu do torneio em andamento, na ordem de inscrição: sem time,
+             *     fora dos reservas e de toda substituição.
+             */
+            dropped: components["schemas"]["FormationPlayer"][];
+            /**
              * @description O torneio tem check-in: só quem fez entra num time que vai para a
              *     chave.
              */
@@ -6406,7 +6468,7 @@ export interface components {
             registration_order: number[];
             /**
              * @description Os inscritos sem time, na ordem de inscrição (no TDM em andamento,
-             *     também quem foi substituído).
+             *     também quem foi substituído ou tirado do time para a reserva).
              */
             reserves: components["schemas"]["FormationPlayer"][];
             /**
@@ -16990,7 +17052,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Início desfeito (iniciou por engano): volta para o check-in, ou para a inscrição sem check-in. Inscrições, check-ins e seeds continuam como estavam, menos as de quem desistiu ou saiu da comunidade, que saem */
+            /** @description Início desfeito (iniciou por engano): volta para o check-in, ou para a inscrição sem check-in. Inscrições, check-ins e seeds continuam como estavam, menos as de quem desistiu, saiu do torneio (tirado do time, `dropped`) ou saiu da comunidade, que saem */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -17370,6 +17432,91 @@ export interface operations {
             };
         };
     };
+    remove_player: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+                /** @description Id do time */
+                team: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayerRemoval"];
+            };
+        };
+        responses: {
+            /** @description Com o torneio em andamento, `player` sai do time sem substituto e o time joga desfalcado, sem W.O., a partir do próximo mapa enviado. `reserve`: fica inscrito, sem time (reserva). `dropped`: sai do torneio (fica inscrito como histórico, fora dos reservas e de toda substituição; ao desfazer o início, perde a inscrição). Se era o capitão, a capitania passa ao jogador do time na comunidade inscrito há mais tempo. Quem sai recebe o aviso `team.moved_to_reserve` ou `team.dropped` (se continua na comunidade) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamFormation"];
+                };
+            };
+            /** @description request.invalid_path */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.forbidden (só organizer ou owner) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found, team.not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tournament.not_tdm, tournament.not_in_progress, team.not_in_bracket, team.withdrawn (desistiu), team.last_active_player (é o último jogador do time na comunidade: o caso é a desistência) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description team.member_invalid (não é jogador do time), request.invalid_body */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     substitute: {
         parameters: {
             query?: never;
@@ -17435,7 +17582,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description tournament.not_tdm, tournament.not_in_progress, team.not_in_bracket, team.withdrawn (desistiu), team.player_in_team (quem entra já joga num time) */
+            /** @description tournament.not_tdm, tournament.not_in_progress, team.not_in_bracket, team.withdrawn (desistiu), team.player_in_team (quem entra já joga num time), team.player_dropped (quem entra saiu do torneio) */
             409: {
                 headers: {
                     [name: string]: unknown;

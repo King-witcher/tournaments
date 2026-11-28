@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update participants set team_id = null, dropped_at = now(), dropped_by = $3\n           where tournament_id = $1 and user_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7f694c4a85d43fb0550ef7914d22cfa2ba9a6634560daad732112144a58d9f8c"
+}

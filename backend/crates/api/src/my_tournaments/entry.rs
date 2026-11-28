@@ -102,7 +102,8 @@ async fn entry<R>(
         .as_ref()
         .and_then(|u| u.team.as_ref())
         .map(StoredTeam::view);
-    let formed = user_team.is_some_and(|u| u.any_formed);
+    let formed = user_team.as_ref().is_some_and(|u| u.any_formed);
+    let dropped = user_team.as_ref().is_some_and(|u| u.dropped);
     let before = Situation::before_bracket(tournament.status, checked_in);
     let stage_of = |n: i16| u16::try_from(n).ok();
     let (situation, stage, placement, next_match) = match (before, final_place) {
@@ -130,6 +131,7 @@ async fn entry<R>(
             (situation, stage_of(place.stage), placement, place.next)
         }
     };
+    let situation = situation.or_dropped(dropped);
     Ok(MyTournament {
         tenant_slug: member.slug.clone(),
         tenant_name: member.name.clone(),

@@ -366,10 +366,13 @@ pub struct UserTeam {
     /// O torneio já tem algum time (no TDM antes do início: quem está fora
     /// de todos fica de reserva).
     pub any_formed: bool,
+    /// Ele saiu do torneio em andamento (`participants.dropped_at`): sem
+    /// time e sem ser reserva.
+    pub dropped: bool,
 }
 
-/// O time de `user_id` em cada torneio de `tournaments` e se o torneio já
-/// tem algum time, numa query só (a lista dos torneios de quem vê e o perfil
+/// O time de `user_id` em cada torneio de `tournaments`, se o torneio já
+/// tem algum time e se ele saiu do torneio, numa query só (a lista dos torneios de quem vê e o perfil
 /// do membro), na ordem de `tournaments`. Os ids entram por `(select $1)`
 /// para o Postgres reusar o plano genérico (`stage_rows` em `matches` diz
 /// por quê).
@@ -382,6 +385,7 @@ pub async fn of_user_in(
     let rows = sqlx::query!(
         r#"select q.id as "tournament_id!",
                   exists(select 1 from teams x where x.tournament_id = q.id) as "formed!",
+                  coalesce(me.dropped_at is not null, false) as "dropped!",
                   t.id as "id?", t.name as "name?", t.seed as "seed?", t.rating_at_start, t.captain as "captain?",
                   t.withdrawn_at as "withdrawn_at?",
                   p.user_id as "user_id?", m.nickname as "nickname?", coalesce(u.avatar_key, u.avatar_url) as "avatar_url?",
@@ -398,10 +402,11 @@ pub async fn of_user_in(
     )
     .fetch_all(conn)
     .await?;
-    let mut formed: HashMap<i64, bool> = HashMap::new();
+    // Por torneio: se tem algum time e se ele saiu.
+    let mut state: HashMap<i64, (bool, bool)> = HashMap::new();
     let mut members: HashMap<i64, Vec<Row>> = HashMap::new();
     for r in rows {
-        formed.insert(r.tournament_id, r.formed);
+        state.insert(r.tournament_id, (r.formed, r.dropped));
         let (Some(id), Some(captain), Some(user_id), Some(nickname)) =
             (r.id, r.captain, r.user_id, r.nickname)
         else {
@@ -423,9 +428,13 @@ pub async fn of_user_in(
     }
     Ok(ids
         .iter()
-        .map(|id| UserTeam {
-            team: group(members.remove(id).unwrap_or_default()).pop(),
-            any_formed: formed.get(id).copied().unwrap_or_default(),
+        .map(|id| {
+            let (any_formed, dropped) = state.get(id).copied().unwrap_or_default();
+            UserTeam {
+                team: group(members.remove(id).unwrap_or_default()).pop(),
+                any_formed,
+                dropped,
+            }
         })
         .collect())
 }

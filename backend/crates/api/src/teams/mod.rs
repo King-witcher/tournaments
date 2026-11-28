@@ -17,13 +17,16 @@
 //! No TDM (times de 2 a 4): a formação antes do início (`formation`: ver os
 //! times e os reservas, salvar o arranjo inteiro; o sorteio, que lê o rating,
 //! fica em `lifecycle` com `draw_teams`), o nome e o capitão e a
-//! substituição durante o torneio (`roster`). A escalação de cada mapa (quem
-//! está no time e na comunidade no envio) é gravada pelo banco.
+//! substituição durante o torneio (`roster`) e o jogador tirado do time sem
+//! substituto, para a reserva ou para fora do torneio (`removal`). A
+//! escalação de cada mapa (quem está no time e na comunidade no envio) é
+//! gravada pelo banco.
 //! No registro de auditoria, o time é o alvo dos `team.*` pelo nome
 //! (`audit_target`; no duelo, o jogador).
 
 mod db;
 mod formation;
+mod removal;
 mod roster;
 mod seed_order;
 mod seeding;
@@ -53,4 +56,5 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(formation::save_team_formation))
         .routes(routes!(roster::update_team))
         .routes(routes!(roster::substitute))
+        .routes(routes!(removal::remove_player))
 }

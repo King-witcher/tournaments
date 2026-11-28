@@ -18,7 +18,6 @@ import { useTeamName } from "../hooks/use-team-name";
 import { teamBlockId } from "../lib/focus";
 import { CaptainModal } from "./captain-modal";
 import { RenameTeamModal } from "./rename-team-modal";
-import { type Candidate, SubstitutionModal } from "./substitution-modal";
 
 type Props = {
   tenant: string;
@@ -26,20 +25,18 @@ type Props = {
   team: components["schemas"]["Team"];
   /** Renomear e trocar o capitão: até o torneio encerrar. */
   editable: boolean;
-  /** Substituir e marcar desistência: em andamento, time da chave que não desistiu. */
+  /** Marcar desistência: em andamento, time da chave que não desistiu. */
   inPlay: boolean;
-  /** Para a substituição: os reservas ativos e os membros não inscritos. */
-  reserves: Candidate[];
-  others: Candidate[];
 };
 
-type Dialog = "rename" | "captain" | "substitute";
+type Dialog = "rename" | "captain";
 
 /**
  * O ⋯ de um time na seção Times, para a organização: renomear, trocar o
- * capitão, substituir um jogador e marcar a desistência do time (com a
- * pergunta). Depois, a página recarrega e o foco volta ao menu (ou ao bloco
- * do time, se o menu sumiu).
+ * capitão e marcar a desistência do time (com a pergunta). Substituir e
+ * tirar do time ficam no ⋯ de cada jogador (`PlayerActions`). Depois, a
+ * página recarrega e o foco volta ao menu (ou ao bloco do time, se o menu
+ * sumiu).
  */
 export function TeamActions({
   tenant,
@@ -47,8 +44,6 @@ export function TeamActions({
   team,
   editable,
   inPlay,
-  reserves,
-  others,
 }: Props) {
   const t = useTranslations("Team");
   const name = useTeamName()(team);
@@ -80,10 +75,6 @@ export function TeamActions({
     }
   }
   if (inPlay) {
-    items.push({
-      label: t("substitute.open"),
-      onSelect: () => setDialog("substitute"),
-    });
     items.push({
       label: t("withdraw.open"),
       destructive: true,
@@ -117,15 +108,6 @@ export function TeamActions({
       )}
       {dialog === "captain" && (
         <CaptainModal {...modal} onClose={close} onDone={done} />
-      )}
-      {dialog === "substitute" && (
-        <SubstitutionModal
-          {...modal}
-          reserves={reserves}
-          others={others}
-          onClose={close}
-          onDone={done}
-        />
       )}
     </div>
   );

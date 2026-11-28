@@ -66,8 +66,12 @@ pub enum Situation {
     MissedCheckIn,
     /// TDM: fora de todo time. Antes do início, com algum time já formado
     /// (inscreveu-se ou fez o check-in depois); depois, o torneio começou com
-    /// ele de reserva, ou ele foi substituído.
+    /// ele de reserva, ou ele foi substituído ou tirado do time para a
+    /// reserva.
     Reserve,
+    /// TDM: tirado do time com o torneio em andamento e fora dele (não é
+    /// reserva).
+    Dropped,
     /// Na chave e ainda vivo (no round robin e no suíço, até a fase terminar).
     Playing,
     /// As séries da fase acabaram e ele está num empate que espera a decisão

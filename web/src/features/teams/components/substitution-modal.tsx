@@ -9,7 +9,6 @@ import type { components } from "@/shared/api/schema";
 import { useApiAction } from "@/shared/api/use-api-action";
 import { FormModal } from "@/shared/ui/form-modal";
 import { Select } from "@/shared/ui/select";
-import { useTeamName } from "../hooks/use-team-name";
 
 /** Quem pode entrar no time. */
 export type Candidate = { userId: number; nickname: string };
@@ -18,6 +17,8 @@ type Props = {
   tenant: string;
   tournament: string;
   team: components["schemas"]["Team"];
+  /** Quem sai: o jogador do ⋯ que abriu (mesmo quem saiu da comunidade). */
+  out: components["schemas"]["TeamMember"];
   /** Os reservas que continuam na comunidade, na ordem de inscrição. */
   reserves: Candidate[];
   /** Membros ativos da comunidade que não estão inscritos. */
@@ -28,15 +29,16 @@ type Props = {
 };
 
 /**
- * "Substituir jogador", para a organização com o torneio em andamento: quem
- * sai (um jogador do time, mesmo quem saiu da comunidade) e quem entra (um
- * reserva ou outro membro ativo, em grupos separados). Vale a partir do
- * próximo mapa enviado; quem sai fica inscrito, de reserva.
+ * "Substituir {jogador}", para a organização com o torneio em andamento,
+ * aberto pelo ⋯ do jogador que sai: quem entra (um reserva ou outro membro
+ * ativo, em grupos separados). Vale a partir do próximo mapa enviado; quem
+ * sai fica inscrito, de reserva.
  */
 export function SubstitutionModal({
   tenant,
   tournament,
   team,
+  out,
   reserves,
   others,
   returnFocusTo,
@@ -45,11 +47,10 @@ export function SubstitutionModal({
 }: Props) {
   const t = useTranslations("Team.substitute");
   const tMember = useTranslations("Member");
-  const teamName = useTeamName();
   const { run, pending, error } = useApiAction();
-  const [out, setOut] = useState("");
   const [enter, setEnter] = useState("");
   const none = reserves.length === 0 && others.length === 0;
+  const name = shownNickname(out.nickname, tMember("deletedAccount"));
   const option = (c: Candidate) => (
     <option key={c.userId} value={c.userId}>
       {shownNickname(c.nickname, tMember("deletedAccount"))}
@@ -58,10 +59,10 @@ export function SubstitutionModal({
 
   return (
     <FormModal
-      title={t("title", { name: teamName(team) })}
+      title={t("title", { name })}
       submitLabel={t("submit")}
       pending={pending}
-      submitDisabled={none || out === "" || enter === ""}
+      submitDisabled={none || enter === ""}
       error={error}
       returnFocusTo={returnFocusTo}
       onClose={onClose}
@@ -72,47 +73,30 @@ export function SubstitutionModal({
               "/tenants/{slug}/tournaments/{tournament}/teams/{team}/substitution",
               {
                 params: { path: { slug: tenant, tournament, team: team.id } },
-                body: { out: Number(out), in: Number(enter) },
+                body: { out: out.user_id, in: Number(enter) },
               },
             ),
           onDone,
         )
       }
     >
-      <p>{t("hint")}</p>
+      <p>{t("hint", { name })}</p>
       {none ? (
         <p>{t("noCandidates")}</p>
       ) : (
-        <>
-          <Select
-            labelText={t("out")}
-            value={out}
-            onChange={(event) => setOut(event.target.value)}
-          >
-            <option value="">{t("choose")}</option>
-            {team.members.map((m) => {
-              const name = shownNickname(m.nickname, tMember("deletedAccount"));
-              return (
-                <option key={m.user_id} value={m.user_id}>
-                  {m.left ? t("left", { name }) : name}
-                </option>
-              );
-            })}
-          </Select>
-          <Select
-            labelText={t("in")}
-            value={enter}
-            onChange={(event) => setEnter(event.target.value)}
-          >
-            <option value="">{t("choose")}</option>
-            {reserves.length > 0 && (
-              <optgroup label={t("reserves")}>{reserves.map(option)}</optgroup>
-            )}
-            {others.length > 0 && (
-              <optgroup label={t("members")}>{others.map(option)}</optgroup>
-            )}
-          </Select>
-        </>
+        <Select
+          labelText={t("in")}
+          value={enter}
+          onChange={(event) => setEnter(event.target.value)}
+        >
+          <option value="">{t("choose")}</option>
+          {reserves.length > 0 && (
+            <optgroup label={t("reserves")}>{reserves.map(option)}</optgroup>
+          )}
+          {others.length > 0 && (
+            <optgroup label={t("members")}>{others.map(option)}</optgroup>
+          )}
+        </Select>
       )}
     </FormModal>
   );

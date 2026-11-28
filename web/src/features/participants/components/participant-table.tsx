@@ -85,7 +85,7 @@ export async function ParticipantTable({ tenant, slug }: Props) {
       participants.some((p) => p.checked_in));
   // Só com o que dizer: sem check-in valendo, ninguém tem marca na coluna.
   const showState =
-    showCheckIn || participants.some((p) => p.left || p.withdrawn);
+    showCheckIn || participants.some((p) => p.left || p.withdrawn || p.dropped);
 
   const rows = listed.map((p) => {
     const checkIn =

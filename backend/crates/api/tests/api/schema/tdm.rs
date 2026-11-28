@@ -225,3 +225,63 @@ async fn a_team_pick_is_of_a_player_of_that_side() {
     );
     exec(&db, &pick("a", p[1].id, "pick")).await.unwrap();
 }
+
+#[tokio::test]
+async fn whoever_drops_out_is_teamless_and_only_after_the_start() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = crate::matches::players(&app, &db, &ana, 4).await;
+    let teams = formed(
+        &app,
+        &ana,
+        tdm(2, json!({})),
+        2,
+        &[&p[0], &p[1], &p[2], &p[3]],
+    )
+    .await;
+    let drop = |user: &User| {
+        format!(
+            "update participants set team_id = null, dropped_at = now() where user_id = {}",
+            user.id
+        )
+    };
+    // Antes do início, quem não joga cancela a inscrição.
+    assert_eq!(
+        rejected(exec(&db, &drop(&p[1])).await),
+        rule(CHECK, "participants_dropped_after_start")
+    );
+    let order = json!({ "team_ids": teams });
+    let (status, body) = put(&app, &format!("{COPA}/seeding"), &ana, order).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) = post_empty(&app, &format!("{COPA}/start"), &ana).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    for (sql, name) in [
+        (
+            format!(
+                "update participants set dropped_at = now() where user_id = {}",
+                p[1].id
+            ),
+            "participants_dropped_teamless",
+        ),
+        (
+            format!(
+                "update participants set dropped_by = {} where user_id = {}",
+                ana.id, p[1].id
+            ),
+            "participants_dropped_by_requires_dropped",
+        ),
+    ] {
+        assert_eq!(rejected(exec(&db, &sql).await), rule(CHECK, name), "{sql}");
+    }
+    exec(&db, &drop(&p[1])).await.unwrap();
+    // Quem saiu não volta a um time.
+    let back = format!(
+        "update participants set team_id = {} where user_id = {}",
+        teams[0], p[1].id
+    );
+    assert_eq!(
+        rejected(exec(&db, &back).await),
+        rule(CHECK, "participants_dropped_teamless")
+    );
+}

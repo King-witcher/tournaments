@@ -32,6 +32,16 @@ pub async fn formation(
 ) -> Result<TeamFormation, sqlx::Error> {
     let teams = db::list(conn, tournament.id, false).await?;
     let players = db::players(conn, tournament.id).await?;
+    let (dropped, teamless): (Vec<_>, Vec<_>) = players
+        .iter()
+        .filter(|p| p.team_id.is_none())
+        .partition(|p| p.dropped);
+    let view = |p: &&db::Player| FormationPlayer {
+        user_id: p.user_id,
+        nickname: p.nickname.clone(),
+        avatar_url: p.avatar_url.clone(),
+        left: p.left,
+    };
     Ok(TeamFormation {
         team_size: tournament.setup.team_size,
         has_check_in: tournament.schedule.has_check_in(),
@@ -42,16 +52,8 @@ pub async fn formation(
             .map(|p| p.user_id)
             .collect(),
         registration_order: players.iter().map(|p| p.user_id).collect(),
-        reserves: players
-            .into_iter()
-            .filter(|p| p.team_id.is_none())
-            .map(|p| FormationPlayer {
-                user_id: p.user_id,
-                nickname: p.nickname,
-                avatar_url: p.avatar_url,
-                left: p.left,
-            })
-            .collect(),
+        reserves: teamless.iter().map(view).collect(),
+        dropped: dropped.iter().map(view).collect(),
     })
 }
 

@@ -9,23 +9,36 @@ create table participants (
     checked_in_at timestamp with time zone,
     checked_in_by bigint,
     team_id bigint,
+    -- Saiu do torneio em andamento (fora de todo time, sem ser reserva); nulo: não saiu.
+    dropped_at timestamp with time zone,
+    -- Quem o tirou (a organização, ou ele mesmo); nulo se não saiu ou se a conta de quem tirou foi excluída.
+    dropped_by bigint,
     constraint participants_pkey PRIMARY KEY (tournament_id, user_id),
     constraint participants_added_by_fkey FOREIGN KEY (tenant_id, added_by) REFERENCES tenant_members(tenant_id, user_id) ON DELETE SET NULL (added_by),
     constraint participants_checked_in_by_fkey FOREIGN KEY (tenant_id, checked_in_by) REFERENCES tenant_members(tenant_id, user_id) ON DELETE SET NULL (checked_in_by),
+    -- Quem tirou é membro da comunidade; a autoria some com ele.
+    constraint participants_dropped_by_fkey FOREIGN KEY (tenant_id, dropped_by) REFERENCES tenant_members(tenant_id, user_id) ON DELETE SET NULL (dropped_by),
     constraint participants_team_id_fkey FOREIGN KEY (tournament_id, team_id) REFERENCES teams(tournament_id, id) ON DELETE SET NULL (team_id),
     constraint participants_tenant_id_tournament_id_fkey FOREIGN KEY (tenant_id, tournament_id) REFERENCES tournaments(tenant_id, id) ON DELETE CASCADE,
     constraint participants_tenant_id_user_id_fkey FOREIGN KEY (tenant_id, user_id) REFERENCES tenant_members(tenant_id, user_id) ON DELETE CASCADE,
-    constraint participants_check CHECK (checked_in_by IS NULL OR checked_in_at IS NOT NULL)
+    constraint participants_check CHECK (checked_in_by IS NULL OR checked_in_at IS NOT NULL),
+    -- Só tem autor da saída quem saiu.
+    constraint participants_dropped_by_requires_dropped CHECK (dropped_by IS NULL OR dropped_at IS NOT NULL),
+    -- Quem saiu do torneio não está em nenhum time.
+    constraint participants_dropped_teamless CHECK (dropped_at IS NULL OR team_id IS NULL)
 );
 
 CREATE INDEX participants_added_by_idx ON participants USING btree (tenant_id, added_by) WHERE (added_by IS NOT NULL);
 CREATE INDEX participants_checked_in_by_idx ON participants USING btree (tenant_id, checked_in_by) WHERE (checked_in_by IS NOT NULL);
+CREATE INDEX participants_dropped_by_idx ON participants USING btree (tenant_id, dropped_by) WHERE (dropped_by IS NOT NULL);
 CREATE INDEX participants_member_idx ON participants USING btree (tenant_id, user_id);
 CREATE INDEX participants_team_idx ON participants USING btree (tournament_id, team_id) WHERE (team_id IS NOT NULL);
 
 CREATE TRIGGER participants_capacity BEFORE INSERT ON participants FOR EACH ROW EXECUTE FUNCTION participants_capacity();
 CREATE TRIGGER participants_captain_handover BEFORE DELETE ON participants FOR EACH ROW EXECUTE FUNCTION participants_captain_handover();
 CREATE TRIGGER participants_check_in_on_entry BEFORE INSERT ON participants FOR EACH ROW EXECUTE FUNCTION participants_check_in_on_entry();
+-- Só sai do torneio quem está num torneio iniciado.
+CREATE TRIGGER participants_dropped_after_start BEFORE INSERT OR UPDATE OF dropped_at ON participants FOR EACH ROW EXECUTE FUNCTION participants_dropped_after_start();
 CREATE TRIGGER participants_frozen_after_start BEFORE INSERT OR DELETE OR UPDATE ON participants FOR EACH ROW EXECUTE FUNCTION participants_frozen_after_start();
 CREATE TRIGGER participants_member_active BEFORE INSERT ON participants FOR EACH ROW EXECUTE FUNCTION participants_member_active();
 CREATE TRIGGER participants_not_in_draft BEFORE INSERT ON participants FOR EACH ROW EXECUTE FUNCTION participants_not_in_draft();
@@ -81,6 +94,24 @@ begin
     then
         raise exception 'inscrição durante o check-in entra com check-in (torneio %)', new.tournament_id
             using errcode = 'check_violation', constraint = 'participants_check_in_on_entry';
+    end if;
+    return new;
+end $function$;
+
+-- Recusa a saída do torneio (dropped_at) antes do início.
+CREATE OR REPLACE FUNCTION participants_dropped_after_start()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+begin
+    perform lock_tournament(new.tournament_id);
+    if new.dropped_at is not null
+       and (tg_op = 'INSERT' or old.dropped_at is null)
+       and not tournament_started(new.tournament_id)
+    then
+        raise exception 'inscrito % sai do torneio % que não começou', new.user_id,
+                new.tournament_id
+            using errcode = 'check_violation', constraint = 'participants_dropped_after_start';
     end if;
     return new;
 end $function$;

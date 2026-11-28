@@ -13,7 +13,8 @@
     "notCheckedIn": "Sem check-in",
     "missedCheckIn": "fora da chave, sem check-in",
     "withdrawn": "desistiu",
-    "left": "saiu"
+    "left": "saiu",
+    "dropped": "saiu do time"
   },
   "seed": "#{seed}",
   "actionsFor": "Ações de {name}",
@@ -61,6 +62,7 @@
     "rank": "{rank}º",
     "range": "{from}º–{to}º",
     "reserve": "Reserva, sem time",
+    "dropped": "Saiu do time",
     "tie_pending": "Empate no {place}, a organização vai decidir",
     "substitute": "Suplente na fase {stage}",
     "awaiting_stage": "Esperando a fase {stage}",

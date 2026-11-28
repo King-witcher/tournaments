@@ -43,6 +43,15 @@ impl Situation {
             Place::Substitute => (Self::Substitute, None),
         }
     }
+
+    /// No TDM, quem está fora de todo time e saiu do torneio (`dropped`) não
+    /// é reserva.
+    pub const fn or_dropped(self, dropped: bool) -> Self {
+        match self {
+            Self::Reserve if dropped => Self::Dropped,
+            other => other,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -102,5 +111,12 @@ mod tests {
             (Situation::StageCheckInPending, None)
         );
         assert_eq!(of(Place::Substitute), (Situation::Substitute, None));
+    }
+
+    #[test]
+    fn dropped_replaces_only_reserve() {
+        assert_eq!(Situation::Reserve.or_dropped(true), Situation::Dropped);
+        assert_eq!(Situation::Reserve.or_dropped(false), Situation::Reserve);
+        assert_eq!(Situation::Playing.or_dropped(true), Situation::Playing);
     }
 }

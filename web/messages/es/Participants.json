@@ -13,7 +13,8 @@
     "notCheckedIn": "Sin check-in",
     "missedCheckIn": "fuera de la llave, sin check-in",
     "withdrawn": "abandonó",
-    "left": "salió"
+    "left": "salió",
+    "dropped": "salió del equipo"
   },
   "seed": "#{seed}",
   "actionsFor": "Acciones de {name}",
@@ -61,6 +62,7 @@
     "rank": "{rank}.º",
     "range": "{from}.º–{to}.º",
     "reserve": "Suplente, sin equipo",
+    "dropped": "Salió del equipo",
     "tie_pending": "Empate en el {place}, la organización va a decidir",
     "substitute": "Suplente en la fase {stage}",
     "awaiting_stage": "Esperando la fase {stage}",

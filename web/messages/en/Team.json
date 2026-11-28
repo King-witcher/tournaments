@@ -77,17 +77,26 @@
     "submit": "Save captain"
   },
   "substitute": {
-    "open": "Substitute player",
-    "title": "Substitute player in {name}",
-    "hint": "Applies from the next submitted game. The player leaving becomes a reserve.",
-    "out": "Leaving",
+    "open": "Substitute",
+    "title": "Substitute {name}",
+    "hint": "Applies from the next submitted game. {name} becomes a reserve.",
     "in": "Joining",
     "choose": "Choose…",
     "reserves": "Reserves",
     "members": "Other community members",
-    "left": "{name} (left)",
     "submit": "Substitute",
     "noCandidates": "There are no reserves or other active community members to join."
+  },
+  "remove": {
+    "open": "Remove from team",
+    "title": "Remove {name} from the team",
+    "effect": "Applies from the next submitted game. {team} plays on with {count, plural, one {# player} other {# players}}, without a walkover.",
+    "destination": "What happens to {name}",
+    "reserve": "Becomes a reserve",
+    "reserveHint": "Can rejoin a team in a substitution.",
+    "dropped": "Leaves the tournament",
+    "droppedHint": "Not listed as a reserve and can't rejoin any team.",
+    "submit": "Remove from team"
   },
   "withdraw": {
     "open": "Mark withdrawal",

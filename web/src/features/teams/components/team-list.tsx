@@ -11,6 +11,7 @@ import { TeamState } from "./team-state";
 import { TeamsColumn } from "./teams-column";
 
 type Team = components["schemas"]["Team"];
+type TeamMember = components["schemas"]["TeamMember"];
 
 type Props = {
   tenant: string;
@@ -19,21 +20,28 @@ type Props = {
   checkIn: boolean;
   /** Já começou: o seed antes do nome, sem o que falta nem vaga livre. */
   started: boolean;
+  /** Em andamento: o time da chave desfalcado mostra quantos faltam. */
+  inProgress?: boolean;
   /** As ações de cada time (o ⋯ da organização, o "Renomear" do capitão). */
   teamActions?: (team: Team) => ReactNode;
+  /** O ⋯ de cada jogador (substituir, tirar do time), da organização. */
+  playerActions?: (team: Team, player: TeamMember) => ReactNode;
 };
 
 /**
  * A formação só para ler: os times (nome, o que falta, jogadores com o capitão
  * marcado e as vagas livres) e os reservas, com o apelido levando à página da
- * pessoa.
+ * pessoa. Depois de iniciar, a organização tem as ações de cada time e de cada
+ * jogador.
  */
 export function TeamList({
   tenant,
   formation,
   checkIn,
   started,
+  inProgress,
   teamActions,
+  playerActions,
 }: Props) {
   const t = useTranslations("Team.teams");
   const checkedIn = new Set(formation.checked_in);
@@ -55,6 +63,7 @@ export function TeamList({
                   formation={formation}
                   checkIn={checkIn}
                   started={started}
+                  inProgress={inProgress}
                 />
               }
               actions={teamActions?.(team)}
@@ -73,6 +82,7 @@ export function TeamList({
                   captain={m.user_id === team.captain}
                   checkedIn={mark(m.user_id)}
                   left={m.left}
+                  actions={playerActions?.(team, m)}
                 />
               ))}
             </TeamBlock>

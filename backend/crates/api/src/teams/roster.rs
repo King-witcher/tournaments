@@ -6,6 +6,7 @@
 //! escolha simultânea muda na hora.
 
 use axum::{Json, extract::State};
+use sqlx::PgConnection;
 
 use super::{
     db,
@@ -18,7 +19,7 @@ use crate::{
     audit::{self, Action, Changes},
     shared::{ApiError, ErrorBody, JsonBody, PathParams, text::clean_text},
     tenants::{Organizer, Role, TenantMember},
-    tournaments::{self, TournamentStatus},
+    tournaments::{self, StoredTournament, TournamentStatus},
 };
 
 /// Tamanho do nome do time (o mesmo check está na tabela).
@@ -107,6 +108,36 @@ pub async fn update_team(
     Ok(Json(formation))
 }
 
+/// O torneio TDM em andamento, travado, e o time `path.team`, travado: o que
+/// a substituição e a saída de um jogador conferem. 409
+/// `tournament.not_tdm`, `tournament.not_in_progress`, `team.not_in_bracket`
+/// (ficou fora da chave) e `team.withdrawn` (desistiu).
+pub(super) async fn in_play<R>(
+    conn: &mut PgConnection,
+    member: &TenantMember<R>,
+    path: &TeamPath,
+) -> Result<(StoredTournament, db::TeamRow), ApiError> {
+    let tournament = tournaments::find_for_update(conn, member.tenant, &path.tournament, None)
+        .await?
+        .ok_or(NOT_FOUND)?;
+    if !tournament.setup.teams() {
+        return Err(ApiError::conflict("tournament.not_tdm"));
+    }
+    if tournament.status != TournamentStatus::InProgress {
+        return Err(ApiError::conflict("tournament.not_in_progress"));
+    }
+    let team = db::lock_team(conn, tournament.id, path.team)
+        .await?
+        .ok_or(TEAM_NOT_FOUND)?;
+    if team.seed.is_none() {
+        return Err(ApiError::conflict("team.not_in_bracket"));
+    }
+    if team.withdrawn {
+        return Err(ApiError::conflict("team.withdrawn"));
+    }
+    Ok((tournament, team))
+}
+
 #[utoipa::path(
     post,
     path = "/tenants/{slug}/tournaments/{tournament}/teams/{team}/substitution",
@@ -123,7 +154,7 @@ pub async fn update_team(
         (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
         (status = FORBIDDEN, body = ErrorBody, description = "tenant.forbidden (só organizer ou owner)"),
         (status = NOT_FOUND, body = ErrorBody, description = "tenant.not_found, tournament.not_found, team.not_found, member.not_found (quem entra não é membro ativo)"),
-        (status = CONFLICT, body = ErrorBody, description = "tournament.not_tdm, tournament.not_in_progress, team.not_in_bracket, team.withdrawn (desistiu), team.player_in_team (quem entra já joga num time)"),
+        (status = CONFLICT, body = ErrorBody, description = "tournament.not_tdm, tournament.not_in_progress, team.not_in_bracket, team.withdrawn (desistiu), team.player_in_team (quem entra já joga num time), team.player_dropped (quem entra saiu do torneio)"),
         (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "team.member_invalid (quem sai não é do time, ou é o mesmo que entra), request.invalid_body"),
     )
 )]
@@ -134,24 +165,7 @@ pub async fn substitute(
     JsonBody(body): JsonBody<Substitution>,
 ) -> Result<Json<TeamFormation>, ApiError> {
     let mut tx = state.db.begin().await?;
-    let tournament = tournaments::find_for_update(&mut tx, member.tenant, &path.tournament, None)
-        .await?
-        .ok_or(NOT_FOUND)?;
-    if !tournament.setup.teams() {
-        return Err(ApiError::conflict("tournament.not_tdm"));
-    }
-    if tournament.status != TournamentStatus::InProgress {
-        return Err(ApiError::conflict("tournament.not_in_progress"));
-    }
-    let team = db::lock_team(&mut tx, tournament.id, path.team)
-        .await?
-        .ok_or(TEAM_NOT_FOUND)?;
-    if team.seed.is_none() {
-        return Err(ApiError::conflict("team.not_in_bracket"));
-    }
-    if team.withdrawn {
-        return Err(ApiError::conflict("team.withdrawn"));
-    }
+    let (tournament, team) = in_play(&mut tx, &member, &path).await?;
     if !team.members.contains(&body.out) || body.out == body.sub {
         return Err(ApiError::invalid("team.member_invalid"));
     }
@@ -160,6 +174,7 @@ pub async fn substitute(
         Some(p) if p.team_id.is_some() => {
             return Err(ApiError::conflict("team.player_in_team"));
         }
+        Some(p) if p.dropped => return Err(ApiError::conflict("team.player_dropped")),
         Some(p) if p.left => return Err(ApiError::not_found("member.not_found")),
         Some(_) => {
             db::set_team(&mut tx, tournament.id, body.sub, Some(team.id)).await?;

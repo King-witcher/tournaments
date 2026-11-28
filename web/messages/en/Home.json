@@ -26,6 +26,7 @@
       "withdrawn": "Withdrew",
       "champion": "1st place, you won",
       "reserve": "Reserve, no team",
+      "dropped": "Left the team",
       "tie_pending": "Tied for {place}, the organizers will decide",
       "substitute": "Substitute in stage {stage}",
       "awaiting_stage": "Waiting for stage {stage}",

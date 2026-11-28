@@ -77,17 +77,26 @@
     "submit": "Salvar capitão"
   },
   "substitute": {
-    "open": "Substituir jogador",
-    "title": "Substituir jogador em {name}",
-    "hint": "Vale a partir da próxima partida enviada. Quem sai fica de reserva.",
-    "out": "Quem sai",
+    "open": "Substituir",
+    "title": "Substituir {name}",
+    "hint": "Vale a partir da próxima partida enviada. {name} fica de reserva.",
     "in": "Quem entra",
     "choose": "Escolha…",
     "reserves": "Reservas",
     "members": "Outros membros da comunidade",
-    "left": "{name} (saiu)",
     "submit": "Substituir",
     "noCandidates": "Não há reservas nem outros membros ativos da comunidade para entrar."
+  },
+  "remove": {
+    "open": "Tirar do time",
+    "title": "Tirar {name} do time",
+    "effect": "Vale a partir da próxima partida enviada. {team} segue com {count, plural, one {# jogador} other {# jogadores}}, sem W.O.",
+    "destination": "O que acontece com {name}",
+    "reserve": "Fica de reserva",
+    "reserveHint": "Pode voltar a um time numa substituição.",
+    "dropped": "Sai do torneio",
+    "droppedHint": "Não fica entre os reservas e não volta a nenhum time.",
+    "submit": "Tirar do time"
   },
   "withdraw": {
     "open": "Marcar desistência",

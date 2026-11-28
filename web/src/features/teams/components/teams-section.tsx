@@ -7,19 +7,23 @@ import { serverApi } from "@/shared/api/server";
 import { Notice } from "@/shared/ui/notice";
 import { checkInShown } from "../lib/formation";
 import { getFormation } from "../server";
+import { PlayerActions } from "./player-actions";
 import { RenameTeamButton } from "./rename-team-button";
 import type { Candidate } from "./substitution-modal";
 import { TeamActions } from "./team-actions";
 import { TeamList } from "./team-list";
 
 type Props = { tenant: string; slug: string };
+type Team = components["schemas"]["Team"];
+type TeamMember = components["schemas"]["TeamMember"];
 
 /**
  * Os times e os reservas do TDM, só para ler: quem joga, antes e depois de
  * iniciar, e a organização depois de iniciar. A formação não muda mais, mas o
  * capitão tem "Renomear" no próprio time e a organização, o ⋯ de cada time
- * (renomear, trocar o capitão e, em andamento, substituir e marcar a
- * desistência). Fica em `<Suspense>`.
+ * (renomear, trocar o capitão e, em andamento, marcar a desistência) e, em
+ * andamento, o de cada jogador (substituir, tirar do time). Quem saiu do
+ * torneio não aparece. Fica em `<Suspense>`.
  */
 export async function TeamsSection({ tenant, slug }: Props) {
   const loaded = await loadTournament(tenant, slug);
@@ -39,9 +43,11 @@ export async function TeamsSection({ tenant, slug }: Props) {
   }
 
   const editable = !isFinished(status);
+  // Os inscritos, com quem saiu do torneio: nenhum entra como "outro membro".
   const playing = new Set([
     ...formation.teams.flatMap((team) => team.members.map((m) => m.user_id)),
     ...formation.reserves.map((p) => p.user_id),
+    ...formation.dropped.map((p) => p.user_id),
   ]);
   const reserves: Candidate[] = formation.reserves
     .filter((p) => !p.left)
@@ -50,7 +56,9 @@ export async function TeamsSection({ tenant, slug }: Props) {
     .filter((m) => !playing.has(m.user_id))
     .map((m) => ({ userId: m.user_id, nickname: m.nickname }));
 
-  const teamActions = (team: components["schemas"]["Team"]) => {
+  const inPlay = (team: Team) =>
+    inProgress && team.seed != null && !team.withdrawn;
+  const teamActions = (team: Team) => {
     if (organizer) {
       return (
         <TeamActions
@@ -58,9 +66,7 @@ export async function TeamsSection({ tenant, slug }: Props) {
           tournament={slug}
           team={team}
           editable={editable}
-          inPlay={inProgress && team.seed != null && !team.withdrawn}
-          reserves={reserves}
-          others={others}
+          inPlay={inPlay(team)}
         />
       );
     }
@@ -69,6 +75,17 @@ export async function TeamsSection({ tenant, slug }: Props) {
     }
     return undefined;
   };
+  const playerActions = (team: Team, player: TeamMember) =>
+    organizer && inPlay(team) ? (
+      <PlayerActions
+        tenant={tenant}
+        tournament={slug}
+        team={team}
+        player={player}
+        reserves={reserves}
+        others={others}
+      />
+    ) : undefined;
 
   return (
     <TeamList
@@ -76,7 +93,9 @@ export async function TeamsSection({ tenant, slug }: Props) {
       formation={formation}
       checkIn={checkInShown(status, formation)}
       started={hasStarted(status)}
+      inProgress={inProgress}
       teamActions={teamActions}
+      playerActions={playerActions}
     />
   );
 }

@@ -62,8 +62,11 @@ pub struct TeamFormation {
     /// Os times, pelo seed e, sem seed, na ordem de criação.
     pub teams: Vec<Team>,
     /// Os inscritos sem time, na ordem de inscrição (no TDM em andamento,
-    /// também quem foi substituído).
+    /// também quem foi substituído ou tirado do time para a reserva).
     pub reserves: Vec<FormationPlayer>,
+    /// Quem saiu do torneio em andamento, na ordem de inscrição: sem time,
+    /// fora dos reservas e de toda substituição.
+    pub dropped: Vec<FormationPlayer>,
     /// `user_id` de quem fez check-in, entre todos os inscritos.
     pub checked_in: Vec<i64>,
     /// `user_id` de todos os inscritos, na ordem de inscrição: a tela reproduz
@@ -135,14 +138,33 @@ pub struct UpdateTeam {
     pub captain: Option<i64>,
 }
 
+/// Para onde vai o jogador tirado do time sem substituto.
+#[derive(Serialize, Deserialize, ToSchema, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum RemovalDestination {
+    /// Fica inscrito, sem time: entra de novo numa substituição.
+    Reserve,
+    /// Sai do torneio: continua inscrito, como histórico, mas não é reserva
+    /// nem volta a um time.
+    Dropped,
+}
+
+/// Tirar um jogador do time durante o torneio, sem pôr ninguém no lugar.
+#[derive(Deserialize, ToSchema)]
+pub struct PlayerRemoval {
+    /// `user_id` de um jogador do time (pode ter saído da comunidade).
+    pub player: i64,
+    pub destination: RemovalDestination,
+}
+
 /// Troca de um jogador do time durante o torneio.
 #[derive(Deserialize, ToSchema)]
 pub struct Substitution {
     /// Quem sai: um jogador do time (pode ter saído da comunidade). Fica
     /// inscrito, sem time.
     pub out: i64,
-    /// Quem entra: um reserva (inscrito sem time) ou outro membro ativo da
-    /// comunidade, que fica inscrito já no time.
+    /// Quem entra: um reserva (inscrito sem time, que não saiu do torneio)
+    /// ou outro membro ativo da comunidade, que fica inscrito já no time.
     #[serde(rename = "in")]
     pub sub: i64,
 }

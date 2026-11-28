@@ -11,17 +11,27 @@ type Props = {
   formation: Formation;
   /** O check-in conta para o time estar completo (`checkInShown`). */
   checkIn: boolean;
-  /** Já começou: completo ou não deixa de importar; só desistência e saída. */
+  /** Já começou: o check-in deixa de importar; desistência, saída e desfalque. */
   started: boolean;
+  /** Em andamento: o desfalque importa (encerrado, não mais). */
+  inProgress?: boolean;
 };
 
 /**
  * O estado do time no cabeçalho dele, só quando há o que dizer: antes de
  * iniciar, o que falta (indicador de atenção do Carbon, não vermelho: é
- * trabalho em andamento); desistência e saída (etiqueta, na cor de cancelado).
- * O time completo não leva nada: é o caso esperado.
+ * trabalho em andamento); depois, o time da chave desfalcado (o mesmo
+ * indicador, com quantos jogadores faltam na comunidade); desistência e saída
+ * (etiqueta, na cor de cancelado). O time completo não leva nada: é o caso
+ * esperado.
  */
-export function TeamState({ team, formation, checkIn, started }: Props) {
+export function TeamState({
+  team,
+  formation,
+  checkIn,
+  started,
+  inProgress,
+}: Props) {
   const t = useTranslations("Team.state");
   if (team.withdrawn) {
     return (
@@ -37,7 +47,19 @@ export function TeamState({ team, formation, checkIn, started }: Props) {
       </StatusTag>
     );
   }
-  if (started) return null;
+  if (started) {
+    // Desfalcado: na chave, joga com menos (quem saiu do time ou da
+    // comunidade), sem W.O.
+    const active = team.members.filter((m) => !m.left).length;
+    const short = formation.team_size - active;
+    if (!inProgress || team.seed == null || short <= 0) return null;
+    return (
+      <IconIndicator
+        kind="caution-minor"
+        label={t("missing", { count: short })}
+      />
+    );
+  }
   switch (teamState(team, formation, checkIn)) {
     case "complete":
       return null;

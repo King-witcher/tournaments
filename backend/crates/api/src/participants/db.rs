@@ -17,7 +17,8 @@ pub async fn list(
                   p.checked_in_at is not null as "checked_in!", p.team_id,
                   t.seed as "seed?",
                   t.withdrawn_at is not null as "withdrawn!",
-                  m.left_at is not null as "left!"
+                  m.left_at is not null as "left!",
+                  p.dropped_at is not null as "dropped!"
            from participants p
            join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
            join users u on u.id = p.user_id
@@ -122,9 +123,10 @@ pub async fn delete(
     Ok(result.rows_affected() > 0)
 }
 
-/// Tira as inscrições de quem saiu do tenant ou está num time que desistiu,
-/// ao desfazer o início (com o torneio já fora de andamento: inscrito de
-/// torneio iniciado não sai). No duelo, o time sai junto.
+/// Tira as inscrições de quem saiu do tenant, saiu do torneio ou está num
+/// time que desistiu, ao desfazer o início (com o torneio já fora de
+/// andamento: inscrito de torneio iniciado não sai). No duelo, o time sai
+/// junto.
 pub async fn delete_departed(
     conn: &mut PgConnection,
     tournament: TournamentId,
@@ -133,7 +135,7 @@ pub async fn delete_departed(
         r#"delete from participants p
            using tenant_members m
            where m.tenant_id = p.tenant_id and m.user_id = p.user_id and p.tournament_id = $1
-             and (m.left_at is not null
+             and (m.left_at is not null or p.dropped_at is not null
                   or exists(select 1 from teams t
                             where t.tournament_id = p.tournament_id and t.id = p.team_id
                               and t.withdrawn_at is not null))"#,

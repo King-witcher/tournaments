@@ -77,17 +77,26 @@
     "submit": "Guardar capitán"
   },
   "substitute": {
-    "open": "Sustituir jugador",
-    "title": "Sustituir jugador en {name}",
-    "hint": "Vale a partir de la próxima partida enviada. Quien sale queda como suplente.",
-    "out": "Quién sale",
+    "open": "Sustituir",
+    "title": "Sustituir a {name}",
+    "hint": "Vale a partir de la próxima partida enviada. {name} queda como suplente.",
     "in": "Quién entra",
     "choose": "Elige…",
     "reserves": "Suplentes",
     "members": "Otros miembros de la comunidad",
-    "left": "{name} (salió)",
     "submit": "Sustituir",
     "noCandidates": "No hay suplentes ni otros miembros activos de la comunidad para entrar."
+  },
+  "remove": {
+    "open": "Sacar del equipo",
+    "title": "Sacar a {name} del equipo",
+    "effect": "Vale a partir de la próxima partida enviada. {team} sigue con {count, plural, one {# jugador} other {# jugadores}}, sin W.O.",
+    "destination": "Qué pasa con {name}",
+    "reserve": "Queda como suplente",
+    "reserveHint": "Puede volver a un equipo en una sustitución.",
+    "dropped": "Sale del torneo",
+    "droppedHint": "No queda entre los suplentes y no vuelve a ningún equipo.",
+    "submit": "Sacar del equipo"
   },
   "withdraw": {
     "open": "Marcar abandono",

@@ -55,6 +55,7 @@ export function useAuditText(maps: Record<string, string> = {}) {
       via: "other",
       confirmed: "other",
       kind: "other",
+      destination: "other",
       scope: "tenant",
       locale: "none",
     });
@@ -73,6 +74,7 @@ export function useAuditText(maps: Record<string, string> = {}) {
       via: choice(details.via),
       confirmed: choice(details.confirmed),
       kind: choice(details.kind),
+      destination: choice(details.destination),
       scope: event.tournament ? "tournament" : "tenant",
       locale:
         locale === "pt" || locale === "es" || locale === "en"

@@ -13,7 +13,8 @@
     "notCheckedIn": "Not checked in",
     "missedCheckIn": "out of bracket, not checked in",
     "withdrawn": "withdrew",
-    "left": "left"
+    "left": "left",
+    "dropped": "left the team"
   },
   "seed": "#{seed}",
   "actionsFor": "Actions for {name}",
@@ -61,6 +62,7 @@
     "rank": "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
     "range": "{from, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}–{to, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
     "reserve": "Reserve, no team",
+    "dropped": "Left the team",
     "tie_pending": "Tied for {place}, the organizers will decide",
     "substitute": "Substitute in stage {stage}",
     "awaiting_stage": "Waiting for stage {stage}",

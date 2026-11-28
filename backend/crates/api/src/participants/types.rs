@@ -26,6 +26,9 @@ pub struct Participant {
     /// torneio iniciado, como histórico; no em andamento, o time dele também
     /// desistiu, se ninguém mais dele ficou.
     pub left: bool,
+    /// Saiu do torneio em andamento (TDM: tirado do time sem ficar de
+    /// reserva). Continua inscrito como histórico, sem time.
+    pub dropped: bool,
 }
 
 #[derive(Deserialize, ToSchema)]

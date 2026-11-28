@@ -27,6 +27,7 @@
       "withdrawn": "Abandonó",
       "champion": "1.er puesto",
       "reserve": "Suplente, sin equipo",
+      "dropped": "Salió del equipo",
       "tie_pending": "Empate en el {place}, por decidir",
       "substitute": "Suplente de la próxima fase",
       "awaiting_stage": "Esperando la próxima fase",

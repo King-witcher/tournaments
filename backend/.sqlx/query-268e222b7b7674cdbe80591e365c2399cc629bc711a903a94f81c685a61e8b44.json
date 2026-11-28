@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from participants p\n           using tenant_members m\n           where m.tenant_id = p.tenant_id and m.user_id = p.user_id and p.tournament_id = $1\n             and (m.left_at is not null or p.dropped_at is not null\n                  or exists(select 1 from teams t\n                            where t.tournament_id = p.tournament_id and t.id = p.team_id\n                              and t.withdrawn_at is not null))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "268e222b7b7674cdbe80591e365c2399cc629bc711a903a94f81c685a61e8b44"
+}

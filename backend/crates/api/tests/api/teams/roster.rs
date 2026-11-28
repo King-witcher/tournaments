@@ -263,3 +263,128 @@ async fn whoever_leaves_the_community_leaves_the_team_short() {
     assert_eq!(d["summary"]["result"]["walkover"], true, "{d}");
     assert_eq!(d["summary"]["result"]["winner"], "b");
 }
+
+#[tokio::test]
+async fn the_organizer_takes_a_player_out_of_the_team() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, bia) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 7).await;
+    let who = [&p[0], &p[1], &p[2], &p[3], &p[4], &p[5]];
+    let removal = |player: &User, to: &str| json!({ "player": player.id, "destination": to });
+    let teams = formed(&app, &ana, tdm(3, json!({})), 3, &who).await;
+    register(&app, "copa", &[&p[6]]).await;
+    let uri = |team: i64| format!("{}/removal", team_uri(team));
+    // Antes de começar, a formação resolve.
+    assert_eq!(
+        post(&app, &uri(teams[0]), &ana, removal(&p[1], "reserve")).await,
+        (StatusCode::CONFLICT, err("tournament.not_in_progress"))
+    );
+    let (status, seeded) = put(
+        &app,
+        &format!("{COPA}/seeding"),
+        &ana,
+        json!({ "team_ids": teams }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{seeded}");
+    let (status, body) = post_empty(&app, &format!("{COPA}/start"), &ana).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    crate::realtime::clear(&db).await;
+
+    // P1, o capitão, vai para a reserva: a capitania passa para P2, e ele
+    // recebe o aviso.
+    let (status, f) = post(&app, &uri(teams[0]), &ana, removal(&p[0], "reserve")).await;
+    assert_eq!(status, StatusCode::OK, "{f}");
+    assert_eq!(team_of(&f, &p[1]).unwrap()["captain"], p[1].id);
+    assert_eq!(reserves(&f), [p[0].id, p[6].id]);
+    let notices: Vec<Value> = crate::realtime::outbox(&db)
+        .await
+        .into_iter()
+        .filter(|e| e["kind"] == "notice")
+        .collect();
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert_eq!(notices[0]["users"], json!([p[0].id]));
+    assert_eq!(notices[0]["notice"]["code"], "team.moved_to_reserve");
+    assert_eq!(entry_situation(&app, &p[0]).await, "reserve");
+
+    // P3 sai da comunidade: o time fica só com P2 ativo, que não sai assim
+    // (o caso é a desistência). Quem saiu da comunidade sai do time.
+    let (status, _) = delete(&app, "/tenants/quake-br/me", &p[2]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(
+        post(&app, &uri(teams[0]), &ana, removal(&p[1], "dropped")).await,
+        (StatusCode::CONFLICT, err("team.last_active_player"))
+    );
+    let (status, f) = post(&app, &uri(teams[0]), &ana, removal(&p[2], "dropped")).await;
+    assert_eq!(status, StatusCode::OK, "{f}");
+    assert_eq!(rosters(&f)[0], [p[1].id]);
+
+    // P4 sai do torneio: fora dos reservas e de toda substituição.
+    let (status, f) = post(&app, &uri(teams[1]), &ana, removal(&p[3], "dropped")).await;
+    assert_eq!(status, StatusCode::OK, "{f}");
+    assert_eq!(reserves(&f), [p[0].id, p[6].id]);
+    let dropped: Vec<i64> = f["dropped"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d["user_id"].as_i64().unwrap())
+        .collect();
+    assert_eq!(dropped, [p[2].id, p[3].id]);
+    assert_eq!(entry_situation(&app, &p[3]).await, "dropped");
+    let sub = json!({ "out": p[4].id, "in": p[3].id });
+    assert_eq!(
+        post(
+            &app,
+            &format!("{}/substitution", team_uri(teams[1])),
+            &ana,
+            sub
+        )
+        .await,
+        (StatusCode::CONFLICT, err("team.player_dropped"))
+    );
+
+    // O time desfalcado joga, sem W.O.
+    let d = detail(&app, &ana, "wb-1-1").await;
+    assert!(d["summary"]["result"].is_null(), "sem W.O.: {d}");
+
+    // Só jogador do time, e só a organização.
+    assert_eq!(
+        post(&app, &uri(teams[1]), &ana, removal(&p[0], "reserve")).await,
+        (StatusCode::UNPROCESSABLE_ENTITY, err("team.member_invalid"))
+    );
+    assert_eq!(
+        post(&app, &uri(teams[1]), &bia, removal(&p[4], "reserve"))
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+
+    // Desfeito o início, quem saiu do torneio perde a inscrição; o reserva fica.
+    let (status, body) = delete(&app, &format!("{COPA}/start"), &ana).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let f = formation(&app, &ana).await;
+    assert!(f["dropped"].as_array().unwrap().is_empty(), "{f}");
+    assert_eq!(reserves(&f), [p[0].id, p[6].id]);
+    let registered = |user: &User| {
+        format!(
+            "select count(*) from participants where user_id = {}",
+            user.id
+        )
+    };
+    let pool = &db;
+    let count = |sql: String| async move {
+        sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql))
+            .fetch_one(pool)
+            .await
+            .unwrap()
+    };
+    assert_eq!(count(registered(&p[3])).await, 0);
+    assert_eq!(count(registered(&p[0])).await, 1);
+}
+
+/// A situação de `who` no `copa` em "Seus torneios".
+async fn entry_situation(app: &axum::Router, who: &User) -> String {
+    let (status, body) = get(app, "/tenants/quake-br/tournaments/copa/mine", who).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    body["situation"].as_str().unwrap().to_owned()
+}

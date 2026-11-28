@@ -17,6 +17,9 @@ pub struct Player {
     pub avatar_url: Option<String>,
     pub checked_in: bool,
     pub left: bool,
+    /// Saiu do torneio em andamento (`participants.dropped_at`): sem time e
+    /// sem ser reserva.
+    pub dropped: bool,
     pub team_id: Option<i64>,
 }
 
@@ -29,7 +32,8 @@ pub async fn players(
         Player,
         r#"select p.user_id, m.nickname, coalesce(u.avatar_key, u.avatar_url) as avatar_url,
                   p.checked_in_at is not null as "checked_in!",
-                  m.left_at is not null as "left!", p.team_id
+                  m.left_at is not null as "left!", p.dropped_at is not null as "dropped!",
+                  p.team_id
            from participants p
            join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
            join users u on u.id = p.user_id
@@ -151,6 +155,26 @@ pub async fn set_team(
     .execute(conn)
     .await?;
     Ok(done.rows_affected() > 0)
+}
+
+/// Tira `user_id` do time em que está e o põe fora do torneio em andamento
+/// (`by`: quem tirou): continua inscrito, sem time e sem ser reserva.
+pub async fn drop_player(
+    conn: &mut PgConnection,
+    tournament: TournamentId,
+    user_id: i64,
+    by: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        r#"update participants set team_id = null, dropped_at = now(), dropped_by = $3
+           where tournament_id = $1 and user_id = $2"#,
+        tournament.get(),
+        user_id,
+        by
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 /// Se `leaving` é o capitão do time `team`, a capitania passa ao jogador do
