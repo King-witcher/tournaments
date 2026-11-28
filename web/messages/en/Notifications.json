@@ -12,6 +12,10 @@
       "teammate_left": {
         "title": "{player} left your team in {tournament}",
         "body": "The team plays on short-handed."
+      },
+      "moved": {
+        "title": "You changed teams in {tournament}",
+        "body": "The organizers moved you to the team {team}."
       }
     },
     "check_in": {

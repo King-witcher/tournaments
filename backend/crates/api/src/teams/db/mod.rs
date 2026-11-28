@@ -15,7 +15,9 @@ use super::{
 };
 use crate::{auth::resolve_avatar, tenants::TenantId, tournaments::TournamentId};
 
-/// Uma linha de time com um jogador; `group` junta as do mesmo time.
+/// Uma linha de time com um jogador (sem jogador: o time desistido que ficou
+/// sem ninguém, com o apelido do último capitão); `group` junta as do mesmo
+/// time.
 struct Row {
     id: i64,
     name: Option<String>,
@@ -25,33 +27,37 @@ struct Row {
     withdrawn_at: Option<DateTime<Utc>>,
     /// As linhas do time em `stage_teams`, na ordem das fases.
     stages: Option<Json<Vec<StageTeam>>>,
-    user_id: i64,
-    nickname: String,
+    /// `None` no time sem jogadores.
+    user_id: Option<i64>,
+    nickname: Option<String>,
     avatar_url: Option<String>,
-    left: bool,
+    left: Option<bool>,
+    /// O apelido do capitão, só no time sem jogadores.
+    former_captain: Option<String>,
 }
 
 /// Junta as linhas consecutivas de cada time, na ordem em que vieram.
 fn group(rows: impl IntoIterator<Item = Row>) -> Vec<StoredTeam> {
     let mut teams: Vec<StoredTeam> = Vec::new();
     for r in rows {
-        let member = StoredMember {
-            user_id: r.user_id,
-            nickname: r.nickname,
+        let member = r.user_id.map(|user_id| StoredMember {
+            user_id,
+            nickname: r.nickname.unwrap_or_default(),
             avatar_url: resolve_avatar(r.avatar_url),
-            left: r.left,
-        };
+            left: r.left.unwrap_or_default(),
+        });
         match teams.last_mut() {
-            Some(team) if team.id == r.id => team.members.push(member),
+            Some(team) if team.id == r.id => team.members.extend(member),
             _ => teams.push(StoredTeam {
                 id: r.id,
                 name: r.name,
                 seed: r.seed,
                 rating_at_start: r.rating_at_start,
                 captain: r.captain,
+                former_captain: r.former_captain,
                 withdrawn: r.withdrawn_at.is_some(),
                 withdrawn_at: r.withdrawn_at,
-                members: vec![member],
+                members: member.into_iter().collect(),
                 stages: r.stages.map(|s| s.0).unwrap_or_default(),
             }),
         }
@@ -89,12 +95,15 @@ async fn list_in(
                    from stage_teams s
                    where s.tournament_id = t.tournament_id and s.team_id = t.id)
                       as "stages: Json<Vec<StageTeam>>",
-                  p.user_id, m.nickname, coalesce(u.avatar_key, u.avatar_url) as avatar_url,
-                  m.left_at is not null as "left!"
+                  p.user_id as "user_id?", m.nickname as "nickname?",
+                  coalesce(u.avatar_key, u.avatar_url) as avatar_url,
+                  m.left_at is not null as "left?", c.nickname as "former_captain?"
            from teams t
-           join participants p on p.tournament_id = t.tournament_id and p.team_id = t.id
-           join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
-           join users u on u.id = p.user_id
+           left join participants p on p.tournament_id = t.tournament_id and p.team_id = t.id
+           left join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
+           left join users u on u.id = p.user_id
+           left join tenant_members c
+             on p.user_id is null and c.tenant_id = t.tenant_id and c.user_id = t.captain
            where t.tournament_id = any($1) and (not $2 or t.seed is not null)
            order by t.tournament_id, t.seed nulls last, t.created_at, t.id,
                     p.user_id <> t.captain, p.registered_at, p.user_id"#,
@@ -117,6 +126,7 @@ async fn list_in(
             nickname: r.nickname,
             avatar_url: r.avatar_url,
             left: r.left,
+            former_captain: r.former_captain,
         });
     }
     Ok(ids
@@ -153,12 +163,15 @@ pub async fn by_ids(
         Row,
         r#"select t.id, t.name, t.seed, t.rating_at_start, t.captain, t.withdrawn_at,
                   null::json as "stages: Json<Vec<StageTeam>>",
-                  p.user_id, m.nickname, coalesce(u.avatar_key, u.avatar_url) as avatar_url,
-                  m.left_at is not null as "left!"
+                  p.user_id as "user_id?", m.nickname as "nickname?",
+                  coalesce(u.avatar_key, u.avatar_url) as avatar_url,
+                  m.left_at is not null as "left?", c.nickname as "former_captain?"
            from teams t
-           join participants p on p.tournament_id = t.tournament_id and p.team_id = t.id
-           join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
-           join users u on u.id = p.user_id
+           left join participants p on p.tournament_id = t.tournament_id and p.team_id = t.id
+           left join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
+           left join users u on u.id = p.user_id
+           left join tenant_members c
+             on p.user_id is null and c.tenant_id = t.tenant_id and c.user_id = t.captain
            where t.tenant_id = $1 and t.id = any($2)
            order by t.id, p.user_id <> t.captain, p.registered_at, p.user_id"#,
         tenant.get(),
@@ -420,10 +433,11 @@ pub async fn of_user_in(
             captain,
             withdrawn_at: r.withdrawn_at,
             stages: None,
-            user_id,
-            nickname,
+            user_id: Some(user_id),
+            nickname: Some(nickname),
             avatar_url: r.avatar_url,
-            left: r.left.unwrap_or_default(),
+            left: r.left,
+            former_captain: None,
         });
     }
     Ok(ids

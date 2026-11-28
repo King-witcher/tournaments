@@ -5,6 +5,7 @@
 //! seeding fica em `participants::seeding`. Helpers para montar um TDM.
 
 mod formation;
+mod merge;
 mod roster;
 
 use axum::{Router, http::StatusCode};

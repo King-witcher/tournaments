@@ -19,8 +19,12 @@ pub struct StoredTeam {
     /// O rating do time congelado no início, em centésimos, para o menor
     /// rating (`lifecycle`); `None` antes do início e sem esse desempate.
     pub rating_at_start: Option<i32>,
-    /// `user_id` do capitão (um dos `members`).
+    /// `user_id` do capitão: um dos `members`, menos no time desistido que
+    /// ficou sem jogadores, que guarda o último (`former_captain`).
     pub captain: i64,
+    /// O apelido do capitão quando ele não está mais no time (o desistido
+    /// que ficou sem jogadores); senão, `None`.
+    pub former_captain: Option<String>,
     /// Desistiu do torneio em andamento.
     pub withdrawn: bool,
     /// Quando desistiu.
@@ -135,6 +139,7 @@ impl StoredTeam {
                 .find(|m| m.user_id == self.captain)
                 .or(self.members.first())
                 .map(|m| m.nickname.clone())
+                .or_else(|| self.former_captain.clone())
                 .unwrap_or_default()
         })
     }
@@ -151,6 +156,7 @@ impl StoredTeam {
             name: self.name.clone(),
             seed: self.seed,
             captain: self.captain,
+            former_captain: self.former_captain.clone(),
             withdrawn: self.withdrawn,
             members: self
                 .members
@@ -197,6 +203,7 @@ mod tests {
             seed: Some(1),
             rating_at_start: None,
             captain: members[0].user_id,
+            former_captain: None,
             withdrawn: false,
             withdrawn_at: None,
             members,

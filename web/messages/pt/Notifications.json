@@ -12,6 +12,10 @@
       "teammate_left": {
         "title": "{player} saiu do seu time em {tournament}",
         "body": "O time segue desfalcado."
+      },
+      "moved": {
+        "title": "Você mudou de time em {tournament}",
+        "body": "A organização levou você para o time {team}."
       }
     },
     "check_in": {

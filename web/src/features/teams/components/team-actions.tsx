@@ -16,7 +16,9 @@ import {
 } from "@/shared/ui/overflow-actions";
 import { useTeamName } from "../hooks/use-team-name";
 import { teamBlockId } from "../lib/focus";
+import type { Formation } from "../lib/formation";
 import { CaptainModal } from "./captain-modal";
+import { MergeTeamsModal } from "./merge-teams-modal";
 import { RenameTeamModal } from "./rename-team-modal";
 
 type Props = {
@@ -27,13 +29,17 @@ type Props = {
   editable: boolean;
   /** Marcar desistência: em andamento, time da chave que não desistiu. */
   inPlay: boolean;
+  /** A formação, para juntar com outro time (o tamanho e os outros times). */
+  formation: Formation;
 };
 
-type Dialog = "rename" | "captain";
+type Dialog = "rename" | "captain" | "merge";
 
 /**
  * O ⋯ de um time na seção Times, para a organização: renomear, trocar o
- * capitão e marcar a desistência do time (com a pergunta). Substituir e
+ * capitão, juntar com outro time (em andamento, no time com vaga, se há
+ * outro time da chave sem desistência) e marcar a desistência do time (com a
+ * pergunta). Substituir e
  * tirar do time ficam no ⋯ de cada jogador (`PlayerActions`). Depois, a
  * página recarrega e o foco volta ao menu (ou ao bloco do time, se o menu
  * sumiu).
@@ -44,6 +50,7 @@ export function TeamActions({
   team,
   editable,
   inPlay,
+  formation,
 }: Props) {
   const t = useTranslations("Team");
   const name = useTeamName()(team);
@@ -73,6 +80,22 @@ export function TeamActions({
         onSelect: () => setDialog("captain"),
       });
     }
+  }
+  // Juntar: as vagas deste time e os outros da chave que ainda jogam.
+  const vacancies =
+    formation.team_size - team.members.filter((m) => !m.left).length;
+  const candidates = formation.teams.filter(
+    (other) =>
+      other.id !== team.id &&
+      other.seed != null &&
+      !other.withdrawn &&
+      other.members.some((m) => !m.left),
+  );
+  if (inPlay && vacancies > 0 && candidates.length > 0) {
+    items.push({
+      label: t("merge.open"),
+      onSelect: () => setDialog("merge"),
+    });
   }
   if (inPlay) {
     items.push({
@@ -108,6 +131,15 @@ export function TeamActions({
       )}
       {dialog === "captain" && (
         <CaptainModal {...modal} onClose={close} onDone={done} />
+      )}
+      {dialog === "merge" && (
+        <MergeTeamsModal
+          {...modal}
+          candidates={candidates}
+          vacancies={vacancies}
+          onClose={close}
+          onDone={done}
+        />
       )}
     </div>
   );

@@ -26,6 +26,8 @@ type Props = {
   /** Para a substituição: os reservas ativos e os membros não inscritos. */
   reserves: Candidate[];
   others: Candidate[];
+  /** Os times da formação, de onde também pode vir quem entra. */
+  teams: Schemas["Team"][];
 };
 
 type Dialog = "substitute" | "remove";
@@ -44,6 +46,7 @@ export function PlayerActions({
   player,
   reserves,
   others,
+  teams,
 }: Props) {
   const t = useTranslations("Team");
   const tMember = useTranslations("Member");
@@ -87,6 +90,7 @@ export function PlayerActions({
           out={player}
           reserves={reserves}
           others={others}
+          teams={teams}
           onClose={close}
           onDone={done}
         />

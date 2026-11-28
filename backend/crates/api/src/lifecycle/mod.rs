@@ -3,7 +3,8 @@
 //! `transition::apply`, e quem deixa um torneio no meio do caminho
 //! (`withdrawal`: a desistência do time marcada pelo organizador ou pelo
 //! capitão, e o membro que sai da comunidade; `team_departure`: o jogador do
-//! TDM que sai sozinho do time). Fica acima de `tournaments`, `participants`,
+//! TDM que sai sozinho do time; `merge`: juntar dois times do TDM, em que o
+//! outro desiste). Fica acima de `tournaments`, `participants`,
 //! `teams` e `matches` porque iniciar fecha o seeding e gera a chave, e a
 //! desistência dá W.O. Também o sorteio dos times do TDM (`draw`) e o rating
 //! de cada time congelado no início para o desempate pelo menor rating
@@ -16,6 +17,7 @@
 
 mod draw;
 mod handlers;
+mod merge;
 mod start_rating;
 mod team_departure;
 mod transition;
@@ -34,6 +36,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(withdrawal::withdraw_team))
         .routes(routes!(withdrawal::withdraw_self))
         .routes(routes!(team_departure::leave_team))
+        .routes(routes!(merge::merge_teams))
         .routes(routes!(draw::draw_teams))
         .routes(routes!(handlers::update_tournament))
 }

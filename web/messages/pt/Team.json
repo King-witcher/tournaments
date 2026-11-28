@@ -85,7 +85,10 @@
     "reserves": "Reservas",
     "members": "Outros membros da comunidade",
     "submit": "Substituir",
-    "noCandidates": "Não há reservas nem outros membros ativos da comunidade para entrar."
+    "noCandidates": "Não há reservas, jogadores de outros times nem outros membros ativos da comunidade para entrar.",
+    "otherTeams": "Em outros times",
+    "fromTeam": "{name} ({team})",
+    "leavesShort": "{team} fica com {count, plural, one {# jogador} other {# jogadores}}, sem W.O."
   },
   "remove": {
     "open": "Tirar do time",
@@ -97,6 +100,15 @@
     "dropped": "Sai do torneio",
     "droppedHint": "Não fica entre os reservas e não volta a nenhum time.",
     "submit": "Tirar do time"
+  },
+  "merge": {
+    "open": "Juntar outro time",
+    "title": "Juntar outro time a {name}",
+    "team": "Outro time",
+    "choose": "Escolha…",
+    "effect": "{other} desiste do torneio, e as séries que faltavam a ele viram W.O. Quem não vier continua em {other}. Não dá para desfazer.",
+    "players": "Quem vem para {name} ({count, plural, one {# vaga} other {# vagas}})",
+    "submit": "Juntar times"
   },
   "withdraw": {
     "open": "Marcar desistência",

@@ -25,7 +25,8 @@ create table teams (
     constraint teams_withdrawn_seeded CHECK (withdrawn_at IS NULL OR seed IS NOT NULL)
 );
 
-CREATE UNIQUE INDEX teams_captain_key ON teams USING btree (tournament_id, captain);
+-- Capitão de um time só entre os que não desistiram.
+CREATE UNIQUE INDEX teams_captain_key ON teams USING btree (tournament_id, captain) WHERE (withdrawn_at IS NULL);
 CREATE UNIQUE INDEX teams_name_key ON teams USING btree (tournament_id, lower(name)) WHERE (name IS NOT NULL);
 CREATE INDEX teams_withdrawn_by_idx ON teams USING btree (tenant_id, withdrawn_by) WHERE (withdrawn_by IS NOT NULL);
 

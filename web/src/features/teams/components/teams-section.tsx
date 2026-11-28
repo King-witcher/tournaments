@@ -21,8 +21,10 @@ type TeamMember = components["schemas"]["TeamMember"];
  * Os times e os reservas do TDM, só para ler: quem joga, antes e depois de
  * iniciar, e a organização depois de iniciar. A formação não muda mais, mas o
  * capitão tem "Renomear" no próprio time e a organização, o ⋯ de cada time
- * (renomear, trocar o capitão e, em andamento, marcar a desistência) e, em
- * andamento, o de cada jogador (substituir, tirar do time). Quem saiu do
+ * (renomear, trocar o capitão e, em andamento, juntar com outro time e
+ * marcar a desistência) e, em
+ * andamento, o de cada jogador (substituir, também por quem está em outro
+ * time, e tirar do time). Quem saiu do
  * torneio não aparece. Fica em `<Suspense>`.
  */
 export async function TeamsSection({ tenant, slug }: Props) {
@@ -67,6 +69,7 @@ export async function TeamsSection({ tenant, slug }: Props) {
           team={team}
           editable={editable}
           inPlay={inPlay(team)}
+          formation={formation}
         />
       );
     }
@@ -84,6 +87,7 @@ export async function TeamsSection({ tenant, slug }: Props) {
         player={player}
         reserves={reserves}
         others={others}
+        teams={formation.teams}
       />
     ) : undefined;
 

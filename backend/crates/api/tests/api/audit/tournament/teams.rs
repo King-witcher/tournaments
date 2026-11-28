@@ -191,3 +191,48 @@ async fn a_player_leaves_the_team() {
     assert_eq!(actor(left), p[1].id);
     assert_eq!(left["target"]["id"], teams[0]);
 }
+
+#[tokio::test]
+async fn merging_two_teams() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 4).await;
+    let who = [&p[0], &p[1], &p[2], &p[3]];
+    let teams = crate::teams::started(&app, &ana, tdm(2, json!({})), 2, &who).await;
+    let removal = json!({ "player": p[1].id, "destination": "reserve" });
+    let uri = format!("{COPA}/teams/{}/removal", teams[0]);
+    let (status, body) = post(&app, &uri, &ana, removal).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    // P4 vem de outro time na substituição; depois, os times se juntam.
+    let sub = json!({ "out": p[0].id, "in": p[3].id });
+    let uri = format!("{COPA}/teams/{}/substitution", teams[0]);
+    let (status, body) = post(&app, &uri, &ana, sub).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let merge = json!({ "from": teams[1], "players": [p[2].id] });
+    let uri = format!("{COPA}/teams/{}/merge", teams[0]);
+    let (status, body) = post(&app, &uri, &ana, merge).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    let items = log(&app, &ana, "copa").await;
+    assert_eq!(
+        codes(&items)[..3],
+        ["team.merged", "team.withdrew", "team.substituted"]
+    );
+    let merged = one(&items, "team.merged");
+    assert_eq!(actor(merged), ana.id);
+    assert_eq!(merged["target"]["id"], teams[0]);
+    assert_eq!(
+        merged["details"],
+        json!({ "from": teams[1], "players": [p[2].id] })
+    );
+    let withdrew = one(&items, "team.withdrew");
+    assert_eq!(
+        (actor(withdrew), &withdrew["target"]["id"]),
+        (&json!(ana.id), &json!(teams[1]))
+    );
+    let substituted = one(&items, "team.substituted");
+    assert_eq!(
+        substituted["details"],
+        json!({ "out": p[0].id, "in": p[3].id, "from": teams[1] })
+    );
+}

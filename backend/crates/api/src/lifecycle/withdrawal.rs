@@ -251,7 +251,7 @@ pub async fn leave_tournaments(
 
 /// O torneio travado `t` depois das confirmações por tempo vencidas, que
 /// valem antes da desistência (e podem encerrá-lo).
-async fn after_due(
+pub(super) async fn after_due(
     conn: &mut PgConnection,
     t: StoredTournament,
     viewer: Option<i64>,

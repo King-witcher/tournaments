@@ -409,3 +409,41 @@ pub async fn insert_substitute(
     .await?;
     Ok(done.rows_affected() > 0)
 }
+
+/// Põe `users` no time `team`, tirando cada um do time em que estava (quem
+/// chama passa a capitania dos times de origem antes do commit).
+pub async fn move_to_team(
+    conn: &mut PgConnection,
+    tournament: TournamentId,
+    users: &[i64],
+    team: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "update participants set team_id = $3 where tournament_id = $1 and user_id = any($2)",
+        tournament.get(),
+        users,
+        team
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Apaga os times sem nenhum jogador: os desistidos que deram os jogadores a
+/// outros times. Ao desfazer o início, depois de o torneio sair de andamento
+/// (os outros desistidos somem com a inscrição dos jogadores).
+pub async fn delete_empty(
+    conn: &mut PgConnection,
+    tournament: TournamentId,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        r#"delete from teams t
+           where t.tournament_id = $1
+             and not exists (select 1 from participants p
+                             where p.tournament_id = t.tournament_id and p.team_id = t.id)"#,
+        tournament.get()
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}

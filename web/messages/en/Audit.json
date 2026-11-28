@@ -162,6 +162,7 @@
       "substituted": "Player substituted",
       "player_removed": "{destination, select, dropped {Player removed from the team and the tournament} reserve {Player moved from the team to the reserves} other {Player removed from the team}}",
       "player_left": "Player left the team",
+      "merged": "Teams merged",
       "seeding_changed": "{shuffled, select, true {Seeding shuffled} other {Seeding changed}}",
       "withdrew": "Team withdrew"
     },

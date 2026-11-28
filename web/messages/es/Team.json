@@ -85,7 +85,10 @@
     "reserves": "Suplentes",
     "members": "Otros miembros de la comunidad",
     "submit": "Sustituir",
-    "noCandidates": "No hay suplentes ni otros miembros activos de la comunidad para entrar."
+    "noCandidates": "No hay suplentes, jugadores de otros equipos ni otros miembros activos de la comunidad para entrar.",
+    "otherTeams": "En otros equipos",
+    "fromTeam": "{name} ({team})",
+    "leavesShort": "{team} queda con {count, plural, one {# jugador} other {# jugadores}}, sin W.O."
   },
   "remove": {
     "open": "Sacar del equipo",
@@ -97,6 +100,15 @@
     "dropped": "Sale del torneo",
     "droppedHint": "No queda entre los suplentes y no vuelve a ningún equipo.",
     "submit": "Sacar del equipo"
+  },
+  "merge": {
+    "open": "Unir otro equipo",
+    "title": "Unir otro equipo a {name}",
+    "team": "Otro equipo",
+    "choose": "Elige…",
+    "effect": "{other} abandona el torneo, y las series que le faltaban pasan a W.O. Quien no venga sigue en {other}. No se puede deshacer.",
+    "players": "Quién viene a {name} ({count, plural, one {# plaza} other {# plazas}})",
+    "submit": "Unir equipos"
   },
   "withdraw": {
     "open": "Marcar abandono",

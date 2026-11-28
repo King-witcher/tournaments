@@ -12,8 +12,13 @@ pub struct Team {
     /// Posição no seeding (1 = melhor); `null` sem seed. Depois de iniciar,
     /// 1..N entre os times da chave.
     pub seed: Option<i32>,
-    /// `user_id` do capitão, um dos `members` (no duelo, o único).
+    /// `user_id` do capitão, um dos `members` (no duelo, o único); no time
+    /// desistido que ficou sem jogadores, o último capitão.
     pub captain: i64,
+    /// O apelido do último capitão, só no time desistido que ficou sem
+    /// jogadores (foram todos para outros times): a tela mostra "Time de
+    /// {capitão}" com ele. Nos outros, `null`.
+    pub former_captain: Option<String>,
     /// Desistiu do torneio em andamento: as partidas prontas dele viram W.O.
     /// para o adversário.
     pub withdrawn: bool,
@@ -155,6 +160,18 @@ pub struct PlayerRemoval {
     /// `user_id` de um jogador do time (pode ter saído da comunidade).
     pub player: i64,
     pub destination: RemovalDestination,
+}
+
+/// Juntar outro time da chave a este durante o torneio: os jogadores
+/// escolhidos vêm para cá e o outro time desiste.
+#[derive(Deserialize, ToSchema)]
+pub struct TeamMerge {
+    /// Id do outro time: da chave, sem desistência, diferente deste.
+    pub from: i64,
+    /// `user_id` de quem vem, jogadores do outro time que continuam na
+    /// comunidade: pelo menos um, e no máximo as vagas deste time (o tamanho
+    /// menos os jogadores dele na comunidade).
+    pub players: Vec<i64>,
 }
 
 /// Troca de um jogador do time durante o torneio.

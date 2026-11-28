@@ -285,3 +285,57 @@ async fn whoever_drops_out_is_teamless_and_only_after_the_start() {
         rule(CHECK, "participants_dropped_teamless")
     );
 }
+
+#[tokio::test]
+async fn only_a_withdrawn_team_is_left_without_players() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = crate::matches::players(&app, &db, &ana, 4).await;
+    let teams = started(
+        &app,
+        &ana,
+        tdm(2, json!({})),
+        2,
+        &[&p[0], &p[1], &p[2], &p[3]],
+    )
+    .await;
+    let empty =
+        |team: i64| format!("update participants set team_id = null where team_id = {team}");
+    // O time que não desistiu tem o capitão entre os jogadores.
+    assert_eq!(
+        rejected(exec(&db, &empty(teams[0])).await),
+        rule(CHECK, "teams_captain_member")
+    );
+    // O desistido fica sem ninguém, com o último capitão, que pode ser
+    // capitão de outro time.
+    exec(
+        &db,
+        &format!(
+            "update participants set team_id = null where user_id = {}",
+            p[3].id
+        ),
+    )
+    .await
+    .unwrap();
+    let withdraw_and_empty = format!(
+        "with w as (update teams set withdrawn_at = now() where id = {0})
+         update participants set team_id = case user_id when {2} then {1} end
+         where team_id = {0}",
+        teams[0], teams[1], p[0].id
+    );
+    exec(&db, &withdraw_and_empty).await.unwrap();
+    let captain = format!(
+        "update teams set captain = {} where id = {}",
+        p[0].id, teams[1]
+    );
+    exec(&db, &captain).await.unwrap();
+    // Entre os que não desistiram, capitão de um time só.
+    assert_eq!(
+        count(
+            &db,
+            &format!("select count(*) from teams where captain = {}", p[0].id)
+        )
+        .await,
+        2
+    );
+}

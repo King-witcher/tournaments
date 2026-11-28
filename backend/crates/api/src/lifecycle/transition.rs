@@ -116,6 +116,7 @@ pub async fn apply(
             // iniciado não sai).
             teams::clear_start_ratings(conn, tournament.id).await?;
             participants::delete_departed(conn, tournament.id).await?;
+            teams::delete_empty_teams(conn, tournament.id).await?;
         }
         Transition::Start => {
             tournaments::changed(conn, tournament.id).await?;

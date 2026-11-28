@@ -294,7 +294,9 @@
     "player_in_team": "Esa persona ya juega en un equipo de este torneo.",
     "withdrawn": "Ese equipo se retiró del torneo.",
     "withdrawal_not_captain": "Solo el capitán abandona por el equipo.",
-    "last_active_player": "El equipo quedaría sin ningún jugador en la comunidad. En ese caso, corresponde el abandono."
+    "last_active_player": "El equipo quedaría sin ningún jugador en la comunidad. En ese caso, corresponde el abandono.",
+    "player_dropped": "Esa persona salió del torneo y no vuelve a ningún equipo.",
+    "merge_invalid": "Elige otro equipo para unir a este."
   },
   "tie": {
     "not_pending": "Ese empate ya no espera decisión. Recarga la página.",

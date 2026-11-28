@@ -85,7 +85,10 @@
     "reserves": "Reserves",
     "members": "Other community members",
     "submit": "Substitute",
-    "noCandidates": "There are no reserves or other active community members to join."
+    "noCandidates": "There are no reserves, players from other teams, or other active community members to join.",
+    "otherTeams": "On other teams",
+    "fromTeam": "{name} ({team})",
+    "leavesShort": "{team} is left with {count, plural, one {# player} other {# players}}, with no walkover."
   },
   "remove": {
     "open": "Remove from team",
@@ -97,6 +100,15 @@
     "dropped": "Leaves the tournament",
     "droppedHint": "Not listed as a reserve and can't rejoin any team.",
     "submit": "Remove from team"
+  },
+  "merge": {
+    "open": "Merge another team",
+    "title": "Merge another team into {name}",
+    "team": "Other team",
+    "choose": "Choose…",
+    "effect": "{other} withdraws from the tournament, and its remaining matches become walkovers. Anyone who does not move stays on {other}. This cannot be undone.",
+    "players": "Moving to {name} ({count, plural, one {# open spot} other {# open spots}})",
+    "submit": "Merge teams"
   },
   "withdraw": {
     "open": "Mark withdrawal",

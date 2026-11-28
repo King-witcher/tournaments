@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select t.id, t.name, t.seed, t.rating_at_start, t.captain, t.withdrawn_at,\n                  null::json as \"stages: Json<Vec<StageTeam>>\",\n                  p.user_id, m.nickname, coalesce(u.avatar_key, u.avatar_url) as avatar_url,\n                  m.left_at is not null as \"left!\"\n           from teams t\n           join participants p on p.tournament_id = t.tournament_id and p.team_id = t.id\n           join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id\n           join users u on u.id = p.user_id\n           where t.tenant_id = $1 and t.id = any($2)\n           order by t.id, p.user_id <> t.captain, p.registered_at, p.user_id",
+  "query": "select t.id, t.name, t.seed, t.rating_at_start, t.captain, t.withdrawn_at,\n                  null::json as \"stages: Json<Vec<StageTeam>>\",\n                  p.user_id as \"user_id?\", m.nickname as \"nickname?\",\n                  coalesce(u.avatar_key, u.avatar_url) as avatar_url,\n                  m.left_at is not null as \"left?\", c.nickname as \"former_captain?\"\n           from teams t\n           left join participants p on p.tournament_id = t.tournament_id and p.team_id = t.id\n           left join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id\n           left join users u on u.id = p.user_id\n           left join tenant_members c\n             on p.user_id is null and c.tenant_id = t.tenant_id and c.user_id = t.captain\n           where t.tenant_id = $1 and t.id = any($2)\n           order by t.id, p.user_id <> t.captain, p.registered_at, p.user_id",
   "describe": {
     "columns": [
       {
@@ -77,7 +77,7 @@
       },
       {
         "ordinal": 7,
-        "name": "user_id",
+        "name": "user_id?",
         "type_info": "Int8",
         "origin": {
           "Table": {
@@ -88,7 +88,7 @@
       },
       {
         "ordinal": 8,
-        "name": "nickname",
+        "name": "nickname?",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -105,9 +105,20 @@
       },
       {
         "ordinal": 10,
-        "name": "left!",
+        "name": "left?",
         "type_info": "Bool",
         "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "former_captain?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "nickname"
+          }
+        }
       }
     ],
     "parameters": {
@@ -127,8 +138,9 @@
       false,
       false,
       null,
-      null
+      null,
+      false
     ]
   },
-  "hash": "932b4939e4c3032b9fd7a025bba97545da281b5ccedcad3cb1b4d64a14e82d90"
+  "hash": "f81b9fd314cb62e1927a39e045afcf92cef9ddc227787302559a805d812356f4"
 }

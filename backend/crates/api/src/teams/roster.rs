@@ -17,6 +17,7 @@ use super::{
 use crate::{
     AppState,
     audit::{self, Action, Changes},
+    outbox::{self, Event, Notice, NoticeKind},
     shared::{ApiError, ErrorBody, JsonBody, PathParams, text::clean_text},
     tenants::{Organizer, Role, TenantMember},
     tournaments::{self, StoredTournament, TournamentStatus},
@@ -120,14 +121,25 @@ pub(super) async fn in_play<R>(
     let tournament = tournaments::find_for_update(conn, member.tenant, &path.tournament, None)
         .await?
         .ok_or(NOT_FOUND)?;
+    let team = playing_team(conn, &tournament, path.team).await?;
+    Ok((tournament, team))
+}
+
+/// O time `team` de `tournament` (já travado), travado, se o torneio é um
+/// TDM em andamento e o time está na chave sem ter desistido: os 409 de
+/// `in_play`, e 404 `team.not_found`.
+pub(super) async fn playing_team(
+    conn: &mut PgConnection,
+    tournament: &StoredTournament,
+    team: i64,
+) -> Result<db::TeamRow, ApiError> {
     if !tournament.setup.teams() {
         return Err(ApiError::conflict("tournament.not_tdm"));
     }
     if tournament.status != TournamentStatus::InProgress {
         return Err(ApiError::conflict("tournament.not_in_progress"));
     }
-    let team = lock_in_play(conn, &tournament, path.team).await?;
-    Ok((tournament, team))
+    lock_in_play(conn, tournament, team).await
 }
 
 /// O time `team` de `tournament` (já travado e em andamento), travado, se
@@ -161,12 +173,12 @@ pub(super) async fn lock_in_play(
     ),
     request_body = Substitution,
     responses(
-        (status = OK, body = TeamFormation, description = "Com o torneio em andamento, `out` sai do time (fica inscrito, sem time) e `in` entra: um reserva ou outro membro ativo da comunidade, que fica inscrito já no time. Vale a partir do próximo mapa enviado (a escalação de cada mapa é gravada no envio) e, no veto em andamento, na escolha simultânea de campeões. Se `out` era o capitão, a capitania passa ao jogador do time inscrito há mais tempo"),
+        (status = OK, body = TeamFormation, description = "Com o torneio em andamento, `out` sai do time (fica inscrito, sem time) e `in` entra: um reserva, um jogador de outro time da chave (que fica desfalcado, sem W.O.; o desistido pode ficar sem ninguém) ou outro membro ativo da comunidade, que fica inscrito já no time. Quem vem de outro time recebe o aviso `team.moved`, e se era o capitão de lá, a capitania de lá passa adiante. Vale a partir do próximo mapa enviado (a escalação de cada mapa é gravada no envio) e, no veto em andamento, na escolha simultânea de campeões. Se `out` era o capitão, a capitania passa ao jogador do time inscrito há mais tempo"),
         (status = BAD_REQUEST, body = ErrorBody, description = "request.invalid_path"),
         (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
         (status = FORBIDDEN, body = ErrorBody, description = "tenant.forbidden (só organizer ou owner)"),
         (status = NOT_FOUND, body = ErrorBody, description = "tenant.not_found, tournament.not_found, team.not_found, member.not_found (quem entra não é membro ativo)"),
-        (status = CONFLICT, body = ErrorBody, description = "tournament.not_tdm, tournament.not_in_progress, team.not_in_bracket, team.withdrawn (desistiu), team.player_in_team (quem entra já joga num time), team.player_dropped (quem entra saiu do torneio)"),
+        (status = CONFLICT, body = ErrorBody, description = "tournament.not_tdm, tournament.not_in_progress, team.not_in_bracket, team.withdrawn (desistiu), team.player_in_team (quem entra já é deste time, ou de um time fora da chave), team.last_active_player (quem entra é o último jogador na comunidade de um time que não desistiu: o caso é juntar os times), team.player_dropped (quem entra saiu do torneio)"),
         (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "team.member_invalid (quem sai não é do time, ou é o mesmo que entra), request.invalid_body"),
     )
 )]
@@ -182,13 +194,18 @@ pub async fn substitute(
         return Err(ApiError::invalid("team.member_invalid"));
     }
     let players = db::players(&mut tx, tournament.id).await?;
+    let mut from = None;
     match players.iter().find(|p| p.user_id == body.sub) {
-        Some(p) if p.team_id.is_some() => {
+        Some(p) if p.team_id == Some(team.id) => {
             return Err(ApiError::conflict("team.player_in_team"));
         }
         Some(p) if p.dropped => return Err(ApiError::conflict("team.player_dropped")),
         Some(p) if p.left => return Err(ApiError::not_found("member.not_found")),
-        Some(_) => {
+        Some(p) => {
+            if let Some(origin) = p.team_id {
+                leave_origin(&mut tx, &tournament, &players, origin, body.sub).await?;
+                from = Some(origin);
+            }
             db::set_team(&mut tx, tournament.id, body.sub, Some(team.id)).await?;
         }
         None => {
@@ -209,14 +226,89 @@ pub async fn substitute(
     db::hand_over(&mut tx, tournament.id, team.id, body.out, true).await?;
     db::set_team(&mut tx, tournament.id, body.out, None).await?;
     let target = audit_target(true, team.id, team.name.as_deref(), team.captain);
-    let entry = tournament
+    let mut entry = tournament
         .audit_by(Action::TeamSubstituted, member.user.id)
         .target(target)
         .detail("out", body.out)
         .detail("in", body.sub);
+    if let Some(origin) = from {
+        entry = entry.detail("from", origin);
+        notify_moved(&mut tx, &tournament, team.id, &[body.sub]).await?;
+    }
     audit::record(&mut tx, entry).await?;
     tournaments::changed(&mut tx, tournament.id).await?;
     let formation = formation(&mut tx, &tournament).await?;
     tx.commit().await?;
     Ok(Json(formation))
+}
+
+/// `user` sai do time `origin` do torneio em andamento para entrar em outro:
+/// só de um time da chave (fora dela, 409 `team.player_in_team`), e nunca o
+/// último jogador na comunidade de um time que não desistiu (409
+/// `team.last_active_player`: o caso é juntar os times). O desistido pode
+/// ficar sem ninguém (o banco deixa, com o último capitão). Se ele era o
+/// capitão, a capitania passa adiante (`pass_captaincy`).
+async fn leave_origin(
+    conn: &mut PgConnection,
+    tournament: &StoredTournament,
+    players: &[db::Player],
+    origin: i64,
+    user: i64,
+) -> Result<(), ApiError> {
+    let team = db::lock_team(conn, tournament.id, origin)
+        .await?
+        .ok_or_else(ApiError::internal)?;
+    if team.seed.is_none() {
+        return Err(ApiError::conflict("team.player_in_team"));
+    }
+    let others_active = players
+        .iter()
+        .any(|p| p.team_id == Some(origin) && p.user_id != user && !p.left);
+    if !team.withdrawn && !others_active {
+        return Err(ApiError::conflict("team.last_active_player"));
+    }
+    if team.captain == user {
+        pass_captaincy(conn, tournament, origin, user).await?;
+    }
+    Ok(())
+}
+
+/// A capitania de `team` passa de `leaving` ao jogador inscrito há mais tempo
+/// que fica, de preferência um que continua na comunidade; sem ninguém, o
+/// capitão fica (só no time desistido que ficou vazio).
+pub(super) async fn pass_captaincy(
+    conn: &mut PgConnection,
+    tournament: &StoredTournament,
+    team: i64,
+    leaving: i64,
+) -> Result<(), sqlx::Error> {
+    if !db::hand_over(conn, tournament.id, team, leaving, true).await? {
+        db::hand_over(conn, tournament.id, team, leaving, false).await?;
+    }
+    Ok(())
+}
+
+/// O aviso para quem a organização levou de outro time para `team` (com o
+/// nome de agora: sem nome, o apelido do capitão), levando à seção Times.
+pub(super) async fn notify_moved(
+    conn: &mut PgConnection,
+    t: &StoredTournament,
+    team: i64,
+    users: &[i64],
+) -> Result<(), ApiError> {
+    let name = db::by_ids(conn, t.tenant, &[team])
+        .await?
+        .pop()
+        .map(|team| team.display_name())
+        .unwrap_or_default();
+    let address = t.address();
+    let notice = Notice {
+        kind: NoticeKind::TeamMoved {
+            tournament: address.name.clone(),
+            team: name,
+        },
+        path: format!("{}/teams", address.path()),
+    };
+    outbox::emit(conn, Event::notice(users.iter().copied(), notice)).await?;
+    Ok(())
 }

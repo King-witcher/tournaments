@@ -78,6 +78,7 @@ begin
     end if;
 end $function$;
 
+-- O time tem o capitão entre os jogadores (menos o desistido sem jogadores, que guarda o último), no duelo um jogador só e sem nome, no TDM no máximo o tamanho.
 CREATE OR REPLACE FUNCTION check_team(team bigint)
  RETURNS void
  LANGUAGE plpgsql
@@ -86,7 +87,7 @@ declare
     t record;
     members integer;
 begin
-    select tm.id, tm.tournament_id, tm.captain, tm.name, tr.mode, tr.team_size
+    select tm.id, tm.tournament_id, tm.captain, tm.name, tm.withdrawn_at, tr.mode, tr.team_size
       into t
       from teams tm
       join tournaments tr on tr.id = tm.tournament_id
@@ -94,15 +95,16 @@ begin
     if not found then
         return;
     end if;
-    if not exists (select 1 from participants
-                   where tournament_id = t.tournament_id and user_id = t.captain
-                     and team_id = t.id)
+    members := (select count(*) from participants
+                where tournament_id = t.tournament_id and team_id = t.id);
+    if not (t.mode = 'tdm' and members = 0 and t.withdrawn_at is not null)
+       and not exists (select 1 from participants
+                       where tournament_id = t.tournament_id and user_id = t.captain
+                         and team_id = t.id)
     then
         raise exception 'o capitão % não é do time %', t.captain, team
             using errcode = 'check_violation', constraint = 'teams_captain_member';
     end if;
-    members := (select count(*) from participants
-                where tournament_id = t.tournament_id and team_id = t.id);
     if t.mode = 'duel' and (t.name is not null or members <> 1) then
         raise exception 'time % do duelo sem ser de um jogador só, sem nome', team
             using errcode = 'check_violation', constraint = 'teams_duel_solo';

@@ -294,7 +294,9 @@
     "player_in_team": "This person already plays on a team in this tournament.",
     "withdrawn": "This team withdrew from the tournament.",
     "withdrawal_not_captain": "Only the captain can withdraw the team.",
-    "last_active_player": "The team would have no players left in the community. In that case, withdraw the team instead."
+    "last_active_player": "The team would have no players left in the community. In that case, withdraw the team instead.",
+    "player_dropped": "That person left the tournament and does not return to a team.",
+    "merge_invalid": "Choose another team to merge into this one."
   },
   "tie": {
     "not_pending": "This tie is no longer waiting for a decision. Reload the page.",

@@ -12,6 +12,10 @@
       "teammate_left": {
         "title": "{player} dejó tu equipo en {tournament}",
         "body": "El equipo sigue incompleto."
+      },
+      "moved": {
+        "title": "Cambiaste de equipo en {tournament}",
+        "body": "La organización te pasó al equipo {team}."
       }
     },
     "check_in": {

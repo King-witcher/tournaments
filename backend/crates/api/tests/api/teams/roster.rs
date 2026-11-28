@@ -218,9 +218,9 @@ async fn the_organizer_substitutes_a_player_during_the_tournament() {
     assert_eq!(lineup(0, "a"), sorted(vec![p[0].id, p[1].id]));
     assert_eq!(lineup(1, "a"), sorted(vec![p[4].id, bia.id]));
 
-    // Quem entra não pode estar em outro time; quem sai é do time.
+    // Quem entra não é deste time; quem sai é do time.
     assert_eq!(
-        post(&app, &uri, &ana, sub(&p[4], &p[2])).await,
+        post(&app, &uri, &ana, sub(&p[4], &bia)).await,
         (StatusCode::CONFLICT, err("team.player_in_team"))
     );
     assert_eq!(

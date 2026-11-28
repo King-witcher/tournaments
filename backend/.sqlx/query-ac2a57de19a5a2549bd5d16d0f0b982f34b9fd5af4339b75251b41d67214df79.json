@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from teams t\n           where t.tournament_id = $1\n             and not exists (select 1 from participants p\n                             where p.tournament_id = t.tournament_id and p.team_id = t.id)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ac2a57de19a5a2549bd5d16d0f0b982f34b9fd5af4339b75251b41d67214df79"
+}
