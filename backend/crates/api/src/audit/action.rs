@@ -81,6 +81,7 @@ actions! {
     TeamRosterChanged = "team.roster_changed",
     TeamSubstituted = "team.substituted",
     TeamPlayerRemoved = "team.player_removed",
+    TeamPlayerLeft = "team.player_left",
     TeamSeedingChanged = "team.seeding_changed",
     TeamWithdrew = "team.withdrew",
     ParticipantRegistered = "participant.registered",

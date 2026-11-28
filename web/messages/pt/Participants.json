@@ -47,7 +47,13 @@
     "team": "Desistir com o time",
     "teamTitle": "Desistir com o time {team} inteiro?",
     "teamConfirm": "O time inteiro sai do torneio, não só você. Todos os jogadores dele deixam de jogar, e as séries que faltam viram W.O. para o adversário. A desistência não se desfaz. A organização recebe um aviso.",
-    "teamAlternative": "Se só você não pode jogar, não desista. Peça à organização para pôr outro jogador no seu lugar."
+    "teamAlternative": "Se só você não pode jogar, não desista. Peça à organização para pôr outro jogador no seu lugar.",
+    "teamAlternativeLeave": "Se só você não pode jogar, saia do time em vez de desistir."
+  },
+  "leaveTeam": {
+    "open": "Sair do time",
+    "title": "Sair do time?",
+    "confirm": "Você sai do torneio. O time segue desfalcado a partir da próxima partida enviada. A organização e seus colegas de time recebem um aviso."
   },
   "situation": {
     "title": "Sua situação",

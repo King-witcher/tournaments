@@ -199,6 +199,19 @@ pub enum NoticeKind {
         team: String,
         captain: String,
     },
+    /// O jogador `player` saiu do time `team` e do torneio em andamento,
+    /// pelo site (TDM; para organizers e owner que não são do time). O time
+    /// segue desfalcado; sem nome, o apelido do capitão de antes.
+    #[serde(rename = "tournament.player_left_team")]
+    PlayerLeftTeam {
+        tournament: String,
+        team: String,
+        player: String,
+    },
+    /// O colega `player` saiu do time de quem recebe e do torneio em
+    /// andamento, pelo site (TDM): o time segue desfalcado.
+    #[serde(rename = "team.teammate_left")]
+    TeammateLeft { tournament: String, player: String },
     /// A organização tirou quem recebe do time `team` no torneio em
     /// andamento, e ele ficou de reserva (pode voltar numa substituição).
     #[serde(rename = "team.moved_to_reserve")]

@@ -174,6 +174,19 @@ pub const CATALOG: &[Spec] = &[
             "{to} {captain} withdrew the whole team ({team}) from **{tournament}**. The team's remaining matches become walkovers.\n{link}",
         )
     },
+    // Um jogador saiu do time pelo site (TDM): também pelo interruptor da
+    // desistência. O time segue desfalcado.
+    Spec {
+        variant_of: Some("tournament.player_withdrew"),
+        ..spec(
+            "tournament.player_left_team",
+            true,
+            To::Staff,
+            "{to} {player} saiu do time {team} e de **{tournament}**. O time segue desfalcado.\n{link}",
+            "{to} {player} dejó el equipo {team} y **{tournament}**. El equipo sigue incompleto.\n{link}",
+            "{to} {player} left the team {team} and **{tournament}**. The team plays on short-handed.\n{link}",
+        )
+    },
     spec(
         "match.game_contested",
         true,

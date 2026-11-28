@@ -8,6 +8,10 @@
       "dropped": {
         "title": "Você saiu de {tournament}",
         "body": "A organização tirou você do time {team}."
+      },
+      "teammate_left": {
+        "title": "{player} saiu do seu time em {tournament}",
+        "body": "O time segue desfalcado."
       }
     },
     "check_in": {
@@ -60,6 +64,10 @@
       "team_withdrew": {
         "title": "{captain} desistiu de {tournament} com o time",
         "body": "Time: {team}. As séries que faltavam viram W.O."
+      },
+      "player_left_team": {
+        "title": "{player} saiu do time em {tournament}",
+        "body": "Time: {team}. O time segue desfalcado."
       },
       "won": {
         "title": "Você venceu {tournament}",

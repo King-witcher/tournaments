@@ -293,7 +293,8 @@
     "member_invalid": "The player leaving must be on the team, and the one joining must be someone else.",
     "player_in_team": "This person already plays on a team in this tournament.",
     "withdrawn": "This team withdrew from the tournament.",
-    "withdrawal_not_captain": "Only the captain can withdraw the team."
+    "withdrawal_not_captain": "Only the captain can withdraw the team.",
+    "last_active_player": "The team would have no players left in the community. In that case, withdraw the team instead."
   },
   "tie": {
     "not_pending": "This tie is no longer waiting for a decision. Reload the page.",

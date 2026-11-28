@@ -161,6 +161,7 @@
       "roster_changed": "Jogadores do time alterados",
       "substituted": "Jogador substituído",
       "player_removed": "{destination, select, dropped {Jogador tirado do time e do torneio} reserve {Jogador tirado do time para a reserva} other {Jogador tirado do time}}",
+      "player_left": "Jogador saiu do time",
       "seeding_changed": "{shuffled, select, true {Ordem da chave sorteada} other {Ordem da chave alterada}}",
       "withdrew": "Time desistiu"
     },

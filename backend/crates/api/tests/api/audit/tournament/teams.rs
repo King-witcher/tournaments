@@ -175,3 +175,19 @@ async fn a_player_taken_out_of_the_team() {
         )
     );
 }
+
+#[tokio::test]
+async fn a_player_leaves_the_team() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 4).await;
+    let who = [&p[0], &p[1], &p[2], &p[3]];
+    let teams = crate::teams::started(&app, &ana, tdm(2, json!({})), 2, &who).await;
+    let (status, body) = post_empty(&app, &format!("{COPA}/team-departure"), &p[1]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+
+    let items = log(&app, &ana, "copa").await;
+    let left = one(&items, "team.player_left");
+    assert_eq!(actor(left), p[1].id);
+    assert_eq!(left["target"]["id"], teams[0]);
+}

@@ -1,9 +1,12 @@
 //! Tirar um jogador do time com o torneio em andamento, sem pôr ninguém no
 //! lugar: o time joga desfalcado (sem W.O.) a partir do próximo mapa
-//! enviado, e a organização escolhe se quem sai fica de reserva (entra de
-//! novo numa substituição) ou sai do torneio (`participants.dropped_at`:
-//! inscrito como histórico, fora dos reservas e de todo time). O último
-//! jogador do time na comunidade não sai assim: para isso há a desistência.
+//! enviado. A organização tira (`remove_player`) e escolhe se quem sai fica
+//! de reserva (entra de novo numa substituição) ou sai do torneio
+//! (`participants.dropped_at`: inscrito como histórico, fora dos reservas e
+//! de todo time); o próprio jogador sai (`leave`, pela rota de `lifecycle`,
+//! que confere antes se ele ainda tem o que jogar) sempre para fora do
+//! torneio. O último jogador do time na comunidade não sai assim: para isso
+//! há a desistência.
 
 use axum::{Json, extract::State};
 use sqlx::PgConnection;
@@ -11,13 +14,13 @@ use sqlx::PgConnection;
 use super::{
     db,
     formation::formation,
-    roster::in_play,
+    roster::{in_play, lock_in_play},
     team::audit_target,
     types::{PlayerRemoval, RemovalDestination, TeamFormation, TeamPath},
 };
 use crate::{
     AppState,
-    audit::{self, Action},
+    audit::{self, Action, Target},
     outbox::{self, Event, Notice, NoticeKind},
     shared::{ApiError, ErrorBody, JsonBody, PathParams},
     tenants::{Organizer, TenantMember},
@@ -52,47 +55,31 @@ pub async fn remove_player(
 ) -> Result<Json<TeamFormation>, ApiError> {
     let mut tx = state.db.begin().await?;
     let (tournament, team) = in_play(&mut tx, &member, &path).await?;
-    let players = db::players(&mut tx, tournament.id).await?;
-    let in_team = |p: &&db::Player| p.team_id == Some(team.id);
-    let Some(player) = players
-        .iter()
-        .filter(in_team)
-        .find(|p| p.user_id == body.player)
-    else {
-        return Err(ApiError::invalid("team.member_invalid"));
-    };
-    let others_active = players
-        .iter()
-        .filter(in_team)
-        .any(|p| p.user_id != body.player && !p.left);
-    if !player.left && !others_active {
-        return Err(ApiError::conflict("team.last_active_player"));
-    }
-    db::hand_over(&mut tx, tournament.id, team.id, body.player, true).await?;
-    match body.destination {
-        RemovalDestination::Reserve => {
-            db::set_team(&mut tx, tournament.id, body.player, None).await?;
-        }
-        RemovalDestination::Dropped => {
-            db::drop_player(&mut tx, tournament.id, body.player, member.user.id).await?;
-        }
-    }
-    let target = audit_target(true, team.id, team.name.as_deref(), team.captain);
+    let by = member.user.id;
+    let out = take_out(
+        &mut tx,
+        &tournament,
+        &team,
+        body.player,
+        body.destination,
+        by,
+    )
+    .await?;
     let entry = tournament
-        .audit_by(Action::TeamPlayerRemoved, member.user.id)
-        .target(target)
+        .audit_by(Action::TeamPlayerRemoved, by)
+        .target(out.target)
         .detail("player", body.player)
         .detail("destination", body.destination);
     audit::record(&mut tx, entry).await?;
-    if !player.left {
-        // O nome de antes: sem nome, o do capitão que ele conhecia.
-        let captain = players.iter().find(|p| p.user_id == team.captain);
-        let name = team
-            .name
-            .clone()
-            .or_else(|| captain.map(|c| c.nickname.clone()))
-            .unwrap_or_default();
-        notify(&mut tx, &tournament, name, body.player, body.destination).await?;
+    if out.active {
+        notify(
+            &mut tx,
+            &tournament,
+            out.team,
+            body.player,
+            body.destination,
+        )
+        .await?;
     }
     tournaments::changed(&mut tx, tournament.id).await?;
     let formation = formation(&mut tx, &tournament).await?;
@@ -100,8 +87,85 @@ pub async fn remove_player(
     Ok(Json(formation))
 }
 
-/// O aviso para quem saiu do time (`team`: o nome dele; sem nome, o apelido
-/// do capitão, como o `opponent` dos avisos), levando à seção Times.
+/// Quem saiu do time (`take_out`), para o registro e os avisos.
+pub struct Departure {
+    /// O nome do time de antes: sem nome, o apelido do capitão que ele
+    /// conhecia, como o `opponent` dos avisos.
+    pub team: String,
+    /// O time como alvo do registro de auditoria.
+    pub target: Target,
+    /// O apelido de quem saiu.
+    pub nickname: String,
+    /// Quem saiu ainda está na comunidade.
+    pub active: bool,
+    /// Os outros jogadores do time na comunidade, que seguem nele.
+    pub teammates: Vec<i64>,
+}
+
+/// O próprio `user` sai do time `team` de `t` (TDM em andamento, travado) e
+/// do torneio (`dropped`, por ele mesmo), sem substituto. 409
+/// `team.not_in_bracket`, `team.withdrawn` e `team.last_active_player` (o
+/// caso é a desistência); 422 `team.member_invalid` se ele não é do time.
+pub async fn leave(
+    conn: &mut PgConnection,
+    t: &StoredTournament,
+    team: i64,
+    user: i64,
+) -> Result<Departure, ApiError> {
+    let team = lock_in_play(conn, t, team).await?;
+    take_out(conn, t, &team, user, RemovalDestination::Dropped, user).await
+}
+
+/// Tira `player` do time `team` (travado, da chave, sem desistência) para
+/// `destination`, sem substituto (`by`: quem tirou). O capitão passa a
+/// capitania. 409 `team.last_active_player` para o último jogador do time na
+/// comunidade (quem saiu da comunidade sai); 422 `team.member_invalid` para
+/// quem não é do time.
+async fn take_out(
+    conn: &mut PgConnection,
+    t: &StoredTournament,
+    team: &db::TeamRow,
+    player: i64,
+    destination: RemovalDestination,
+    by: i64,
+) -> Result<Departure, ApiError> {
+    let players = db::players(conn, t.id).await?;
+    let in_team = |p: &&db::Player| p.team_id == Some(team.id);
+    let Some(leaving) = players.iter().filter(in_team).find(|p| p.user_id == player) else {
+        return Err(ApiError::invalid("team.member_invalid"));
+    };
+    let teammates: Vec<i64> = players
+        .iter()
+        .filter(in_team)
+        .filter(|p| p.user_id != player && !p.left)
+        .map(|p| p.user_id)
+        .collect();
+    if !leaving.left && teammates.is_empty() {
+        return Err(ApiError::conflict("team.last_active_player"));
+    }
+    db::hand_over(conn, t.id, team.id, player, true).await?;
+    match destination {
+        RemovalDestination::Reserve => {
+            db::set_team(conn, t.id, player, None).await?;
+        }
+        RemovalDestination::Dropped => db::drop_player(conn, t.id, player, by).await?,
+    }
+    let captain = players.iter().find(|p| p.user_id == team.captain);
+    Ok(Departure {
+        team: team
+            .name
+            .clone()
+            .or_else(|| captain.map(|c| c.nickname.clone()))
+            .unwrap_or_default(),
+        target: audit_target(true, team.id, team.name.as_deref(), team.captain),
+        nickname: leaving.nickname.clone(),
+        active: !leaving.left,
+        teammates,
+    })
+}
+
+/// O aviso para quem a organização tirou do time (`team`: o nome dele),
+/// levando à seção Times.
 async fn notify(
     conn: &mut PgConnection,
     t: &StoredTournament,

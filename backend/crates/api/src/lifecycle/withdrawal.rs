@@ -158,7 +158,7 @@ async fn own_team(
 /// Desistir só muda algo para quem ainda tem o que jogar: na chave, ou entre
 /// as fases esperando a seguinte. Eliminado, campeão ou num empate que espera
 /// a organização, a colocação já saiu (ou sai da decisão dela).
-fn still_playing(status: TournamentStatus, place: Place) -> Result<(), ApiError> {
+pub(super) fn still_playing(status: TournamentStatus, place: Place) -> Result<(), ApiError> {
     let playing = matches!(
         place,
         Place::Playing | Place::AwaitingStage | Place::StageCheckIn | Place::Substitute

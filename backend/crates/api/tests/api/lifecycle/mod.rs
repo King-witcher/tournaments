@@ -1,7 +1,8 @@
 //! Transições depois de publicar: abrir e fechar o check-in, iniciar e desfazer o início; a desistência e o W.O. automático em
-//! `withdrawal`; o rating congelado no início, em `start_rating`.
+//! `withdrawal`; o jogador que sai sozinho do time, em `team_departure`; o rating congelado no início, em `start_rating`.
 
 mod start_rating;
+mod team_departure;
 mod withdrawal;
 
 use axum::{Router, http::StatusCode};

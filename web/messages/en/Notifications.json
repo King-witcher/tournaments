@@ -8,6 +8,10 @@
       "dropped": {
         "title": "You left {tournament}",
         "body": "The organizers removed you from the team {team}."
+      },
+      "teammate_left": {
+        "title": "{player} left your team in {tournament}",
+        "body": "The team plays on short-handed."
       }
     },
     "check_in": {
@@ -60,6 +64,10 @@
       "team_withdrew": {
         "title": "{captain} withdrew the team from {tournament}",
         "body": "Team: {team}. The remaining matches become walkovers."
+      },
+      "player_left_team": {
+        "title": "{player} left their team in {tournament}",
+        "body": "Team: {team}. The team plays on short-handed."
       },
       "won": {
         "title": "You won {tournament}",

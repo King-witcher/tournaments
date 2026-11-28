@@ -27,7 +27,7 @@
       "started": "Torneo iniciado, con el enlace de la llave",
       "finished": "Torneo terminado, con el podio",
       "tie_pending": "Empate por decidir, para la organización",
-      "player_withdrew": "Abandono de un jugador o equipo, para la organización"
+      "player_withdrew": "Abandono o salida del equipo, para la organización"
     },
     "match": {
       "ready": "Serie lista",

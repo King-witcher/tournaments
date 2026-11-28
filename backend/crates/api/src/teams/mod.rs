@@ -18,7 +18,8 @@
 //! times e os reservas, salvar o arranjo inteiro; o sorteio, que lê o rating,
 //! fica em `lifecycle` com `draw_teams`), o nome e o capitão e a
 //! substituição durante o torneio (`roster`) e o jogador tirado do time sem
-//! substituto, para a reserva ou para fora do torneio (`removal`). A
+//! substituto, para a reserva ou para fora do torneio (`removal`; o próprio
+//! jogador saindo do time é `leave_team`, chamado pela rota de `lifecycle`). A
 //! escalação de cada mapa (quem está no time e na comunidade no envio) é
 //! gravada pelo banco.
 //! No registro de auditoria, o time é o alvo dos `team.*` pelo nome
@@ -44,6 +45,7 @@ pub use db::{
     withdraw_departing,
 };
 pub use formation::{editable as formation_editable, formation};
+pub use removal::{Departure, leave as leave_team};
 pub use seeding::finalize as finalize_seeding;
 pub use team::{StoredTeam, audit_target, stage_entrants};
 pub use types::{DrawMethod, DrawTeams, Team, TeamFormation, TeamMember, TeamPath};

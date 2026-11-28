@@ -47,7 +47,13 @@
     "team": "Abandonar con el equipo",
     "teamTitle": "¿Abandonar con todo el equipo {team}?",
     "teamConfirm": "Todo el equipo sale del torneo, no solo tú. Ninguno de sus jugadores sigue jugando, y las series pendientes pasan a W.O. para el rival. El abandono no se puede deshacer. La organización recibe un aviso.",
-    "teamAlternative": "Si solo tú no puedes jugar, no abandones. Pide a la organización que ponga a otro jugador en tu lugar."
+    "teamAlternative": "Si solo tú no puedes jugar, no abandones. Pide a la organización que ponga a otro jugador en tu lugar.",
+    "teamAlternativeLeave": "Si solo tú no puedes jugar, sal del equipo en lugar de abandonar."
+  },
+  "leaveTeam": {
+    "open": "Salir del equipo",
+    "title": "¿Salir del equipo?",
+    "confirm": "Sales del torneo. El equipo sigue incompleto a partir de la próxima partida enviada. La organización y tus compañeros de equipo reciben un aviso."
   },
   "situation": {
     "title": "Tu situación",

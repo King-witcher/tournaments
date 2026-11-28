@@ -65,6 +65,7 @@ export const ACTIONS = {
     "roster_changed",
     "substituted",
     "player_removed",
+    "player_left",
     "seeding_changed",
     "withdrew",
   ],

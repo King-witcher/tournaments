@@ -293,7 +293,8 @@
     "member_invalid": "Quien sale debe ser del equipo, y quien entra, otra persona.",
     "player_in_team": "Esa persona ya juega en un equipo de este torneo.",
     "withdrawn": "Ese equipo se retiró del torneo.",
-    "withdrawal_not_captain": "Solo el capitán abandona por el equipo."
+    "withdrawal_not_captain": "Solo el capitán abandona por el equipo.",
+    "last_active_player": "El equipo quedaría sin ningún jugador en la comunidad. En ese caso, corresponde el abandono."
   },
   "tie": {
     "not_pending": "Ese empate ya no espera decisión. Recarga la página.",

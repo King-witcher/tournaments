@@ -39,6 +39,12 @@ type Props = {
   inviteOnly: boolean;
   /** Em andamento: quem vê pode desistir (no TDM, o capitão pelo time). */
   withdrawal?: Withdrawal;
+  /**
+   * TDM em andamento: quem vê pode sair sozinho do time (e do torneio): não
+   * é o último jogador dele na comunidade. O Modal da desistência do capitão
+   * aponta para esta saída.
+   */
+  leaveTeam: boolean;
   /** Check-in aberto, para a organização: fechar (os check-ins feitos ficam). */
   closeCheckIn: boolean;
   /**
@@ -58,8 +64,8 @@ type Props = {
 };
 
 /**
- * O menu ⋯ do cabeçalho do torneio. Cancelar a inscrição, desistir e excluir
- * pedem confirmação (no TDM, a de desistir diz que o time inteiro sai, não só
+ * O menu ⋯ do cabeçalho do torneio. Cancelar a inscrição, sair do time,
+ * desistir e excluir pedem confirmação (no TDM, a de desistir diz que o time inteiro sai, não só
  * o capitão), e excluir o que já foi publicado pede o endereço digitado;
  * desfazer o início também, quando há resultado a perder. Depois, o foco vai
  * para "Sua situação" (o que é de quem vê) ou para o título (o que é do ciclo).
@@ -72,6 +78,7 @@ export function TournamentOverflowMenu({
   withdrawRegistration,
   inviteOnly,
   withdrawal,
+  leaveTeam,
   closeCheckIn,
   unpublish,
   undoStart,
@@ -186,8 +193,30 @@ export function TournamentOverflowMenu({
         ),
     });
   }
+  if (leaveTeam) {
+    items.push({
+      label: tParticipants("leaveTeam.open"),
+      destructive: true,
+      confirm: {
+        title: tParticipants("leaveTeam.title"),
+        question: tParticipants("leaveTeam.confirm"),
+      },
+      onSelect: () =>
+        run(
+          () =>
+            api.POST(
+              "/tenants/{slug}/tournaments/{tournament}/team-departure",
+              { params },
+            ),
+          viewerDone,
+        ),
+    });
+  }
   if (withdrawal) {
     const team = withdrawal.team;
+    const alternative = leaveTeam
+      ? "withdrawal.teamAlternativeLeave"
+      : "withdrawal.teamAlternative";
     items.push({
       label: tParticipants(team ? "withdrawal.team" : "withdrawal.player"),
       destructive: true,
@@ -196,7 +225,7 @@ export function TournamentOverflowMenu({
             title: tParticipants("withdrawal.teamTitle", {
               team: teamName(team),
             }),
-            question: `${tParticipants("withdrawal.teamConfirm")} ${tParticipants("withdrawal.teamAlternative")}`,
+            question: `${tParticipants("withdrawal.teamConfirm")} ${tParticipants(alternative)}`,
           }
         : {
             title: tParticipants("withdrawal.playerTitle"),

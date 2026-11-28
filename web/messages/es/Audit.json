@@ -161,6 +161,7 @@
       "roster_changed": "Jugadores del equipo modificados",
       "substituted": "Jugador sustituido",
       "player_removed": "{destination, select, dropped {Jugador sacado del equipo y del torneo} reserve {Jugador sacado del equipo como suplente} other {Jugador sacado del equipo}}",
+      "player_left": "Jugador dejó el equipo",
       "seeding_changed": "{shuffled, select, true {Orden de la llave sorteado} other {Orden de la llave modificado}}",
       "withdrew": "Equipo se retiró"
     },

@@ -47,7 +47,13 @@
     "team": "Withdraw the team",
     "teamTitle": "Withdraw the whole team {team}?",
     "teamConfirm": "The whole team leaves the tournament, not just you. None of its players keep playing, and the remaining matches become walkovers for the opponent. This can't be undone. The organizers get a notice.",
-    "teamAlternative": "If only you can't play, don't withdraw. Ask the organizers to put another player in your place."
+    "teamAlternative": "If only you can't play, don't withdraw. Ask the organizers to put another player in your place.",
+    "teamAlternativeLeave": "If only you can't play, leave the team instead of withdrawing."
+  },
+  "leaveTeam": {
+    "open": "Leave team",
+    "title": "Leave the team?",
+    "confirm": "You leave the tournament. The team plays on short-handed from the next submitted game. The organizers and your teammates are notified."
   },
   "situation": {
     "title": "Your status",

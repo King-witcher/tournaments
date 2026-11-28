@@ -126,7 +126,19 @@ pub(super) async fn in_play<R>(
     if tournament.status != TournamentStatus::InProgress {
         return Err(ApiError::conflict("tournament.not_in_progress"));
     }
-    let team = db::lock_team(conn, tournament.id, path.team)
+    let team = lock_in_play(conn, &tournament, path.team).await?;
+    Ok((tournament, team))
+}
+
+/// O time `team` de `tournament` (já travado e em andamento), travado, se
+/// ainda joga: 409 `team.not_in_bracket` (ficou fora da chave) e
+/// `team.withdrawn` (desistiu).
+pub(super) async fn lock_in_play(
+    conn: &mut PgConnection,
+    tournament: &StoredTournament,
+    team: i64,
+) -> Result<db::TeamRow, ApiError> {
+    let team = db::lock_team(conn, tournament.id, team)
         .await?
         .ok_or(TEAM_NOT_FOUND)?;
     if team.seed.is_none() {
@@ -135,7 +147,7 @@ pub(super) async fn in_play<R>(
     if team.withdrawn {
         return Err(ApiError::conflict("team.withdrawn"));
     }
-    Ok((tournament, team))
+    Ok(team)
 }
 
 #[utoipa::path(

@@ -8,6 +8,10 @@
       "dropped": {
         "title": "Saliste de {tournament}",
         "body": "La organización te sacó del equipo {team}."
+      },
+      "teammate_left": {
+        "title": "{player} dejó tu equipo en {tournament}",
+        "body": "El equipo sigue incompleto."
       }
     },
     "check_in": {
@@ -60,6 +64,10 @@
       "team_withdrew": {
         "title": "{captain} abandonó {tournament} con el equipo",
         "body": "Equipo: {team}. Las series que faltaban pasan a W.O."
+      },
+      "player_left_team": {
+        "title": "{player} dejó el equipo en {tournament}",
+        "body": "Equipo: {team}. El equipo sigue incompleto."
       },
       "won": {
         "title": "Ganaste {tournament}",

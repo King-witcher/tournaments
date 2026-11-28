@@ -28,34 +28,46 @@ const STILL_PLAYING: Schemas["Situation"][] = [
   "substitute",
 ];
 
+/** O que quem vê pode deixar no torneio em andamento. */
+type Departure = { withdrawal?: Withdrawal; leaveTeam: boolean };
+
 /**
- * Se quem vê pode desistir do torneio em andamento: no duelo, quem ainda
- * joga; no TDM, só o capitão, pelo time inteiro. Lê "Seus torneios" e a sessão
- * (a mesma busca de "Sua situação", em cache por requisição).
+ * Se quem vê pode desistir do torneio em andamento (no duelo, quem ainda
+ * joga; no TDM, só o capitão, pelo time inteiro) e, no TDM, sair sozinho do
+ * time (menos o último jogador dele na comunidade, que só desiste). Lê "Seus
+ * torneios" e a sessão (a mesma busca de "Sua situação", em cache por
+ * requisição).
  */
-async function withdrawalOf(
+async function departureOf(
   tenant: string,
   tournament: Schemas["Tournament"],
-): Promise<Withdrawal | undefined> {
+): Promise<Departure> {
+  const none = { leaveTeam: false };
   if (tournament.status !== "in_progress" || !tournament.registered) {
-    return undefined;
+    return none;
   }
   const [entry, user] = await Promise.all([
     getMyTournamentEntry(tenant, tournament.slug),
     getCurrentUser(),
   ]);
   if (!entry || !user || !STILL_PLAYING.includes(entry.situation)) {
-    return undefined;
+    return none;
   }
-  if (tournament.mode !== "tdm") return { team: null };
-  if (!entry.team || entry.team.captain !== user.id) return undefined;
-  return { team: entry.team };
+  if (tournament.mode !== "tdm")
+    return { withdrawal: { team: null }, leaveTeam: false };
+  const team = entry.team;
+  if (!team) return none;
+  const leaveTeam = team.members.some((m) => m.user_id !== user.id && !m.left);
+  return {
+    withdrawal: team.captain === user.id ? { team } : undefined,
+    leaveTeam,
+  };
 }
 
 /**
  * O ⋯ do cabeçalho, com o que é raro ou destrutivo e vale agora: desfazer o
- * próprio check-in, cancelar a própria inscrição, desistir do torneio em
- * andamento (no TDM, o capitão pelo time) e, para a organização, criar
+ * próprio check-in, cancelar a própria inscrição, sair do time e desistir do
+ * torneio em andamento (no TDM, o capitão pelo time) e, para a organização, criar
  * outro torneio a partir deste (o Modal da criação, com ele em "Começar de"), o
  * histórico (a Auditoria da comunidade filtrada por ele), fechar o check-in, voltar para rascunho, desfazer o início (com a conta dos resultados
  * que ele apaga, lida da chave; com várias fases, apaga todas) e, na fase 2 em
@@ -77,7 +89,7 @@ export async function TournamentOverflow({
     canDelete: started ? owner : organizer,
   };
   // Junto com a chave da organização, abaixo.
-  const pendingWithdrawal = withdrawalOf(tenant, tournament);
+  const pendingDeparture = departureOf(tenant, tournament);
   let undoStart:
     | { results: number; hasCheckIn: boolean; several: boolean }
     | undefined;
@@ -101,11 +113,12 @@ export async function TournamentOverflow({
       undoStage = current.number;
     }
   }
-  const withdrawal = await pendingWithdrawal;
+  const { withdrawal, leaveTeam } = await pendingDeparture;
   if (
     !organizer &&
     !undoStart &&
     !withdrawal &&
+    !leaveTeam &&
     !Object.values(flags).some(Boolean)
   ) {
     return null;
@@ -124,6 +137,7 @@ export async function TournamentOverflow({
       undoStart={undoStart}
       undoStage={undoStage}
       withdrawal={withdrawal}
+      leaveTeam={leaveTeam}
       inviteOnly={tournament.admission === "invite_only"}
       status={status}
       countsForRating={tournament.counts_for_rating}
