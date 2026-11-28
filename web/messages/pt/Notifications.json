@@ -83,11 +83,11 @@
       },
       "team_won": {
         "title": "Seu time venceu {tournament}",
-        "body": "Campeão: {team}."
+        "body": "Vencedor: {team}."
       },
       "placed": {
         "title": "{tournament} terminou",
-        "body": "Campeão: {champion}. Sua posição: {position}."
+        "body": "Vencedor: {champion}. Sua posição: {position}."
       }
     },
     "tenant": {

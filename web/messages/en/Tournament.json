@@ -331,6 +331,16 @@
   "overview": {
     "decided": "{done} of {total, plural, one {# match} other {# matches}} decided",
     "decidedStage": "Stage {stage}: {done} of {total, plural, one {# match} other {# matches}} decided",
-    "champion": "Champion: {name}"
+    "seeStandings": "See standings",
+    "seeBracket": "See bracket",
+    "openSeries": "Matches to play",
+    "partRound": "{part} · {round}",
+    "you": "You"
+  },
+  "winner": {
+    "title": "Winner",
+    "seeStandings": "See standings",
+    "players": "Players",
+    "final": "Final: {score} against {opponent}. <match>See the match</match>"
   }
 }

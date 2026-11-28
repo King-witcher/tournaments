@@ -331,6 +331,16 @@
   "overview": {
     "decided": "{done} de {total, plural, one {# série decidida} other {# séries decididas}}",
     "decidedStage": "Fase {stage}: {done} de {total, plural, one {# série decidida} other {# séries decididas}}",
-    "champion": "Campeão: {name}"
+    "seeStandings": "Ver a classificação",
+    "seeBracket": "Ver a chave",
+    "openSeries": "Séries a jogar",
+    "partRound": "{part} · {round}",
+    "you": "Você"
+  },
+  "winner": {
+    "title": "Vencedor",
+    "seeStandings": "Ver a classificação",
+    "players": "Jogadores",
+    "final": "Final: {score} contra {opponent}. <match>Ver a série</match>"
   }
 }

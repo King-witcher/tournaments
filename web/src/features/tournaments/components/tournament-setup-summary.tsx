@@ -18,8 +18,8 @@ import { formatKind, GAME_MINUTES, repeatScope, teamsIn } from "../lib/format";
 
 type Props = {
   tournament: components["schemas"]["Tournament"];
-  /** A aba Regras, que o link embaixo do resumo abre. */
-  rulesHref: Href;
+  /** A aba Regras, que o link embaixo do resumo abre; na própria aba, sem link. */
+  rulesHref?: Href;
 };
 
 type Tip = "mode" | "bracket" | "format" | "champions" | "checkIn" | "contest";
@@ -215,9 +215,11 @@ export function TournamentSetupSummary({ tournament, rulesHref }: Props) {
           }))}
         />
         {/* Na largura do texto: solto na pilha, o link ocuparia a linha toda. */}
-        <div>
-          <Link href={rulesHref}>{t("seeRules")}</Link>
-        </div>
+        {rulesHref && (
+          <div>
+            <Link href={rulesHref}>{t("seeRules")}</Link>
+          </div>
+        )}
       </Stack>
     </Section>
   );

@@ -1,0 +1,69 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+.winner {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-04;
+}
+
+// O nome é o que a seção diz: um degrau acima do título da página
+// (`heading-04`), para ser a primeira coisa lida; nome longo quebra.
+.name {
+  @include type.type-style("heading-05");
+
+  overflow-wrap: anywhere;
+}
+
+// O jogador do duelo é link para a página dele, no tamanho do nome: o Link do
+// Carbon traz o tipo do corpo. Classe dobrada para pesar como a dele.
+.nameLink.nameLink {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: spacing.$spacing-03 spacing.$spacing-06;
+}
+
+.player {
+  display: inline-flex;
+  align-items: center;
+  gap: spacing.$spacing-03;
+}
+
+.final {
+  @include type.type-style("body-01");
+
+  color: theme.$text-secondary;
+}
+
+// O 2º e o 3º abaixo do vencedor, separados por uma linha: posição e nome,
+// um por linha, no corpo de texto.
+.podium {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-03;
+  margin-block-start: spacing.$spacing-06;
+  padding-block-start: spacing.$spacing-05;
+  border-block-start: 1px solid theme.$border-subtle;
+}
+
+.place {
+  @include type.type-style("body-01");
+
+  display: flex;
+  gap: spacing.$spacing-04;
+
+  dt {
+    min-inline-size: spacing.$spacing-07;
+    color: theme.$text-secondary;
+  }
+
+  dd {
+    overflow-wrap: anywhere;
+  }
+}
