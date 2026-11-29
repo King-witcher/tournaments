@@ -80,10 +80,11 @@ const nextConfig: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       })),
-      // Os sons do veto levam o hash do conteúdo no nome: outro conteúdo é
-      // outro endereço, e o navegador guarda o arquivo para sempre.
+      // Os sons do veto (em subpastas) levam o hash do conteúdo no nome:
+      // outro conteúdo é outro endereço, e o navegador guarda o arquivo para
+      // sempre.
       {
-        source: "/sounds/:file",
+        source: "/sounds/:path*",
         headers: [
           {
             key: "Cache-Control",
