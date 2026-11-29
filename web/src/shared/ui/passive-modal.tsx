@@ -17,11 +17,14 @@ type Props = {
   returnFocusTo?: RefObject<HTMLElement | null>;
   /** O que recebe o foco ao abrir (seletor CSS); sem ele, o X. */
   selectorPrimaryFocus?: string;
+  /** `sm` (padrão) para texto curto; `lg` para uma imagem (ex.: uma captura de tela ampliada). */
+  size?: "sm" | "lg";
 };
 
 /**
  * Modal só de informação, sem ação a confirmar: título, conteúdo e o X para
- * fechar (ex.: um link de convite, para copiar). Ao fechar, o foco
+ * fechar (ex.: um link de convite, para copiar; com `size="lg"`, uma imagem
+ * ampliada). Ao fechar, o foco
  * volta ao botão que abriu. Existe só enquanto aberto, fora da árvore (no
  * `body`): monte com `{link && <PassiveModal …>}`.
  */
@@ -35,6 +38,7 @@ function OpenPassiveModal({
   onClose,
   returnFocusTo,
   selectorPrimaryFocus,
+  size = "sm",
 }: Props) {
   const t = useTranslations("Common");
   const returnFocus = useReturnFocus(returnFocusTo);
@@ -43,7 +47,7 @@ function OpenPassiveModal({
     <Modal
       open
       passiveModal
-      size="sm"
+      size={size}
       modalHeading={title}
       closeButtonLabel={t("close")}
       selectorPrimaryFocus={selectorPrimaryFocus}

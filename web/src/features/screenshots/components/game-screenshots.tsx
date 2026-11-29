@@ -16,7 +16,7 @@ type Props = {
 };
 
 /**
- * Os screenshots de um mapa: miniaturas que abrem em tamanho real, com quem
+ * Os screenshots de um mapa: na largura do cartão, ampliam num Modal, com quem
  * anexou e "Remover" para quem pode, e "Anexar screenshot" enquanto cabe mais
  * um. Some quando esta API não tem screenshots, ou o mapa não tem screenshot
  * nem como anexar. Os mapas da página leem do mesmo pedido

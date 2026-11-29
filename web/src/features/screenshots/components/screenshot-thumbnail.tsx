@@ -5,6 +5,7 @@ import type { components } from "@/shared/api/schema";
 import type { ScreenshotTarget } from "../lib/screenshot-target";
 import { RemoveScreenshotButton } from "./remove-screenshot-button";
 import styles from "./screenshot-thumbnail.module.scss";
+import { ScreenshotViewer } from "./screenshot-viewer";
 
 type Props = {
   target: ScreenshotTarget;
@@ -15,9 +16,9 @@ type Props = {
 };
 
 /**
- * Um screenshot: a miniatura é o link para a imagem em tamanho real (numa aba
- * nova, a URL assinada que a API deu), com quem anexou embaixo e "Remover"
- * para quem pode.
+ * Um screenshot: a imagem inteira, na largura da coluna, que amplia num Modal
+ * da própria página ao clicar (`ScreenshotViewer`), com quem anexou embaixo e
+ * "Remover" para quem pode.
  */
 export function ScreenshotThumbnail({
   target,
@@ -32,30 +33,21 @@ export function ScreenshotThumbnail({
     ? shownNickname(author.nickname, tMember("deletedAccount"))
     : undefined;
   const number = target.number;
-  const label = name
-    ? t("open", { index, number, name })
-    : t("openNoAuthor", { index, number });
+  const caption = name ? t("by", { name }) : undefined;
 
   return (
     <figure className={styles.figure}>
-      <a
-        href={screenshot.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={styles.link}
-      >
-        {/* biome-ignore lint/performance/noImgElement: a URL é assinada e muda a cada hora; o next/image passaria cada screenshot pelo servidor do Next e pediria o domínio do bucket no config. */}
-        <img
-          src={screenshot.url}
-          alt={label}
-          loading="lazy"
-          decoding="async"
-          className={styles.image}
-        />
-      </a>
-      {name && (
-        <figcaption className={styles.caption}>{t("by", { name })}</figcaption>
-      )}
+      <ScreenshotViewer
+        url={screenshot.url}
+        label={
+          name
+            ? t("open", { index, number, name })
+            : t("openNoAuthor", { index, number })
+        }
+        title={t("title", { index, number })}
+        caption={caption}
+      />
+      {caption && <figcaption className={styles.caption}>{caption}</figcaption>}
       {screenshot.can_remove && (
         <RemoveScreenshotButton
           target={target}

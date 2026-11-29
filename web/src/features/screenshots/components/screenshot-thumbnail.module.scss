@@ -2,27 +2,35 @@
 @use "@carbon/react/scss/theme";
 @use "@carbon/react/scss/type";
 
-// Largura fixa: as miniaturas alinham numa faixa e o nome quebra embaixo.
+// Ocupa a coluna da grade (`game-screenshots`): a largura do cartão com uma
+// captura só, lado a lado com mais de uma onde couber.
 .figure {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: spacing.$spacing-02;
-  inline-size: spacing.$spacing-13;
+  min-inline-size: 0;
 }
 
-.link {
+// A imagem é o controle que amplia: o cursor diz isso, e o foco usa o
+// contorno dos controles nativos (`globals.scss`).
+.button {
   display: block;
   inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
 }
 
-// Proporção da tela do jogo, cortando o que sobra: o placar fica no centro.
-// A borda separa um screenshot claro do fundo claro.
+// Proporção da tela do jogo, inteira (sem cortar o placar): o que sobra de
+// uma imagem de outra proporção fica no fundo da camada. A borda separa um
+// screenshot claro do fundo claro.
 .image {
   display: block;
   inline-size: 100%;
   aspect-ratio: 16 / 9;
-  object-fit: cover;
+  object-fit: contain;
   border: 1px solid theme.$border-subtle-01;
   background-color: theme.$layer-01;
 }
@@ -32,4 +40,19 @@
 
   color: theme.$text-secondary;
   overflow-wrap: anywhere;
+}
+
+// No Modal: a largura dele e, no máximo, 70% da altura da tela, para o título
+// e o X continuarem à vista.
+.enlarged {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-03;
+}
+
+.enlargedImage {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 70vh;
+  object-fit: contain;
 }

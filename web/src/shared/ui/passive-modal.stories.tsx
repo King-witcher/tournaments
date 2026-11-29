@@ -27,6 +27,7 @@ const meta = {
     children: { control: false },
     returnFocusTo: { control: false },
     title: { control: "text" },
+    size: { control: "inline-radio", options: ["sm", "lg"] },
   },
 } satisfies Meta<typeof PassiveModal>;
 
@@ -45,6 +46,22 @@ export const LongContent: Story = {
         antes do início perde a vaga, e a chave é refeita com quem estiver
         presente. Resultados contestados são decididos por quem organiza.
       </p>
+    ),
+  },
+};
+
+/** Grande, para uma imagem: a captura de tela ampliada, na largura do Modal. */
+export const Large: Story = {
+  args: {
+    title: "Captura de tela 1 da partida 2",
+    size: "lg",
+    children: (
+      <div
+        style={{
+          aspectRatio: "16 / 9",
+          background: "var(--cds-layer-accent-01)",
+        }}
+      />
     ),
   },
 };

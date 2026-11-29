@@ -1,6 +1,6 @@
 @use "@carbon/react/scss/spacing";
 
-// As miniaturas numa faixa que quebra linha e, embaixo, o anexo.
+// As capturas numa grade e, embaixo, o anexo.
 .screenshots {
   display: flex;
   flex-direction: column;
@@ -8,8 +8,14 @@
   min-inline-size: 0;
 }
 
+// Uma captura ocupa a largura do cartão; com mais, ficam lado a lado enquanto
+// cada uma tiver ao menos 320px, a largura em que o placar ainda se lê (uma
+// por linha no celular).
 .list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, spacing.$spacing-13 * 2), 1fr)
+    );
   gap: spacing.$spacing-05;
 }
