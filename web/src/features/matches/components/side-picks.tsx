@@ -49,12 +49,14 @@ export function SidePicks({
 }: Props) {
   const t = useTranslations("Match.veto.draft");
   const tMember = useTranslations("Member");
+  // Na partida que a série decidida não jogou, ninguém escolhe mais.
+  const empty = game.unplayed ? t("noPick") : t("toPick");
   if (!perPlayer(veto)) {
     const step = order?.[draftPickKey(game.game, side)];
     return (
       <ChampionFigure
         champion={game[`pick_${side}`]}
-        empty={t("toPick")}
+        empty={empty}
         order={step?.order}
         drawn={step?.drawn}
         size={size}
@@ -109,7 +111,7 @@ export function SidePicks({
       .join(" · ");
   };
   if (players.length === 0) {
-    return <ChampionFigure champion={null} empty={t("toPick")} size={size} />;
+    return <ChampionFigure champion={null} empty={empty} size={size} />;
   }
   return (
     <ul className={cn(styles.players, styles[size])}>

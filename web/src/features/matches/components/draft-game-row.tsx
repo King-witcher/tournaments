@@ -23,7 +23,8 @@ type Props = {
 
 /**
  * Uma partida no resumo do draft: [campeão de A] mapa [campeão de B], cada
- * campeão com o número do passo, onde há ordem.
+ * campeão com o número do passo, onde há ordem. A que a série decidida não
+ * jogou diz "Não jogada" embaixo do mapa: os campeões dela ficaram no veto.
  */
 export function DraftGameRow({
   veto,
@@ -34,6 +35,7 @@ export function DraftGameRow({
   hideEmptyMap,
 }: Props) {
   const t = useTranslations("Match.games");
+  const tDraft = useTranslations("Match.veto.draft");
   return (
     <tr className={cn(current && styles.current)}>
       <td>
@@ -57,6 +59,9 @@ export function DraftGameRow({
         )}
         <span className={styles.game}>{t("game", { number: game.game })}</span>
         {game.map && <span className={styles.mapName}>{game.map.name}</span>}
+        {game.unplayed && (
+          <span className={styles.unplayed}>{tDraft("unplayed")}</span>
+        )}
       </th>
       <td>
         <SidePicks

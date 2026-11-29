@@ -249,6 +249,8 @@
       "gameColumn": "Partida",
       "bans": "Bans",
       "toPick": "a escolher",
+      "noPick": "sem campeão",
+      "unplayed": "Não jogada",
       "choosing": "escolhendo",
       "drawn": "sorteado",
       "you": "Você",

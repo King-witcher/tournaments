@@ -7161,10 +7161,16 @@ export interface components {
             picked_by?: components["schemas"]["Side"] | null;
             /**
              * @description No pick por jogador: o campeão de cada um, na ordem em que escolheram (só
-             *     o que conta: numa partida enviada, de quem a jogou). Às cegas, com a
-             *     janela aberta, só os do lado de quem vê.
+             *     o que conta: numa partida enviada, de quem a jogou; na `unplayed`, o
+             *     que o veto escolheu para ela, que não conta). Às cegas, com a janela
+             *     aberta, só os do lado de quem vê.
              */
             team_picks: components["schemas"]["VetoTeamPick"][];
+            /**
+             * @description A série acabou sem jogar esta partida (2 a 0 numa melhor de 3, W.O.):
+             *     os campeões dela são só o que o veto escolheu.
+             */
+            unplayed: boolean;
             vote_a?: string | null;
             vote_b?: string | null;
         };

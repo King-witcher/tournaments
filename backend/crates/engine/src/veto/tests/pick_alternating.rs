@@ -68,6 +68,32 @@ fn the_order_by_team_size_alternates_who_opens_each_game() {
 }
 
 #[test]
+fn the_game_a_finished_series_did_not_play_shows_its_picks_without_counting_them() {
+    let champions = champions(20);
+    let ctx = free(&champions);
+    let mut v = two_v_two(alternating(0, 2), 3);
+    play(&mut v, &ctx);
+    // 2 a 0: as partidas 1 e 2 enviadas, e a série acabou sem a 3.
+    let lineup: [&[PlayerId]; 2] = [&[P1, P2], &[P3, P4]];
+    v.set_rosters(sent(&[P1, P2], &[P3, P4], 1, lineup))
+        .unwrap();
+    next_game(&mut v, 2);
+    v.set_rosters(Rosters {
+        finished: true,
+        ..sent(&[P1, P2], &[P3, P4], 2, lineup)
+    })
+    .unwrap();
+    assert!(v.unplayed(3) && !v.unplayed(2));
+    assert!(v.team_picks(3).is_empty());
+    let shown = v.unplayed_team_picks(3);
+    assert_eq!(shown.len(), 4);
+    assert!(shown.iter().all(|a| a.game == Some(3)));
+    // As jogadas continuam pelo que conta, e não aparecem de novo.
+    assert_eq!(v.team_picks(2).len(), 4);
+    assert!(v.unplayed_team_picks(2).is_empty());
+}
+
+#[test]
 fn the_better_seed_opens_odd_games_whichever_side_it_is() {
     let mut v = begun(alternating(0, 2), 3, B);
     v.set_rosters(rosters(2)).unwrap();

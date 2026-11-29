@@ -249,6 +249,8 @@
       "gameColumn": "Game",
       "bans": "Bans",
       "toPick": "to pick",
+      "noPick": "no champion",
+      "unplayed": "Not played",
       "choosing": "choosing",
       "drawn": "drawn",
       "you": "You",

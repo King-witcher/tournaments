@@ -516,12 +516,14 @@ fn game(board: &Board<'_>, shown: &Shown<'_>, sealed: &Sealed, g: u8) -> VetoGam
         pick_b: side_pick(Side::B, picks[1]),
         team_picks,
         hidden_picks,
+        unplayed: state.unplayed(g),
     }
 }
 
-/// No pick por jogador: a escolha que conta de cada um para a partida `g`, com
-/// o sorteio do fim do tempo marcado (pela linha gravada), e, à parte, quem
-/// escolheu sem que quem vê possa saber o quê (`Sealed`).
+/// No pick por jogador: a escolha que conta de cada um para a partida `g` (na
+/// que a série encerrada não jogou, a que o veto fez para ela), com o sorteio
+/// do fim do tempo marcado (pela linha gravada), e, à parte, quem escolheu sem
+/// que quem vê possa saber o quê (`Sealed`).
 fn team_picks(
     board: &Board<'_>,
     shown: &Shown<'_>,
@@ -530,7 +532,12 @@ fn team_picks(
 ) -> (Vec<VetoTeamPick>, Vec<VetoHiddenPick>) {
     let mut seen = Vec::new();
     let mut hidden = Vec::new();
-    for a in shown.state.team_picks(g) {
+    let picks = if shown.state.unplayed(g) {
+        shown.state.unplayed_team_picks(g)
+    } else {
+        shown.state.team_picks(g)
+    };
+    for a in picks {
         let (Some(c), Some(player)) = (a.champion(), a.player) else {
             continue;
         };

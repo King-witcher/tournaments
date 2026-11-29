@@ -130,7 +130,7 @@ function vetoTurnIsMine(detail: Detail) {
 }
 
 /** A partida tem algum campeão escolhido (ou escolhido às cegas, sem dizer qual). */
-export function gameDrafted(game: Veto["games"][number]): boolean {
+function gameDrafted(game: Veto["games"][number]): boolean {
   return (
     game.pick_a != null ||
     game.pick_b != null ||

@@ -780,6 +780,60 @@ async fn a_game_already_sent_stays_in_view_when_the_window_reopens() {
     assert_eq!(own, [&json!("b"), &json!("b")]);
 }
 
+#[tokio::test]
+async fn the_game_a_decided_series_did_not_play_shows_what_the_veto_picked() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, _, bia, p) = two_v_two(&db, setup("blind", 0, 3)).await;
+    let slugs = [
+        "anarki",
+        "athena",
+        "clutch",
+        "doom-slayer",
+        "galena",
+        "keel",
+    ];
+    for (who, offset) in [(&p[0], 0), (&p[1], 3), (&p[2], 0), (&p[3], 3)] {
+        for game in 1u8..=3 {
+            pick(&app, who, game, slugs[offset + usize::from(game) - 1]).await;
+        }
+    }
+    // 2 a 0 para A: a partida 3 não chega a ser jogada.
+    for n in 1u8..=2 {
+        let map = MAPS[usize::from(n) - 1];
+        let (status, body) = report(&app, &p[0], KEY, n, game("a", map)).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (status, body) = confirm(&app, &p[2], KEY, n).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+    let seen = detail(&app, &bia, KEY).await;
+    assert_eq!(seen["summary"]["state"], "completed", "{seen}");
+    let games = seen["veto"]["games"].as_array().unwrap();
+    let unplayed: Vec<&Value> = games.iter().map(|g| &g["unplayed"]).collect();
+    assert_eq!(unplayed, [&json!(false), &json!(false), &json!(true)]);
+    // O que o veto escolheu para ela continua à vista, de cada um.
+    let shown: Vec<(i64, &str)> = games[2]["team_picks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| {
+            (
+                t["user_id"].as_i64().unwrap(),
+                t["champion"]["slug"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            (p[0].id, "clutch"),
+            (p[1].id, "keel"),
+            (p[2].id, "clutch"),
+            (p[3].id, "keel"),
+        ]
+    );
+    assert_eq!(games[0]["team_picks"].as_array().unwrap().len(), 4);
+}
+
 /// Volta \`seconds\` segundos no relógio de todos os eventos de veto.
 async fn age_veto(db: &PgPool, seconds: i32) {
     for sql in [

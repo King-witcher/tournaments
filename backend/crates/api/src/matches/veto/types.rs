@@ -167,12 +167,16 @@ pub struct VetoGame {
     pub pick_a: Option<ChampionRef>,
     pub pick_b: Option<ChampionRef>,
     /// No pick por jogador: o campeão de cada um, na ordem em que escolheram (só
-    /// o que conta: numa partida enviada, de quem a jogou). Às cegas, com a
-    /// janela aberta, só os do lado de quem vê.
+    /// o que conta: numa partida enviada, de quem a jogou; na `unplayed`, o
+    /// que o veto escolheu para ela, que não conta). Às cegas, com a janela
+    /// aberta, só os do lado de quem vê.
     pub team_picks: Vec<VetoTeamPick>,
     /// Às cegas, com a janela aberta: quem já escolheu, sem o campeão, dos lados
     /// que não são o de quem vê.
     pub hidden_picks: Vec<VetoHiddenPick>,
+    /// A série acabou sem jogar esta partida (2 a 0 numa melhor de 3, W.O.):
+    /// os campeões dela são só o que o veto escolheu.
+    pub unplayed: bool,
 }
 
 /// Um campeão ativo do torneio, com o ban da série.

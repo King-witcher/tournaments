@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 
 import { StatusTag } from "@/shared/ui/status-tag";
 import { useVetoBoard } from "../hooks/use-veto-board";
-import { gameDrafted } from "../lib/match-steps";
 import { draftOrder } from "../lib/veto-order";
 import { ChampionFigure } from "./champion-figure";
 import { DraftGameRow } from "./draft-game-row";
@@ -17,16 +16,10 @@ import styles from "./draft-summary.module.scss";
  * `current` destaca a partida da vez. Cada ban e cada pick leva o número do
  * passo no draft, contado junto ("1º" a "4º" nos bans, "5º" em diante nos
  * picks), menos os picks às cegas, feitos ao mesmo tempo; o que o capitão
- * escolheu por um colega diz por quem.
+ * escolheu por um colega diz por quem. A partida que a série decidida não
+ * jogou fica, com o que o veto escolheu para ela e "Não jogada".
  */
-export function DraftSummary({
-  current,
-  onlyDrafted = false,
-}: {
-  current?: number;
-  /** Sem as partidas sem campeão: a que a série decidida não chegou a jogar. */
-  onlyDrafted?: boolean;
-}) {
+export function DraftSummary({ current }: { current?: number }) {
   const t = useTranslations("Match.veto.draft");
   const { veto, mine, names, viewerId, hideEmptyMaps } = useVetoBoard();
   if (!veto) return null;
@@ -84,19 +77,17 @@ export function DraftSummary({
             <td>{bans("b")}</td>
           </tr>
         )}
-        {veto.games
-          .filter((g) => !onlyDrafted || gameDrafted(g))
-          .map((g) => (
-            <DraftGameRow
-              key={g.game}
-              veto={veto}
-              game={g}
-              viewerId={viewerId}
-              picks={order.picks}
-              current={g.game === current}
-              hideEmptyMap={hideEmptyMaps}
-            />
-          ))}
+        {veto.games.map((g) => (
+          <DraftGameRow
+            key={g.game}
+            veto={veto}
+            game={g}
+            viewerId={viewerId}
+            picks={order.picks}
+            current={g.game === current}
+            hideEmptyMap={hideEmptyMaps}
+          />
+        ))}
       </tbody>
     </table>
   );

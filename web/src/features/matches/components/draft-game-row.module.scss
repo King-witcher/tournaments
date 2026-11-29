@@ -40,6 +40,12 @@
   overflow-wrap: anywhere;
 }
 
+// A partida que a série decidida não jogou.
+.unplayed {
+  display: block;
+  margin-block-start: spacing.$spacing-02;
+}
+
 // A partida da vez no draft.
 .current > * {
   background: theme.$layer-selected-01;

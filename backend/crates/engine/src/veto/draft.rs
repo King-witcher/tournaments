@@ -18,7 +18,8 @@
 //!   voltou perde o pick antigo se, enquanto esteve fora, outro escolheu sem
 //!   ceder algo que não caberia com ele (um colega ou adversário na mesma
 //!   partida, o time em outra pela regra do time); ele passa a faltar. Na
-//!   série encerrada, a partida que não chegou a ser jogada não conta. No
+//!   série encerrada, a partida que não chegou a ser jogada não conta (o que
+//!   o veto escolheu para ela só se mostra: `unplayed_team_picks`). No
 //!   duelo, ninguém sai: contam todos, menos os dessa partida não jogada.
 //! - **Proteção do ban** (`ban_options`): o lado que bane precisa que sobrem
 //!   campeões para escolher todas as partidas (`picks_needed`, o mesmo pior
@@ -161,7 +162,7 @@ impl Veto {
     }
 
     /// A partida `game` não foi nem vai ser jogada: a série acabou antes.
-    fn unplayed(&self, game: u8) -> bool {
+    pub fn unplayed(&self, game: u8) -> bool {
         self.rosters
             .as_ref()
             .is_some_and(|r| r.finished && usize::from(game) > r.lineups.len())
@@ -230,6 +231,31 @@ impl Veto {
         self.counted()
             .into_iter()
             .filter(|a| a.game == Some(game))
+            .collect()
+    }
+
+    /// Nos times, os picks da partida `game` que a série encerrada não chegou
+    /// a jogar (`unplayed`): os que valeriam se ela fosse jogada, como numa
+    /// partida aberta (de quem está no elenco, o último de cada um), na ordem.
+    /// Só para mostrar o que o veto escolheu: não contam (`counted`), nem para
+    /// a regra de não repetição. Vazio se a partida foi ou vai ser jogada.
+    pub fn unplayed_team_picks(&self, game: u8) -> Vec<Applied> {
+        if !self.unplayed(game) {
+            return Vec::new();
+        }
+        let kept: Vec<Applied> = self
+            .picks_for(game)
+            .into_iter()
+            .filter(|a| {
+                a.action == Action::TeamPick
+                    && a.player
+                        .is_some_and(|p| self.rosters.is_none() || self.roster(a.side).contains(&p))
+            })
+            .collect();
+        kept.iter()
+            .enumerate()
+            .filter(|(i, a)| !kept[i + 1..].iter().any(|b| self.supersedes(b, a)))
+            .map(|(_, a)| *a)
             .collect()
     }
 
