@@ -83,7 +83,12 @@ export async function TeamsSection({ tenant, slug }: Props) {
         />
       );
     }
-    if (editable && user?.id === team.captain) {
+    // O desistido guarda o capitão de quando desistiu, que pode estar em
+    // outro time: renomeia quem é capitão e está no time.
+    const captainHere =
+      user?.id === team.captain &&
+      team.members.some((m) => m.user_id === user.id);
+    if (editable && captainHere) {
       return <RenameTeamButton tenant={tenant} tournament={slug} team={team} />;
     }
     return undefined;

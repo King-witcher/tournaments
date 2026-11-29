@@ -18,8 +18,7 @@ use super::{
 use crate::{auth::resolve_avatar, tenants::TenantId, tournaments::TournamentId};
 
 /// Uma linha de time com um jogador (sem jogador: o time desistido que ficou
-/// sem ninguém, com o apelido do último capitão); `group` junta as do mesmo
-/// time.
+/// sem ninguém); `group` junta as do mesmo time.
 struct Row {
     id: i64,
     name: Option<String>,
@@ -34,11 +33,17 @@ struct Row {
     nickname: Option<String>,
     avatar_url: Option<String>,
     left: Option<bool>,
-    /// O apelido do capitão, só no time sem jogadores.
-    former_captain: Option<String>,
+    /// O apelido do capitão (`group` o guarda só quando ele não é do time).
+    captain_nickname: Option<String>,
+    /// `teams.bracket_done_at` gravado.
+    bracket_done: bool,
+    /// O torneio é um duelo.
+    solo: bool,
 }
 
-/// Junta as linhas consecutivas de cada time, na ordem em que vieram.
+/// Junta as linhas consecutivas de cada time, na ordem em que vieram. O
+/// apelido do capitão fica em `former_captain` só no time de que ele não é
+/// (o desistido guarda o capitão de quando desistiu).
 fn group(rows: impl IntoIterator<Item = Row>) -> Vec<StoredTeam> {
     let mut teams: Vec<StoredTeam> = Vec::new();
     for r in rows {
@@ -53,15 +58,22 @@ fn group(rows: impl IntoIterator<Item = Row>) -> Vec<StoredTeam> {
             _ => teams.push(StoredTeam {
                 id: r.id,
                 name: r.name,
+                solo: r.solo,
                 seed: r.seed,
                 rating_at_start: r.rating_at_start,
                 captain: r.captain,
-                former_captain: r.former_captain,
+                former_captain: r.captain_nickname,
                 withdrawn: r.withdrawn_at.is_some(),
                 withdrawn_at: r.withdrawn_at,
                 members: member.into_iter().collect(),
                 stages: r.stages.map(|s| s.0).unwrap_or_default(),
+                bracket_done: r.bracket_done,
             }),
+        }
+    }
+    for team in &mut teams {
+        if team.has(team.captain) {
+            team.former_captain = None;
         }
     }
     teams
@@ -90,7 +102,8 @@ async fn list_in(
     let ids: Vec<i64> = tournaments.iter().map(|t| t.get()).collect();
     let rows = sqlx::query!(
         r#"select t.tournament_id, t.id, t.name, t.seed, t.rating_at_start, t.captain,
-                  t.withdrawn_at,
+                  t.withdrawn_at, t.bracket_done_at is not null as "bracket_done!",
+                  (select r.mode = 'duel' from tournaments r where r.id = t.tournament_id) as "solo!",
                   (select json_agg(json_build_object('stage', s.stage,
                                                      'checked_in_at', s.checked_in_at,
                                                      'seed', s.seed) order by s.stage)
@@ -99,13 +112,12 @@ async fn list_in(
                       as "stages: Json<Vec<StageTeam>>",
                   p.user_id as "user_id?", m.nickname as "nickname?",
                   coalesce(u.avatar_key, u.avatar_url) as avatar_url,
-                  m.left_at is not null as "left?", c.nickname as "former_captain?"
+                  m.left_at is not null as "left?", c.nickname as "captain_nickname?"
            from teams t
            left join participants p on p.tournament_id = t.tournament_id and p.team_id = t.id
            left join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
            left join users u on u.id = p.user_id
-           left join tenant_members c
-             on p.user_id is null and c.tenant_id = t.tenant_id and c.user_id = t.captain
+           left join tenant_members c on c.tenant_id = t.tenant_id and c.user_id = t.captain
            where t.tournament_id = any($1) and (not $2 or t.seed is not null)
            order by t.tournament_id, t.seed nulls last, t.created_at, t.id,
                     p.user_id <> t.captain, p.registered_at, p.user_id"#,
@@ -128,7 +140,9 @@ async fn list_in(
             nickname: r.nickname,
             avatar_url: r.avatar_url,
             left: r.left,
-            former_captain: r.former_captain,
+            captain_nickname: r.captain_nickname,
+            bracket_done: r.bracket_done,
+            solo: r.solo,
         });
     }
     Ok(ids
@@ -164,16 +178,17 @@ pub async fn by_ids(
     let rows = sqlx::query_as!(
         Row,
         r#"select t.id, t.name, t.seed, t.rating_at_start, t.captain, t.withdrawn_at,
+                  t.bracket_done_at is not null as "bracket_done!",
+                  (select r.mode = 'duel' from tournaments r where r.id = t.tournament_id) as "solo!",
                   null::json as "stages: Json<Vec<StageTeam>>",
                   p.user_id as "user_id?", m.nickname as "nickname?",
                   coalesce(u.avatar_key, u.avatar_url) as avatar_url,
-                  m.left_at is not null as "left?", c.nickname as "former_captain?"
+                  m.left_at is not null as "left?", c.nickname as "captain_nickname?"
            from teams t
            left join participants p on p.tournament_id = t.tournament_id and p.team_id = t.id
            left join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
            left join users u on u.id = p.user_id
-           left join tenant_members c
-             on p.user_id is null and c.tenant_id = t.tenant_id and c.user_id = t.captain
+           left join tenant_members c on c.tenant_id = t.tenant_id and c.user_id = t.captain
            where t.tenant_id = $1 and t.id = any($2)
            order by t.id, p.user_id <> t.captain, p.registered_at, p.user_id"#,
         tenant.get(),
@@ -253,15 +268,16 @@ pub async fn save_start_ratings(
     Ok(())
 }
 
-/// Apaga o rating do início (desfazer o início), depois de o torneio sair de
-/// andamento.
-pub async fn clear_start_ratings(
+/// Apaga o rating do início e a marca de quem ficou sem série a jogar
+/// (desfazer o início), depois de o torneio sair de andamento.
+pub async fn clear_start_marks(
     conn: &mut PgConnection,
     tournament: TournamentId,
 ) -> Result<(), sqlx::Error> {
     sqlx::query!(
-        "update teams set rating_at_start = null
-         where tournament_id = $1 and rating_at_start is not null",
+        "update teams set rating_at_start = null, bracket_done_at = null
+         where tournament_id = $1
+           and (rating_at_start is not null or bracket_done_at is not null)",
         tournament.get()
     )
     .execute(conn)
@@ -402,15 +418,17 @@ pub async fn of_user_in(
                   exists(select 1 from teams x where x.tournament_id = q.id) as "formed!",
                   coalesce(me.dropped_at is not null, false) as "dropped!",
                   t.id as "id?", t.name as "name?", t.seed as "seed?", t.rating_at_start, t.captain as "captain?",
-                  t.withdrawn_at as "withdrawn_at?",
+                  t.withdrawn_at as "withdrawn_at?", coalesce(t.bracket_done_at is not null, false) as "bracket_done!",
+                  (select r.mode = 'duel' from tournaments r where r.id = q.id) as "solo!",
                   p.user_id as "user_id?", m.nickname as "nickname?", coalesce(u.avatar_key, u.avatar_url) as "avatar_url?",
-                  m.left_at is not null as "left?"
+                  m.left_at is not null as "left?", c.nickname as "captain_nickname?"
            from unnest((select $1::bigint[])) as q(id)
            left join participants me on me.tournament_id = q.id and me.user_id = $2
            left join teams t on t.tournament_id = q.id and t.id = me.team_id
            left join participants p on p.tournament_id = t.tournament_id and p.team_id = t.id
            left join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
            left join users u on u.id = p.user_id
+           left join tenant_members c on c.tenant_id = t.tenant_id and c.user_id = t.captain
            order by q.id, p.user_id <> t.captain, p.registered_at, p.user_id"#,
         &ids,
         user_id
@@ -439,7 +457,9 @@ pub async fn of_user_in(
             nickname: Some(nickname),
             avatar_url: r.avatar_url,
             left: r.left,
-            former_captain: None,
+            captain_nickname: r.captain_nickname,
+            bracket_done: r.bracket_done,
+            solo: r.solo,
         });
     }
     Ok(ids

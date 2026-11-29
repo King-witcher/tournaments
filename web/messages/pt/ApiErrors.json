@@ -198,6 +198,7 @@
     "contest_unchanged": "O placar é o mesmo que foi enviado. Corrija o placar ou deixe a organização resolver.",
     "comment_invalid": "Escreva um comentário de 1 a 280 caracteres, numa linha.",
     "correction_conflicts": "Esta correção muda o resultado da série, mas a série seguinte já está decidida. Corrija antes a série seguinte até ela ficar sem decisão.",
+    "lineup_unknown": "O time que desistiu não tem mais jogadores nem partida jogada. Não há escalação para esta partida.",
     "series_decided": "A série já está decidida.",
     "already_reported": "A série já está decidida. Recarregue a página.",
     "invalid_score": "O placar não fecha uma melhor de {best_of}.",

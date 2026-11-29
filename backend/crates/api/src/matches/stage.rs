@@ -744,6 +744,9 @@ pub async fn start_stage(
     let bracket = rounds::first(conn, at, format, seeded).await?;
     let teams = teams::seeded(conn, tournament.id).await?;
     let entrants = teams::stage_entrants(&teams, number);
+    // Quem não entrou fica sem série a jogar; quem entrou volta a ter.
+    let entered = |t: &StoredTeam| entrants.iter().any(|e| e.id == t.id);
+    teams::bracket_done_changed(conn, tournament, &teams, |t| !entered(t)).await?;
     changes::started(conn, tournament, number, &bracket, &entrants).await
 }
 
@@ -777,6 +780,13 @@ pub async fn discard_stage(
     db::discard_pairings(conn, tournament.id, number).await?;
     tournaments::unmark_stage_started(conn, tournament.id, number).await?;
     teams::clear_stage_seeds(conn, tournament.id, number).await?;
+    // De volta ao intervalo: quem jogou a fase anterior pode entrar nesta.
+    if tournament.setup.teams() {
+        let teams = teams::seeded(conn, tournament.id).await?;
+        let previous = teams::stage_entrants(&teams, number - 1);
+        let played = |t: &StoredTeam| previous.iter().any(|e| e.id == t.id);
+        teams::bracket_done_changed(conn, tournament, &teams, |t| !played(t)).await?;
+    }
     Ok(())
 }
 

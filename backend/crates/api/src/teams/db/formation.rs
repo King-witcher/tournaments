@@ -179,7 +179,8 @@ pub async fn drop_player(
 
 /// Se `leaving` é o capitão do time `team`, a capitania passa ao jogador do
 /// time inscrito há mais tempo (`active_only`: entre os que estão na
-/// comunidade). `false` se não há a quem passar (e o capitão fica).
+/// comunidade). `false` se não há a quem passar (e o capitão fica). O time
+/// desistido guarda o capitão de quando desistiu: nele, nada muda.
 pub async fn hand_over(
     conn: &mut PgConnection,
     tournament: TournamentId,
@@ -205,7 +206,8 @@ pub async fn hand_over(
         return Ok(false);
     };
     sqlx::query!(
-        "update teams set captain = $4 where tournament_id = $1 and id = $2 and captain = $3",
+        "update teams set captain = $4
+         where tournament_id = $1 and id = $2 and captain = $3 and withdrawn_at is null",
         tournament.get(),
         team,
         leaving,

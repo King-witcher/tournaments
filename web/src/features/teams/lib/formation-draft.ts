@@ -106,6 +106,7 @@ export function applyEdit(
     const team: Team = {
       id: edit.teamId,
       name: null,
+      solo: false,
       seed: null,
       captain: edit.userId,
       withdrawn: false,

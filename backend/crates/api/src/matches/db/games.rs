@@ -13,6 +13,7 @@ use sqlx::{PgConnection, PgPool};
 use super::MatchRef;
 use crate::{
     matches::result::{Confirmation, Side},
+    shared::ApiError,
     tenants::TenantId,
     tournaments::TournamentId,
 };
@@ -96,15 +97,17 @@ pub async fn insert_report(
 }
 
 /// O organizador `by` lança o mapa, já confirmado: novo ou no lugar do que
-/// havia com o mesmo número.
+/// havia com o mesmo número. 409 `match.lineup_unknown`: um lado é o time
+/// desistido que deu todos os jogadores a outros times sem nunca ter jogado
+/// um mapa (sem escalação para o mapa novo; `match_games_lineup`).
 pub async fn put_game(
     conn: &mut PgConnection,
     at: &MatchRef<'_>,
     game: &NewGame,
     by: i64,
-) -> Result<(), sqlx::Error> {
+) -> Result<(), ApiError> {
     let (a_frags, b_frags) = game.frags;
-    sqlx::query!(
+    let done = sqlx::query!(
         r#"insert into match_games
                (tenant_id, tournament_id, stage, match_key, number, side_a, side_b, winner,
                 map_id, a_frags, b_frags, status, reported_by, confirmed_via, confirmed_by,
@@ -134,8 +137,13 @@ pub async fn put_game(
         by
     )
     .execute(conn)
-    .await?;
-    Ok(())
+    .await;
+    match done {
+        Err(sqlx::Error::Database(e)) if e.constraint() == Some("match_games_lineup_unknown") => {
+            Err(ApiError::conflict("match.lineup_unknown"))
+        }
+        other => other.map(|_| ()).map_err(Into::into),
+    }
 }
 
 /// Confirma o mapa pendente ou contestado `id` (`via` o adversário ou o

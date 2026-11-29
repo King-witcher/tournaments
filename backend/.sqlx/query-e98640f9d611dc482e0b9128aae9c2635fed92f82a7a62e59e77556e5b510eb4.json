@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update teams set rating_at_start = null, bracket_done_at = null\n         where tournament_id = $1\n           and (rating_at_start is not null or bracket_done_at is not null)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e98640f9d611dc482e0b9128aae9c2635fed92f82a7a62e59e77556e5b510eb4"
+}

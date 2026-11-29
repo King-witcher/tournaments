@@ -526,6 +526,13 @@ pub struct Tournament {
     pub max_participants: i32,
     /// Inscritos agora.
     pub participants: i64,
+    /// Depois do início: em andamento, os jogadores na comunidade dos times
+    /// da chave que não desistiram; encerrado, todos os dos times da chave.
+    /// Antes, os dos times da chave (nenhum, sem seed).
+    pub playing: i64,
+    /// Os inscritos sem time que não saíram do torneio nem da comunidade (no
+    /// TDM, os reservas; no duelo, nenhum).
+    pub reserves: i64,
     /// Se quem vê está inscrito.
     pub registered: bool,
     /// Se quem vê fez check-in.
@@ -567,6 +574,13 @@ pub struct TournamentSummary {
     pub max_participants: i32,
     /// Inscritos agora.
     pub participants: i64,
+    /// Depois do início: em andamento, os jogadores na comunidade dos times
+    /// da chave que não desistiram; encerrado, todos os dos times da chave.
+    /// Antes, os dos times da chave (nenhum, sem seed).
+    pub playing: i64,
+    /// Os inscritos sem time que não saíram do torneio nem da comunidade (no
+    /// TDM, os reservas; no duelo, nenhum).
+    pub reserves: i64,
     /// Se quem vê está inscrito.
     pub registered: bool,
     /// Se quem vê fez check-in (no check-in, falso é o aviso de que falta).

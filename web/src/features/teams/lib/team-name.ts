@@ -12,12 +12,18 @@ export type TeamNameTexts = {
   teamOf: (captain: string) => string;
 };
 
-/** O jogador de um time de um só (todo time do duelo); `null` nos outros. */
+/**
+ * O jogador de um time de um só (todo time do duelo, `solo`); `null` nos
+ * outros, também no time do TDM que ficou com um jogador.
+ */
 export function soloMember(team: Team): TeamMember | null {
-  return team.members.length === 1 ? team.members[0] : null;
+  return team.solo ? (team.members[0] ?? null) : null;
 }
 
-/** O capitão do time, um dos jogadores (o time desistido sem jogadores não tem). */
+/**
+ * O capitão entre os jogadores do time (sem ele, o primeiro). No desistido, o
+ * capitão pode não ser mais do time: o nome sai de `former_captain`.
+ */
 export function captainOf(team: Team): TeamMember | undefined {
   return (
     team.members.find((m) => m.user_id === team.captain) ?? team.members[0]
@@ -34,15 +40,15 @@ export function teamLeft(team: Team): boolean {
 
 /**
  * O nome exibido de um lado da partida, em toda tela: o nome do time; sem
- * nome e com um jogador (o duelo), o apelido dele, com "Conta excluída"
- * para a conta excluída; sem nome e com mais jogadores, "Time de {capitão}"
- * (no time desistido que deu os jogadores a outros times, o último capitão,
- * `former_captain`).
+ * nome, no duelo (`solo`), o apelido do jogador, com "Conta excluída"
+ * para a conta excluída; sem nome no TDM, "Time de {capitão}"
+ * (no time desistido, o capitão de quando desistiu, `former_captain`, mesmo
+ * que ele tenha ido para outro time: o nome não muda mais).
  */
 export function teamName(team: Team, texts: TeamNameTexts): string {
   if (team.name) return team.name;
   const nickname = shownNickname(
-    captainOf(team)?.nickname ?? team.former_captain ?? "",
+    team.former_captain ?? captainOf(team)?.nickname ?? "",
     texts.deleted,
   );
   return soloMember(team) ? nickname : texts.teamOf(nickname);

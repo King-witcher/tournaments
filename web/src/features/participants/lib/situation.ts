@@ -2,10 +2,12 @@ import type { components } from "@/shared/api/schema";
 
 /**
  * Como a situação de alguém num torneio aparece (`SituationMark`). Só a
- * exceção tem marca: quem ficou fora, desistiu ou saiu do time, em vermelho;
- * quem ficou de reserva sem time, em cinza; o empate que a organização ainda decide, com o
+ * exceção tem marca: quem ficou fora ou desistiu, em vermelho; quem ficou de
+ * reserva sem time, em cinza; o empate que a organização ainda decide, com o
  * indicador de cuidado. O caminho esperado (inscrito, check-in feito, na
- * chave, eliminado, campeão…) é texto (`null`). É o mapa único: "Seus
+ * chave, eliminado, campeão…) é texto (`null`), e também quem saiu do time
+ * (do usuário, 28/11; em Inscritos, onde se confere a lista, continua
+ * etiqueta, `ParticipantState`). É o mapa único: "Seus
  * torneios", o perfil do membro e "Sua situação" importam daqui.
  */
 export const SITUATION_MARK: Record<
@@ -17,7 +19,7 @@ export const SITUATION_MARK: Record<
   checked_in: null,
   missed_check_in: "cancelled",
   reserve: "neutral",
-  dropped: "cancelled",
+  dropped: null,
   playing: null,
   tie_pending: "caution",
   eliminated: null,

@@ -20,6 +20,10 @@
     "bestOf": "Best of {bestOf}",
     "participants": "{count}/{max} registered"
   },
+  "players": {
+    "playing": "{playing} playing{reserves, plural, =0 {} one { · # reserve} other { · # reserves}}",
+    "played": "{count} played"
+  },
   "progress": "Tournament progress",
   "description": "Description",
   "autoRules": {

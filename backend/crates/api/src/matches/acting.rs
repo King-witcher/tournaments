@@ -81,7 +81,7 @@ impl Stage {
             return Vec::new();
         };
         if self.captain_acts_alone() {
-            vec![team.captain]
+            team.acting_captain().into_iter().collect()
         } else {
             team.members
                 .iter()
@@ -128,7 +128,7 @@ pub fn audience(team: &StoredTeam, rules: TeamRules, action: TeamAction) -> Vec<
     if rules.open_to_all(action) {
         team.user_ids()
     } else {
-        vec![team.captain]
+        team.acting_captain().into_iter().collect()
     }
 }
 
@@ -137,7 +137,7 @@ pub fn audience(team: &StoredTeam, rules: TeamRules, action: TeamAction) -> Vec<
 pub fn veto_audience(stage: &Stage, team: &StoredTeam) -> Vec<i64> {
     let has_steps = stage.pre_game_steps().iter().any(|(on, _)| *on);
     if has_steps && stage.captain_acts_alone() {
-        vec![team.captain]
+        team.acting_captain().into_iter().collect()
     } else {
         team.user_ids()
     }

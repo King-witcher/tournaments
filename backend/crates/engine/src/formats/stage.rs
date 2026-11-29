@@ -181,6 +181,34 @@ impl StageBracket {
         }
     }
 
+    /// `p` ainda tem série a jogar nesta fase: numa pronta, numa cujo
+    /// adversário depende de outra (eliminação; sem colocação ainda) ou numa
+    /// rodada do suíço que falta parear (fora quem saiu; o bye da rodada não
+    /// se sabe antes). Sem série: eliminado, com as séries dele decididas
+    /// (round robin, disputa de posições), esperando a organização decidir
+    /// um empate, fora da fase ou com a fase terminada.
+    pub fn has_series_left(&self, p: ParticipantId) -> bool {
+        if self.is_finished() || !self.participants().contains(&p) {
+            return false;
+        }
+        let ready = self
+            .matches()
+            .iter()
+            .any(|m| matches!(m.state, MatchState::Ready { a, b } if a == p || b == p));
+        if ready {
+            return true;
+        }
+        match self {
+            Self::Elimination(_) | Self::Placement(_) => {
+                !self.placements().iter().any(|x| x.participant == p)
+            }
+            Self::RoundRobin(_) => false,
+            Self::Swiss(b) => {
+                !b.out().contains(&p) && b.rounds().len() < usize::from(b.total_rounds())
+            }
+        }
+    }
+
     /// A tabela atual, em ordem de posição; `None` na eliminação e na
     /// disputa de posições. Em ordem, é a semente de uma fase seguinte.
     pub fn table(&self) -> Option<&[TableRow]> {
@@ -366,6 +394,91 @@ mod tests {
             );
         }
         assert!(StageBracket::replay(formats()[2], seeds(2), history).is_ok());
+    }
+
+    #[test]
+    fn whoever_has_no_series_left_never_plays_again() {
+        for format in formats() {
+            for n in [2, 5, 8] {
+                let mut stage = StageBracket::new(format, seeds(n)).unwrap();
+                // A cada passo, quem estava sem série.
+                let mut done: Vec<Vec<ParticipantId>> = Vec::new();
+                let mut history = StageHistory::default();
+                loop {
+                    let now: Vec<ParticipantId> = seeds(n)
+                        .into_iter()
+                        .filter(|p| !stage.has_series_left(*p))
+                        .collect();
+                    if let Some(round) = stage.next_round() {
+                        history.rounds.push(round);
+                        stage = StageBracket::replay(format, seeds(n), history.clone()).unwrap();
+                        done.push(now);
+                        continue;
+                    }
+                    let Some(m) = stage.ready_matches().next().copied() else {
+                        break;
+                    };
+                    let MatchState::Ready { a, b } = m.state else {
+                        unreachable!()
+                    };
+                    for earlier in &done {
+                        assert!(
+                            !earlier.contains(&a) && !earlier.contains(&b),
+                            "{format:?} {n}: {a:?} ou {b:?} sem série jogou {:?}",
+                            m.id
+                        );
+                    }
+                    assert!(!now.contains(&a) && !now.contains(&b));
+                    done.push(now);
+                    let r = favorite(&m);
+                    stage.report(r).unwrap();
+                    history.reports.push(r);
+                }
+                assert!(seeds(n).iter().all(|p| !stage.has_series_left(*p)));
+                assert!(!stage.has_series_left(ParticipantId(99)));
+            }
+        }
+    }
+
+    #[test]
+    fn eliminated_and_finished_have_no_series_left() {
+        // Eliminação simples de 4: quem perde a semifinal sai; quem vence
+        // espera a final, ainda sem adversário.
+        let format = StageFormat::Elimination(EliminationConfig {
+            kind: EliminationKind::Single,
+            series: SeriesLength {
+                default: 1,
+                finals: 1,
+            },
+        });
+        let mut stage = StageBracket::new(format, seeds(4)).unwrap();
+        let m = *stage.ready_matches().next().unwrap();
+        let MatchState::Ready { a, b } = m.state else {
+            unreachable!()
+        };
+        stage.report(favorite(&m)).unwrap();
+        assert!(stage.has_series_left(a.min(b)));
+        assert!(!stage.has_series_left(a.max(b)));
+        // Round robin de 4: quem já jogou as três dele não tem mais nada,
+        // com a fase ainda em andamento.
+        let mut rr = StageBracket::new(formats()[1], seeds(4)).unwrap();
+        let mut found = false;
+        loop {
+            let Some(m) = rr.ready_matches().next().copied() else {
+                break;
+            };
+            rr.report(favorite(&m)).unwrap();
+            let idle = seeds(4).into_iter().find(|p| {
+                !rr.matches()
+                    .iter()
+                    .any(|m| matches!(m.state, MatchState::Ready { a, b } if a == *p || b == *p))
+            });
+            if let (Some(p), false) = (idle, rr.is_finished()) {
+                assert!(!rr.has_series_left(p));
+                found = true;
+            }
+        }
+        assert!(found);
     }
 
     #[test]

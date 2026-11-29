@@ -6,6 +6,7 @@ import { LocalDateTime } from "@/shared/ui/local-date-time";
 import { MetaLines } from "@/shared/ui/meta-lines";
 import { StatusTag } from "@/shared/ui/status-tag";
 import { useModeLabel } from "../hooks/use-mode-label";
+import { usePlayerCount } from "../hooks/use-player-count";
 import { localizedName } from "../lib/localize";
 import { participantsEditable } from "../lib/status";
 import { TournamentMedia } from "./tournament-media";
@@ -36,11 +37,14 @@ export function CommunityTournamentTile({
   const tAdmission = useTranslations("Admission");
   const locale = useLocale();
   const modeLabel = useModeLabel();
+  const playerCount = usePlayerCount();
   const mode = modeLabel(tournament.mode, tournament.team_size);
-  const spots = t("spots", {
-    count: tournament.participants,
-    max: tournament.max_participants,
-  });
+  const spots =
+    playerCount(tournament) ??
+    t("spots", {
+      count: tournament.participants,
+      max: tournament.max_participants,
+    });
   const draft = tournament.status === "draft";
   // O estado e o que é de quem vê, em texto: o caminho esperado não chama
   // atenção, e o check-in que falta já é um aviso no topo da página.

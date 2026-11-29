@@ -39,6 +39,7 @@ use super::{
 };
 use crate::{
     shared::ApiError,
+    teams::StoredTeam,
     tournaments::{TeamAction, TournamentStatus},
 };
 
@@ -66,7 +67,7 @@ pub fn opposing_captain(
     } else {
         return None;
     };
-    stage.entrant(other).map(|t| t.captain)
+    stage.entrant(other).and_then(StoredTeam::acting_captain)
 }
 
 /// Quem pode aceitar agora a contestação da partida `g`; `None` se ela não está

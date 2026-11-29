@@ -4,7 +4,9 @@
 //! contra todos, sem pareamento no suíço).
 
 use super::*;
-use crate::matches::{bracket, detail, favorite_wins, keys_in, players, table};
+use crate::matches::{
+    MAPS, bracket, detail, favorite_wins, game, keys_in, players, set_game, single, table,
+};
 
 fn team_uri(team: i64, action: &str) -> String {
     format!("{COPA}/teams/{team}/{action}")
@@ -187,15 +189,20 @@ async fn merging_in_a_round_robin_is_a_walkover_in_everything_left() {
     );
     crate::realtime::clear(&db).await;
 
-    // P3, capitão do segundo time, vem; o segundo time desiste com P4, que
-    // vira o capitão.
+    // P3, capitão do segundo time, vem; o segundo time desiste com P4 e
+    // continua com P3 de capitão: o nome do time sem nome não muda.
     let (status, f) = merge(&app, &ana, t[0], t[1], &[&p[2]]).await;
     assert_eq!(status, StatusCode::OK, "{f}");
     assert_eq!(members(team(&f, t[0])), [p[0].id, p[2].id]);
     let other = team(&f, t[1]);
     assert_eq!(
-        (members(other), &other["captain"], &other["withdrawn"]),
-        (vec![p[3].id], &json!(p[3].id), &json!(true))
+        (
+            members(other),
+            &other["captain"],
+            &other["former_captain"],
+            &other["withdrawn"]
+        ),
+        (vec![p[3].id], &json!(p[2].id), &json!("P3"), &json!(true))
     );
     assert_eq!(notices(&db, "team.moved").await, [json!([p[2].id])]);
 
@@ -288,5 +295,101 @@ async fn a_team_merged_away_in_the_swiss_keeps_its_points_and_is_not_paired() {
     assert_eq!(
         (&row["points"], &row["wins"], &row["losses"]),
         (&json!(1), &json!(1), &json!(1))
+    );
+}
+
+/// A escalação do mapa `n` da série `key`: `(lado, jogador)`, por lado.
+async fn lineup(db: &sqlx::PgPool, key: &str, n: i16) -> Vec<(String, i64)> {
+    sqlx::query_as(
+        r#"select x.side, x.user_id from match_game_players x
+           join match_games g on g.id = x.game_id
+           where g.match_key = $1 and g.number = $2
+           order by x.side collate "C", x.user_id"#,
+    )
+    .bind(key)
+    .bind(n)
+    .fetch_all(db)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn a_game_in_a_series_of_an_emptied_team_keeps_who_played_for_it() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 8).await;
+    let who: Vec<&User> = p.iter().collect();
+    let t = started(&app, &ana, tdm(2, single(3, 3)), 2, &who).await;
+    let b = bracket(&app, &ana).await;
+    // A primeira série do time: a chave, o lado dele e o adversário.
+    let series = |id: i64| -> (String, &'static str, i64) {
+        let m = matches_of(&b, id)[0];
+        let (side, other) = if m["a"]["team_id"] == id {
+            ("a", &m["b"])
+        } else {
+            ("b", &m["a"])
+        };
+        let key = m["key"].as_str().unwrap().to_owned();
+        (key, side, other["team_id"].as_i64().unwrap())
+    };
+    // Traz `player` para o time `to` no lugar do segundo jogador dele.
+    let bring = async |to: i64, player: i64| {
+        let out = members(team(&formation(&app, &ana).await, to))[1];
+        let body = json!({ "out": out, "in": player });
+        let (status, f) = post(&app, &team_uri(to, "substitution"), &ana, body).await;
+        assert_eq!(status, StatusCode::OK, "{f}");
+        f
+    };
+
+    // O quarto time joga o mapa 1 e desiste; P7 vai para outro time e P8,
+    // para o adversário da série.
+    let (key, side, rival) = series(t[3]);
+    let (status, body) = set_game(&app, &ana, &key, 1, game(side, MAPS[0]), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) = post_empty(&app, &team_uri(t[3], "withdrawal"), &ana).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    let elsewhere = *t[..3].iter().find(|id| **id != rival).unwrap();
+    bring(elsewhere, p[6].id).await;
+    let f = bring(rival, p[7].id).await;
+    // Vazio, guarda o capitão de quando desistiu, que não muda mais.
+    let empty = team(&f, t[3]);
+    assert_eq!(members(empty), Vec::<i64>::new());
+    assert_eq!(
+        (&empty["captain"], &empty["former_captain"]),
+        (&json!(p[6].id), &json!("P7"))
+    );
+    let uri = format!("{COPA}/teams/{}", t[3]);
+    assert_eq!(
+        patch(&app, &uri, &ana, json!({ "captain": p[7].id })).await,
+        (StatusCode::CONFLICT, err("team.withdrawn"))
+    );
+
+    // A organização lança o mapa 2: pelo time vazio, quem jogou o mapa 1 por
+    // ele, menos quem agora joga pelo adversário.
+    let rival_side = if side == "a" { "b" } else { "a" };
+    let (status, body) = set_game(&app, &ana, &key, 2, game(rival_side, MAPS[1]), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let rivals = members(team(&formation(&app, &ana).await, rival));
+    let mut expected: Vec<(String, i64)> = rivals
+        .iter()
+        .map(|u| (rival_side.to_owned(), *u))
+        .chain([(side.to_owned(), p[6].id)])
+        .collect();
+    expected.sort();
+    assert_eq!(lineup(&db, &key, 2).await, expected);
+
+    // O terceiro time desiste sem ter jogado e fica vazio: um mapa na série
+    // dele não tem escalação.
+    let (key, _, _) = series(t[2]);
+    let (status, body) = post_empty(&app, &team_uri(t[2], "withdrawal"), &ana).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    let theirs = members(team(&formation(&app, &ana).await, t[2]));
+    for (to, player) in [t[0], t[1]].into_iter().zip(theirs) {
+        bring(to, player).await;
+    }
+    assert!(members(team(&formation(&app, &ana).await, t[2])).is_empty());
+    assert_eq!(
+        set_game(&app, &ana, &key, 1, game("a", MAPS[0]), None).await,
+        (StatusCode::CONFLICT, err("match.lineup_unknown"))
     );
 }

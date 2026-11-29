@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update teams set captain = $4\n         where tournament_id = $1 and id = $2 and captain = $3 and withdrawn_at is null",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "57af872946fe05e1752fac11595a5a28da85596c88bd2a8b3acf927d52118a4d"
+}

@@ -60,6 +60,16 @@ pub async fn list_in(
                   t.admission, t.max_participants, t.starts_at, t.created_at,
                   t.cover_key,
                   (select count(*) from participants p where p.tournament_id = t.id) as "participants!",
+                  (select count(*) from participants p
+                   join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
+                   join teams x on x.tournament_id = p.tournament_id and x.id = p.team_id
+                   where p.tournament_id = t.id and x.seed is not null
+                     and (t.status <> 'in_progress'
+                          or (x.withdrawn_at is null and m.left_at is null))) as "playing!",
+                  (select count(*) from participants p
+                   join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
+                   where p.tournament_id = t.id and p.team_id is null and p.dropped_at is null
+                     and m.left_at is null) as "reserves!",
                   exists(select 1 from participants p
                          where p.tournament_id = t.id and p.user_id = $2) as "registered!",
                   exists(select 1 from participants p
@@ -114,6 +124,8 @@ pub async fn list_in(
                 admission: Admission::from_db(&r.admission)?,
                 max_participants: r.max_participants,
                 participants: r.participants,
+                playing: r.playing,
+                reserves: r.reserves,
                 registered: r.registered,
                 checked_in: r.checked_in,
                 starts_at: r.starts_at,
@@ -165,6 +177,16 @@ pub async fn find(
                   t.report_by, t.reserve_signup,
                   n.slug as tenant_slug, n.name as tenant_name,
                   (select count(*) from participants p where p.tournament_id = t.id) as "participants!",
+                  (select count(*) from participants p
+                   join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
+                   join teams x on x.tournament_id = p.tournament_id and x.id = p.team_id
+                   where p.tournament_id = t.id and x.seed is not null
+                     and (t.status <> 'in_progress'
+                          or (x.withdrawn_at is null and m.left_at is null))) as "playing!",
+                  (select count(*) from participants p
+                   join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
+                   where p.tournament_id = t.id and p.team_id is null and p.dropped_at is null
+                     and m.left_at is null) as "reserves!",
                   exists(select 1 from participants p
                          where p.tournament_id = t.id and p.user_id = $3) as "registered!",
                   exists(select 1 from participants p
@@ -294,6 +316,8 @@ pub async fn find(
         screenshots_required: row.screenshots_required,
         translations,
         participants: row.participants,
+        playing: row.playing,
+        reserves: row.reserves,
         registered: row.registered,
         checked_in: row.checked_in,
         created_at: row.created_at,

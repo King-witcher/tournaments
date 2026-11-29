@@ -110,11 +110,11 @@ pub async fn apply(
             // A mudança sai antes, com os inscritos de agora: "Seus torneios"
             // de quem sai a seguir também muda.
             tournaments::changed(conn, tournament.id).await?;
-            // Fora de andamento, o rating do início sai (iniciar de novo grava
-            // o de então), e quem desistiu ou saiu da comunidade sai da
-            // inscrição (antes, o banco não deixa: inscrito de torneio
-            // iniciado não sai).
-            teams::clear_start_ratings(conn, tournament.id).await?;
+            // Fora de andamento, o rating do início e a marca de quem ficou sem
+            // série saem (iniciar de novo grava o de então), e quem desistiu
+            // ou saiu da comunidade sai da inscrição (antes, o banco não
+            // deixa: inscrito de torneio iniciado não sai).
+            teams::clear_start_marks(conn, tournament.id).await?;
             participants::delete_departed(conn, tournament.id).await?;
             teams::delete_empty_teams(conn, tournament.id).await?;
             // Fora de andamento, nenhum time espera a organização.

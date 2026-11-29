@@ -22,9 +22,10 @@
 //! para fora do torneio (`removal`; o próprio jogador saindo do time é
 //! `leave_team`, chamado pela rota de `lifecycle`), e juntar dois times, em
 //! que o outro desiste (`merge`, com a rota em `lifecycle`). O time
-//! desistido pode ficar sem jogadores (deu todos a outros times): continua na
-//! chave com o último capitão (`StoredTeam::former_captain`) e some ao
-//! desfazer o início (`delete_empty_teams`). Também os
+//! desistido guarda o capitão de quando desistiu, que dá o nome ao time sem
+//! nome (`StoredTeam::former_captain` quando ele foi para outro time), e pode
+//! ficar sem jogadores (deu todos a outros times): continua na chave e some
+//! ao desfazer o início (`delete_empty_teams`). Também os
 //! reservas que entram depois do início, pelo botão ou pela organização, e o
 //! que sai da reserva (`reserves`), e o time desfalcado esperando a
 //! organização (`lineup`: `lineup_changed`, chamado por todo caminho que muda o
@@ -52,12 +53,12 @@ use crate::AppState;
 
 pub use db::{
     UserTeam, by_ids, check_in_stage, clear as clear_teams, clear_stage_seeds, clear_stages,
-    clear_start_ratings, create as create_team, delete_empty as delete_empty_teams, of_user_in,
+    clear_start_marks, create as create_team, delete_empty as delete_empty_teams, of_user_in,
     players, save_stage_seeds, save_start_ratings, save_teams_seed, seeded, seeded_in,
     undo_stage_check_in, withdraw, withdraw_departing,
 };
 pub use formation::{editable as formation_editable, formation};
-pub use lineup::{lineup_changed, member_changed};
+pub use lineup::{bracket_done_changed, lineup_changed, member_changed};
 pub use merge::merge as merge_teams;
 pub use removal::{Departure, leave as leave_team};
 pub use seeding::finalize as finalize_seeding;

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select t.id, t.tenant_id, t.slug, t.locale, t.name, t.mode, t.team_size, t.status,\n                  t.admission, t.max_participants, t.starts_at, t.created_at,\n                  t.cover_key,\n                  (select count(*) from participants p where p.tournament_id = t.id) as \"participants!\",\n                  exists(select 1 from participants p\n                         where p.tournament_id = t.id and p.user_id = $2) as \"registered!\",\n                  exists(select 1 from participants p\n                         where p.tournament_id = t.id and p.user_id = $2\n                           and p.checked_in_at is not null) as \"checked_in!\",\n                  coalesce(array_agg(tr.locale order by tr.locale) filter (where tr.locale is not null),\n                           '{}') as \"translation_locales!\",\n                  coalesce(array_agg(tr.name order by tr.locale) filter (where tr.locale is not null),\n                           '{}') as \"translation_names!\"\n           from tournaments t\n           left join tournament_translations tr on tr.tournament_id = t.id\n           where t.tenant_id = any($1)\n             and (t.status <> 'draft' or t.tenant_id = any($3))\n           group by t.id\n           order by t.created_at desc, t.id desc",
+  "query": "select t.id, t.tenant_id, t.slug, t.locale, t.name, t.mode, t.team_size, t.status,\n                  t.admission, t.max_participants, t.starts_at, t.created_at,\n                  t.cover_key,\n                  (select count(*) from participants p where p.tournament_id = t.id) as \"participants!\",\n                  (select count(*) from participants p\n                   join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id\n                   join teams x on x.tournament_id = p.tournament_id and x.id = p.team_id\n                   where p.tournament_id = t.id and x.seed is not null\n                     and (t.status <> 'in_progress'\n                          or (x.withdrawn_at is null and m.left_at is null))) as \"playing!\",\n                  (select count(*) from participants p\n                   join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id\n                   where p.tournament_id = t.id and p.team_id is null and p.dropped_at is null\n                     and m.left_at is null) as \"reserves!\",\n                  exists(select 1 from participants p\n                         where p.tournament_id = t.id and p.user_id = $2) as \"registered!\",\n                  exists(select 1 from participants p\n                         where p.tournament_id = t.id and p.user_id = $2\n                           and p.checked_in_at is not null) as \"checked_in!\",\n                  coalesce(array_agg(tr.locale order by tr.locale) filter (where tr.locale is not null),\n                           '{}') as \"translation_locales!\",\n                  coalesce(array_agg(tr.name order by tr.locale) filter (where tr.locale is not null),\n                           '{}') as \"translation_names!\"\n           from tournaments t\n           left join tournament_translations tr on tr.tournament_id = t.id\n           where t.tenant_id = any($1)\n             and (t.status <> 'draft' or t.tenant_id = any($3))\n           group by t.id\n           order by t.created_at desc, t.id desc",
   "describe": {
     "columns": [
       {
@@ -154,24 +154,36 @@
       },
       {
         "ordinal": 14,
+        "name": "playing!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "reserves!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 16,
         "name": "registered!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 15,
+        "ordinal": 17,
         "name": "checked_in!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 16,
+        "ordinal": 18,
         "name": "translation_locales!",
         "type_info": "TextArray",
         "origin": "Expression"
       },
       {
-        "ordinal": 17,
+        "ordinal": 19,
         "name": "translation_names!",
         "type_info": "TextArray",
         "origin": "Expression"
@@ -202,8 +214,10 @@
       null,
       null,
       null,
+      null,
+      null,
       null
     ]
   },
-  "hash": "337fcb4d201d9aa9a4bf137b4d5d7b6a3325c093625e2ac460202e53cd61b61b"
+  "hash": "9be0b67f9437939372a6c22b3e074294c982dba13d97e867b6c1b01e2a12af16"
 }

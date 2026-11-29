@@ -78,7 +78,7 @@ begin
     end if;
 end $function$;
 
--- O time tem o capitão entre os jogadores (menos o desistido sem jogadores, que guarda o último), no duelo um jogador só e sem nome, no TDM no máximo o tamanho.
+-- O time tem o capitão entre os jogadores (menos o TDM desistido, que guarda o de quando desistiu), no duelo um jogador só e sem nome, no TDM no máximo o tamanho.
 CREATE OR REPLACE FUNCTION check_team(team bigint)
  RETURNS void
  LANGUAGE plpgsql
@@ -97,7 +97,7 @@ begin
     end if;
     members := (select count(*) from participants
                 where tournament_id = t.tournament_id and team_id = t.id);
-    if not (t.mode = 'tdm' and members = 0 and t.withdrawn_at is not null)
+    if not (t.mode = 'tdm' and t.withdrawn_at is not null)
        and not exists (select 1 from participants
                        where tournament_id = t.tournament_id and user_id = t.captain
                          and team_id = t.id)

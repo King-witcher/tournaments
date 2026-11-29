@@ -10,11 +10,22 @@
 //! torneio que encerra, reabre ou desfaz o início) chama `lineup_changed` na
 //! transação dele, que acerta as marcas, avisa o desfalque novo, marca como
 //! lido o aviso do que acabou e recarrega a home da organização.
+//!
+//! O time sem série a jogar (eliminado, ou com tudo jogado na fase e sem
+//! fase seguinte por vir) não espera ninguém: quem sabe é a chave, e
+//! `matches` grava a marca `teams.bracket_done_at` quando ela muda
+//! (`bracket_done_changed`), na transação que muda a chave, para a pendência e
+//! o aviso não precisarem refazê-la.
 
 use axum::{extract::State, http::StatusCode};
 use sqlx::PgConnection;
 
-use super::{db, roster::in_play, team::audit_target, types::TeamPath};
+use super::{
+    db,
+    roster::in_play,
+    team::{StoredTeam, audit_target},
+    types::TeamPath,
+};
 use crate::{
     AppState,
     audit::{self, Action},
@@ -36,7 +47,10 @@ struct Shortage {
     kept: Option<i16>,
 }
 
-fn shortage(in_play: bool, active: i64, size: i32, kept: Option<i16>) -> Shortage {
+/// `done`: o time não tem série a jogar agora (eliminado, ou com tudo jogado
+/// na fase). Não espera ninguém, e o mantido fica para quando ele voltar a
+/// ter série (a fase seguinte).
+fn shortage(in_play: bool, done: bool, active: i64, size: i32, kept: Option<i16>) -> Shortage {
     let active = i16::try_from(active).unwrap_or(i16::MAX);
     if !in_play || i32::from(active) >= size {
         return Shortage {
@@ -46,9 +60,36 @@ fn shortage(in_play: bool, active: i64, size: i32, kept: Option<i16>) -> Shortag
     }
     let kept = kept.map(|k| k.max(active));
     Shortage {
-        pending: kept.is_none_or(|k| active < k),
+        pending: !done && kept.is_none_or(|k| active < k),
         kept,
     }
+}
+
+/// `matches` refez a chave de `tournament`: grava os times de `teams` que
+/// ficaram sem série a jogar ou voltaram a ter (`done`, pela chave; só os
+/// que mudaram do gravado em `StoredTeam::bracket_done`) e, se algum mudou,
+/// reavalia o desfalque (`lineup_changed`). No duelo, nada.
+pub async fn bracket_done_changed(
+    conn: &mut PgConnection,
+    tournament: &StoredTournament,
+    teams: &[StoredTeam],
+    done: impl Fn(&StoredTeam) -> bool,
+) -> Result<(), ApiError> {
+    if !tournament.setup.teams() {
+        return Ok(());
+    }
+    let (ids, flags): (Vec<i64>, Vec<bool>) = teams
+        .iter()
+        .filter_map(|t| {
+            let now = done(t);
+            (now != t.bracket_done).then_some((t.id, now))
+        })
+        .unzip();
+    if ids.is_empty() {
+        return Ok(());
+    }
+    db::save_bracket_done(conn, tournament.id, &ids, &flags).await?;
+    lineup_changed(conn, tournament).await
 }
 
 /// O elenco de algum time de `tournament` pode ter mudado: acerta as marcas de
@@ -72,6 +113,7 @@ pub async fn lineup_changed(
     for row in &rows {
         let now = shortage(
             row.in_play,
+            row.done,
             row.active,
             tournament.setup.team_size,
             row.kept,
@@ -168,7 +210,7 @@ pub async fn keep_shorthanded(
         .find(|r| r.id == team.id)
         .ok_or_else(ApiError::internal)?;
     let size = tournament.setup.team_size;
-    if !shortage(row.in_play, row.active, size, row.kept).pending {
+    if !shortage(row.in_play, row.done, row.active, size, row.kept).pending {
         return Err(ApiError::conflict("team.not_shorthanded"));
     }
     let active = i16::try_from(row.active).unwrap_or(i16::MAX);
@@ -192,22 +234,22 @@ mod tests {
     #[test]
     fn short_teams_wait_until_kept() {
         assert_eq!(
-            shortage(true, 2, 3, None),
+            shortage(true, false, 2, 3, None),
             Shortage {
                 pending: true,
                 kept: None
             }
         );
         // Mantido com 2: não espera; perdendo mais um, espera de novo.
-        assert!(!shortage(true, 2, 3, Some(2)).pending);
-        assert!(shortage(true, 1, 3, Some(2)).pending);
+        assert!(!shortage(true, false, 2, 3, Some(2)).pending);
+        assert!(shortage(true, false, 1, 3, Some(2)).pending);
     }
 
     #[test]
     fn kept_follows_who_comes_in() {
         // Mantido com 1 de 4, entrou um: 2 vale como mantido, e sair um
         // depois volta a esperar.
-        let now = shortage(true, 2, 4, Some(1));
+        let now = shortage(true, false, 2, 4, Some(1));
         assert_eq!(
             now,
             Shortage {
@@ -215,7 +257,7 @@ mod tests {
                 kept: Some(2)
             }
         );
-        assert!(shortage(true, 1, 4, now.kept).pending);
+        assert!(shortage(true, false, 1, 4, now.kept).pending);
     }
 
     #[test]
@@ -224,8 +266,22 @@ mod tests {
             pending: false,
             kept: None,
         };
-        assert_eq!(shortage(true, 3, 3, Some(2)), clear);
-        assert_eq!(shortage(false, 1, 3, Some(1)), clear);
-        assert_eq!(shortage(false, 1, 3, None), clear);
+        assert_eq!(shortage(true, false, 3, 3, Some(2)), clear);
+        assert_eq!(shortage(false, false, 1, 3, Some(1)), clear);
+        assert_eq!(shortage(false, false, 1, 3, None), clear);
+    }
+
+    #[test]
+    fn without_series_left_nobody_waits_and_kept_stays() {
+        // Eliminado desfalcado: não espera; o mantido fica para a fase
+        // seguinte, se ele voltar a ter série.
+        assert!(!shortage(true, true, 1, 3, None).pending);
+        assert_eq!(
+            shortage(true, true, 1, 3, Some(2)),
+            Shortage {
+                pending: false,
+                kept: Some(2)
+            }
+        );
     }
 }

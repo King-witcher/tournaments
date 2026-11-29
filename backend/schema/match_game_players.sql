@@ -19,20 +19,32 @@ CREATE TRIGGER match_game_players_guard BEFORE INSERT OR UPDATE ON match_game_pl
 CREATE TRIGGER match_game_players_rating_dirty AFTER INSERT OR DELETE ON match_game_players FOR EACH ROW EXECUTE FUNCTION match_game_players_rating_dirty();
 CREATE CONSTRAINT TRIGGER match_game_players_required AFTER DELETE ON match_game_players DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION match_games_lineup_required();
 
+-- A escalação não muda, e quem entra é do time do lado (no time sem jogadores, jogou por ele antes).
 CREATE OR REPLACE FUNCTION match_game_players_guard()
  RETURNS trigger
  LANGUAGE plpgsql
 AS $function$
+declare
+    team bigint;
 begin
     if tg_op = 'UPDATE' then
         raise exception 'a escalação do mapa % não muda', old.game_id
             using errcode = 'check_violation', constraint = 'match_game_players_immutable';
     end if;
-    if not exists (select 1 from match_games g
-                   join participants p
-                     on p.tournament_id = g.tournament_id and p.user_id = new.user_id
-                   where g.id = new.game_id and g.tournament_id = new.tournament_id
-                     and p.team_id = case new.side when 'a' then g.side_a else g.side_b end)
+    select case new.side when 'a' then g.side_a else g.side_b end into team
+      from match_games g
+     where g.id = new.game_id and g.tournament_id = new.tournament_id;
+    if not exists (select 1 from participants p
+                   where p.tournament_id = new.tournament_id and p.user_id = new.user_id
+                     and p.team_id = team)
+       and (exists (select 1 from participants p
+                    where p.tournament_id = new.tournament_id and p.team_id = team)
+            or not exists (select 1 from match_game_players x
+                           join match_games o on o.id = x.game_id
+                           where o.tournament_id = new.tournament_id and o.id <> new.game_id
+                             and x.user_id = new.user_id
+                             and x.side = case when o.side_a = team then 'a'
+                                               when o.side_b = team then 'b' end))
     then
         raise exception 'jogador % fora do time do lado % do mapa %', new.user_id, new.side,
                 new.game_id

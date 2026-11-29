@@ -46,7 +46,7 @@ const TEAM_NOT_FOUND: ApiError = ApiError::not_found("team.not_found");
         (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
         (status = FORBIDDEN, body = ErrorBody, description = "team.not_captain (o nome é do organizador e do capitão), tenant.forbidden (o capitão é só do organizador)"),
         (status = NOT_FOUND, body = ErrorBody, description = "tenant.not_found, tournament.not_found, team.not_found"),
-        (status = CONFLICT, body = ErrorBody, description = "tournament.not_tdm, tournament.finished, team.name_taken"),
+        (status = CONFLICT, body = ErrorBody, description = "tournament.not_tdm, tournament.finished, team.name_taken, team.withdrawn (o capitão do time desistido não muda)"),
         (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "team.name_invalid {max}, team.captain_invalid (não é jogador do time), request.invalid_body"),
     )
 )]
@@ -66,7 +66,10 @@ pub async fn update_team(
         .await?
         .ok_or(TEAM_NOT_FOUND)?;
     let organizer = member.role >= Role::Organizer;
-    if !organizer && team.captain != member.user.id {
+    // O desistido guarda o capitão de quando desistiu, que pode estar em
+    // outro time: o nome é de quem é capitão e está no time.
+    let captain_here = team.captain == member.user.id && team.members.contains(&member.user.id);
+    if !organizer && !captain_here {
         return Err(ApiError::forbidden("team.not_captain"));
     }
     if body.captain.is_some() && !organizer {
@@ -90,6 +93,10 @@ pub async fn update_team(
     if let Some(new) = body.captain
         && new != team.captain
     {
+        // O capitão do desistido dá o nome do time sem nome, que não muda.
+        if team.withdrawn {
+            return Err(ApiError::conflict("team.withdrawn"));
+        }
         if !team.members.contains(&new) {
             return Err(ApiError::invalid("team.captain_invalid"));
         }
@@ -248,8 +255,9 @@ pub async fn substitute(
 /// só de um time da chave (fora dela, 409 `team.player_in_team`), e nunca o
 /// último jogador na comunidade de um time que não desistiu (409
 /// `team.last_active_player`: o caso é juntar os times). O desistido pode
-/// ficar sem ninguém (o banco deixa, com o último capitão). Se ele era o
-/// capitão, a capitania passa adiante (`pass_captaincy`).
+/// ficar sem ninguém e guarda o capitão de quando desistiu (o nome do time
+/// sem nome não muda); no outro, se ele era o capitão, a capitania passa
+/// adiante (`pass_captaincy`).
 async fn leave_origin(
     conn: &mut PgConnection,
     tournament: &StoredTournament,
@@ -269,7 +277,7 @@ async fn leave_origin(
     if !team.withdrawn && !others_active {
         return Err(ApiError::conflict("team.last_active_player"));
     }
-    if team.captain == user {
+    if !team.withdrawn && team.captain == user {
         pass_captaincy(conn, tournament, origin, user).await?;
     }
     Ok(())
@@ -277,7 +285,7 @@ async fn leave_origin(
 
 /// A capitania de `team` passa de `leaving` ao jogador inscrito há mais tempo
 /// que fica, de preferência um que continua na comunidade; sem ninguém, o
-/// capitão fica (só no time desistido que ficou vazio).
+/// capitão fica. O desistido guarda o capitão de quando desistiu (`hand_over`).
 pub(super) async fn pass_captaincy(
     conn: &mut PgConnection,
     tournament: &StoredTournament,

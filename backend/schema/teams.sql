@@ -16,12 +16,16 @@ create table teams (
     shorthanded_since timestamp with time zone,
     -- Jogadores ativos com que a organização manteve o time desfalcado; nulo: não manteve, ou o time se completou.
     shorthanded_kept smallint,
+    -- Desde quando o time da chave não tem mais série a jogar no torneio em andamento (eliminado, ou com tudo jogado na fase e sem fase seguinte por vir); nulo: ainda joga.
+    bracket_done_at timestamp with time zone,
     constraint teams_pkey PRIMARY KEY (id),
     constraint teams_tournament_id_id_key UNIQUE (tournament_id, id),
     constraint teams_tournament_id_seed_key UNIQUE (tournament_id, seed),
     constraint teams_captain_fkey FOREIGN KEY (tournament_id, captain) REFERENCES participants(tournament_id, user_id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
     constraint teams_tenant_id_tournament_id_fkey FOREIGN KEY (tenant_id, tournament_id) REFERENCES tournaments(tenant_id, id) ON DELETE CASCADE,
     constraint teams_withdrawn_by_fkey FOREIGN KEY (tenant_id, withdrawn_by) REFERENCES tenant_members(tenant_id, user_id) ON DELETE SET NULL (withdrawn_by),
+    -- Só o time da chave fica sem série a jogar.
+    constraint teams_bracket_done_seeded CHECK (bracket_done_at IS NULL OR seed IS NOT NULL),
     constraint teams_name_check CHECK (char_length(name) >= 1 AND char_length(name) <= 40),
     constraint teams_rating_at_start_seeded CHECK (rating_at_start IS NULL OR seed IS NOT NULL),
     constraint teams_seed_check CHECK (seed >= 1),

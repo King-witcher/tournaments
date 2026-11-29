@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update teams t\n           set bracket_done_at = case when x.done then coalesce(t.bracket_done_at, now()) end\n           from unnest($2::bigint[], $3::bool[]) as x(id, done)\n           where t.tournament_id = $1 and t.id = x.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array",
+        "BoolArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8b294121f8481ac070b719be16a8de2e34c9f05552dcbac4b09b34a566c50552"
+}

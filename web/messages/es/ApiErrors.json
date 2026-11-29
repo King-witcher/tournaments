@@ -198,6 +198,7 @@
     "contest_unchanged": "El marcador es el mismo que se envió. Corrígelo o deja que la resuelva la organización.",
     "comment_invalid": "Escribe un comentario de 1 a 280 caracteres, en una línea.",
     "correction_conflicts": "Esta corrección cambia el resultado de la serie, pero la serie siguiente ya está decidida. Corrige antes la serie siguiente hasta que quede sin decisión.",
+    "lineup_unknown": "El equipo que se retiró ya no tiene jugadores ni partidas jugadas. No hay alineación para esta partida.",
     "series_decided": "La serie ya está decidida.",
     "already_reported": "La serie ya está decidida. Recarga la página.",
     "invalid_score": "El marcador no cierra un al mejor de {best_of}.",

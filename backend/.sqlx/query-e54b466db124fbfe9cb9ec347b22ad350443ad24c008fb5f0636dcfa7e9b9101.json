@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select t.id, t.name, t.seed, t.rating_at_start, t.captain, t.withdrawn_at,\n                  null::json as \"stages: Json<Vec<StageTeam>>\",\n                  p.user_id as \"user_id?\", m.nickname as \"nickname?\",\n                  coalesce(u.avatar_key, u.avatar_url) as avatar_url,\n                  m.left_at is not null as \"left?\", c.nickname as \"former_captain?\"\n           from teams t\n           left join participants p on p.tournament_id = t.tournament_id and p.team_id = t.id\n           left join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id\n           left join users u on u.id = p.user_id\n           left join tenant_members c\n             on p.user_id is null and c.tenant_id = t.tenant_id and c.user_id = t.captain\n           where t.tenant_id = $1 and t.id = any($2)\n           order by t.id, p.user_id <> t.captain, p.registered_at, p.user_id",
+  "query": "select t.id, t.name, t.seed, t.rating_at_start, t.captain, t.withdrawn_at,\n                  t.bracket_done_at is not null as \"bracket_done!\",\n                  (select r.mode = 'duel' from tournaments r where r.id = t.tournament_id) as \"solo!\",\n                  null::json as \"stages: Json<Vec<StageTeam>>\",\n                  p.user_id as \"user_id?\", m.nickname as \"nickname?\",\n                  coalesce(u.avatar_key, u.avatar_url) as avatar_url,\n                  m.left_at is not null as \"left?\", c.nickname as \"captain_nickname?\"\n           from teams t\n           left join participants p on p.tournament_id = t.tournament_id and p.team_id = t.id\n           left join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id\n           left join users u on u.id = p.user_id\n           left join tenant_members c on c.tenant_id = t.tenant_id and c.user_id = t.captain\n           where t.tenant_id = $1 and t.id = any($2)\n           order by t.id, p.user_id <> t.captain, p.registered_at, p.user_id",
   "describe": {
     "columns": [
       {
@@ -71,12 +71,24 @@
       },
       {
         "ordinal": 6,
+        "name": "bracket_done!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "solo!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
         "name": "stages: Json<Vec<StageTeam>>",
         "type_info": "Json",
         "origin": "Expression"
       },
       {
-        "ordinal": 7,
+        "ordinal": 9,
         "name": "user_id?",
         "type_info": "Int8",
         "origin": {
@@ -87,7 +99,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 10,
         "name": "nickname?",
         "type_info": "Text",
         "origin": {
@@ -98,20 +110,20 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 11,
         "name": "avatar_url",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 10,
+        "ordinal": 12,
         "name": "left?",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 11,
-        "name": "former_captain?",
+        "ordinal": 13,
+        "name": "captain_nickname?",
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -135,6 +147,8 @@
       false,
       true,
       null,
+      null,
+      null,
       false,
       false,
       null,
@@ -142,5 +156,5 @@
       false
     ]
   },
-  "hash": "f81b9fd314cb62e1927a39e045afcf92cef9ddc227787302559a805d812356f4"
+  "hash": "e54b466db124fbfe9cb9ec347b22ad350443ad24c008fb5f0636dcfa7e9b9101"
 }

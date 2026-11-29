@@ -83,11 +83,9 @@ pub async fn merge(
             pass_captaincy(conn, t, kept.id, gone.user_id).await?;
         }
     }
-    // Depois de mudar, para a capitania de lá não cair em quem também vem.
+    // O outro desiste com o capitão de agora, mesmo que ele venha: é ele
+    // quem dá o nome ao time sem nome, que não muda mais.
     db::move_to_team(conn, t.id, &body.players, kept.id).await?;
-    if body.players.contains(&other.captain) {
-        pass_captaincy(conn, t, other.id, other.captain).await?;
-    }
     let withdrawal = db::withdraw(conn, t.id, other.id, Some(by))
         .await?
         .ok_or_else(ApiError::internal)?;

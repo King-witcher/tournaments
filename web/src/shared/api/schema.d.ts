@@ -6319,14 +6319,15 @@ export interface components {
         Team: {
             /**
              * Format: int64
-             * @description `user_id` do capitão, um dos `members` (no duelo, o único); no time
-             *     desistido que ficou sem jogadores, o último capitão.
+             * @description `user_id` do capitão, um dos `members` (no duelo, o único); no TDM
+             *     desistido, o de quando desistiu, que pode ter ido para outro time.
              */
             captain: number;
             /**
-             * @description O apelido do último capitão, só no time desistido que ficou sem
-             *     jogadores (foram todos para outros times): a tela mostra "Time de
-             *     {capitão}" com ele. Nos outros, `null`.
+             * @description O apelido do capitão quando ele não é do time (o TDM desistido cujo
+             *     capitão foi para outro time, ou que ficou sem jogadores): a tela mostra
+             *     "Time de {capitão}" com ele, o nome de quando desistiu. Nos outros,
+             *     `null`.
              */
             former_captain?: string | null;
             /** Format: int64 */
@@ -6335,7 +6336,7 @@ export interface components {
             members: components["schemas"]["TeamMember"][];
             /**
              * @description Nome do time; `null` no duelo e nos times sem nome (a tela mostra o
-             *     apelido do único jogador, ou "Time de {capitão}").
+             *     apelido do jogador no duelo, `solo`, ou "Time de {capitão}").
              */
             name?: string | null;
             /**
@@ -6344,6 +6345,11 @@ export interface components {
              *     1..N entre os times da chave.
              */
             seed?: number | null;
+            /**
+             * @description Time de um jogador só (o duelo): o nome é o apelido dele. No TDM,
+             *     `false` mesmo com um jogador só.
+             */
+            solo: boolean;
             /**
              * @description Desistiu do torneio em andamento: as partidas prontas dele viram W.O.
              *     para o adversário.
@@ -6671,6 +6677,13 @@ export interface components {
              * @description Inscritos agora.
              */
             participants: number;
+            /**
+             * Format: int64
+             * @description Depois do início: em andamento, os jogadores na comunidade dos times
+             *     da chave que não desistiram; encerrado, todos os dos times da chave.
+             *     Antes, os dos times da chave (nenhum, sem seed).
+             */
+            playing: number;
             /** @description Se quem vê está inscrito. */
             registered: boolean;
             /**
@@ -6678,6 +6691,12 @@ export interface components {
              *     reserva pelo botão (com a inscrição aberta).
              */
             reserve_signup: boolean;
+            /**
+             * Format: int64
+             * @description Os inscritos sem time que não saíram do torneio nem da comunidade (no
+             *     TDM, os reservas; no duelo, nenhum).
+             */
+            reserves: number;
             rules: string;
             /**
              * @description O envio do jogador exige screenshot do placar (sem o bucket configurado,
@@ -6842,8 +6861,21 @@ export interface components {
              * @description Inscritos agora.
              */
             participants: number;
+            /**
+             * Format: int64
+             * @description Depois do início: em andamento, os jogadores na comunidade dos times
+             *     da chave que não desistiram; encerrado, todos os dos times da chave.
+             *     Antes, os dos times da chave (nenhum, sem seed).
+             */
+            playing: number;
             /** @description Se quem vê está inscrito. */
             registered: boolean;
+            /**
+             * Format: int64
+             * @description Os inscritos sem time que não saíram do torneio nem da comunidade (no
+             *     TDM, os reservas; no duelo, nenhum).
+             */
+            reserves: number;
             slug: string;
             /**
              * Format: date-time
@@ -14412,7 +14444,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description match.not_ready, match.series_decided, match.no_games_left {best_of}, match.game_out_of_order {next}, match.correction_conflicts (uma partida decidida depois deixaria de fechar) */
+            /** @description match.not_ready, match.series_decided, match.no_games_left {best_of}, match.game_out_of_order {next}, match.correction_conflicts (uma partida decidida depois deixaria de fechar), match.lineup_unknown (o time desistido sem jogadores nunca jogou um mapa: sem escalação) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17689,7 +17721,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description tournament.not_tdm, tournament.finished, team.name_taken */
+            /** @description tournament.not_tdm, tournament.finished, team.name_taken, team.withdrawn (o capitão do time desistido não muda) */
             409: {
                 headers: {
                     [name: string]: unknown;

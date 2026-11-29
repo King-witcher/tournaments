@@ -7,17 +7,21 @@ use utoipa::ToSchema;
 pub struct Team {
     pub id: i64,
     /// Nome do time; `null` no duelo e nos times sem nome (a tela mostra o
-    /// apelido do único jogador, ou "Time de {capitão}").
+    /// apelido do jogador no duelo, `solo`, ou "Time de {capitão}").
     pub name: Option<String>,
+    /// Time de um jogador só (o duelo): o nome é o apelido dele. No TDM,
+    /// `false` mesmo com um jogador só.
+    pub solo: bool,
     /// Posição no seeding (1 = melhor); `null` sem seed. Depois de iniciar,
     /// 1..N entre os times da chave.
     pub seed: Option<i32>,
-    /// `user_id` do capitão, um dos `members` (no duelo, o único); no time
-    /// desistido que ficou sem jogadores, o último capitão.
+    /// `user_id` do capitão, um dos `members` (no duelo, o único); no TDM
+    /// desistido, o de quando desistiu, que pode ter ido para outro time.
     pub captain: i64,
-    /// O apelido do último capitão, só no time desistido que ficou sem
-    /// jogadores (foram todos para outros times): a tela mostra "Time de
-    /// {capitão}" com ele. Nos outros, `null`.
+    /// O apelido do capitão quando ele não é do time (o TDM desistido cujo
+    /// capitão foi para outro time, ou que ficou sem jogadores): a tela mostra
+    /// "Time de {capitão}" com ele, o nome de quando desistiu. Nos outros,
+    /// `null`.
     pub former_captain: Option<String>,
     /// Desistiu do torneio em andamento: as partidas prontas dele viram W.O.
     /// para o adversário.

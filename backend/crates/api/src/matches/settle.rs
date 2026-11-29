@@ -8,8 +8,10 @@
 //! quem entrou nela e a ordem continuam os mesmos (`chain::check_next`; senão,
 //! 409 e nada fica gravado), marca o fim da fase e encerra ou reabre o
 //! torneio conforme a chave da última (que espera a organização decidir os
-//! empates do fim, `ties`), acerta a marca dessa espera e emite o que mudou
-//! (`changes`). Quem chama trava o torneio. Tudo na fase da mudança.
+//! empates do fim, `ties`), acerta a marca dessa espera e, no TDM, a dos
+//! times que ficaram sem série a jogar (`sync_done`, para o desfalque), e
+//! emite o que mudou (`changes`). Quem chama trava o torneio. Tudo na fase da
+//! mudança.
 
 use chrono::Utc;
 use engine::{core::MatchState, series};
@@ -31,6 +33,7 @@ use super::{
 };
 use crate::{
     shared::ApiError,
+    teams::{self, StoredTeam},
     tournaments::{StoredTournament, TournamentStatus},
 };
 
@@ -91,6 +94,7 @@ pub async fn settle_from(
     chain::check_next(tournament, &stage)?;
     let status = stage::sync_status(conn, tournament, &mut stage).await?;
     ties::sync(conn, tournament, &stage).await?;
+    sync_done(conn, tournament, &stage).await?;
     changes::settled(conn, tournament, before, &stage, status).await?;
     Ok((stage, status))
 }
@@ -192,4 +196,29 @@ fn match_ref<'a>(tournament: &StoredTournament, stage: &Stage, key: &'a str) -> 
         stage: stage.number,
         key,
     }
+}
+
+/// TDM: grava os times que ficaram sem série a jogar, ou voltaram a ter, pela
+/// fase `stage` (`teams::bracket_done_changed`, que reavalia o desfalque).
+/// Sem mudança, o normal, não vai ao banco.
+pub async fn sync_done(
+    conn: &mut PgConnection,
+    tournament: &StoredTournament,
+    stage: &Stage,
+) -> Result<(), ApiError> {
+    teams::bracket_done_changed(conn, tournament, &stage.teams, |t| !series_left(stage, t)).await
+}
+
+/// O time `team` (um dos que jogaram o torneio) ainda tem série a jogar: na
+/// fase `stage`, pela chave (`StageBracket::has_series_left`), ou, com ela
+/// terminada e outra por vir, na seguinte, se jogou esta (até ela começar,
+/// todos podem entrar: abaixo do corte, como suplente).
+fn series_left(stage: &Stage, team: &StoredTeam) -> bool {
+    if stage.entrant(team.participant()).is_none() {
+        return false;
+    }
+    if stage.bracket.is_finished() {
+        return !stage.last;
+    }
+    stage.bracket.has_series_left(team.participant())
 }

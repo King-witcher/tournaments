@@ -191,8 +191,8 @@ pub async fn waiting_stages(
 
 /// Os times desfalcados dos TDM em andamento das comunidades que `user`
 /// organiza (o critério de `teams::lineup_changed`): na chave, sem
-/// desistência, com menos jogadores ativos que o tamanho e abaixo do que a
-/// organização manteve, se manteve. Do avisado há mais tempo; os sem aviso
+/// desistência, com série a jogar, com menos jogadores ativos que o tamanho e
+/// abaixo do que a organização manteve, se manteve. Do avisado há mais tempo; os sem aviso
 /// (ainda não chegou ao despachante) no fim.
 pub async fn shorthanded(db: &PgPool, user: i64) -> Result<Vec<ShorthandedTeam>, ApiError> {
     sqlx::query!(
@@ -222,7 +222,7 @@ pub async fn shorthanded(db: &PgPool, user: i64) -> Result<Vec<ShorthandedTeam>,
            ) a
            where m.user_id = $1 and m.left_at is null and m.role in ('organizer', 'owner')
              and t.status = 'in_progress' and t.mode = 'tdm'
-             and x.seed is not null and x.withdrawn_at is null
+             and x.seed is not null and x.withdrawn_at is null and x.bracket_done_at is null
              and a.active < t.team_size
              and (x.shorthanded_kept is null or a.active < x.shorthanded_kept)
            order by x.shorthanded_since nulls last, x.id"#,

@@ -198,6 +198,7 @@
     "contest_unchanged": "The score is the same as the one submitted. Fix the score or let the organizers resolve it.",
     "comment_invalid": "Write a comment of 1 to 280 characters, on one line.",
     "correction_conflicts": "This correction changes the match result, but the next match is already decided. First correct the next match until it's undecided.",
+    "lineup_unknown": "The team that withdrew has no players left and never played a game. There is no lineup for this game.",
     "series_decided": "The match is already decided.",
     "already_reported": "The match is already decided. Reload the page.",
     "invalid_score": "The score doesn't fit a best of {best_of}.",

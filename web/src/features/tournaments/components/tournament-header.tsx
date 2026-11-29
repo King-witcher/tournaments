@@ -5,6 +5,7 @@ import { LocalDateTime } from "@/shared/ui/local-date-time";
 import { PageHeader } from "@/shared/ui/page-header";
 import { StatusTag } from "@/shared/ui/status-tag";
 import { useModeLabel } from "../hooks/use-mode-label";
+import { usePlayerCount } from "../hooks/use-player-count";
 import { TOURNAMENT_TITLE_ID } from "../lib/focus";
 import { formatKind } from "../lib/format";
 import { localizedName } from "../lib/localize";
@@ -35,6 +36,7 @@ export function TournamentHeader({ tenant, me, tournament, now }: Props) {
   const tAdmission = useTranslations("Admission");
   const locale = useLocale();
   const modeLabel = useModeLabel();
+  const playerCount = usePlayerCount();
   const organizer = me.role !== "player";
   const [stage] = tournament.stages;
   const kind = formatKind(stage);
@@ -85,10 +87,11 @@ export function TournamentHeader({ tenant, me, tournament, now }: Props) {
               })
             : t("noStartDate")}
           {" · "}
-          {t("meta.participants", {
-            count: tournament.participants,
-            max: tournament.max_participants,
-          })}
+          {playerCount(tournament) ??
+            t("meta.participants", {
+              count: tournament.participants,
+              max: tournament.max_participants,
+            })}
           {tournament.admission === "invite_only" &&
             participantsEditable(tournament.status) && (
               <>

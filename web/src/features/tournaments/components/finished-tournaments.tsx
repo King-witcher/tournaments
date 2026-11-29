@@ -5,6 +5,7 @@ import { DataTable } from "@/shared/ui/data-table";
 import { LocalDate } from "@/shared/ui/local-date";
 import { Section } from "@/shared/ui/section";
 import { localizedName } from "../lib/localize";
+import { type PlayerCountTexts, playerCount } from "../lib/player-count";
 
 /**
  * Os torneios encerrados da comunidade, em tabela (nome, formato, início,
@@ -19,10 +20,15 @@ export async function FinishedTournaments({
   tournaments: components["schemas"]["TournamentSummary"][];
 }) {
   if (tournaments.length === 0) return null;
-  const [t, locale] = await Promise.all([
+  const [t, tPlayers, locale] = await Promise.all([
     getTranslations("Tournaments"),
+    getTranslations("Tournament.players"),
     getLocale(),
   ]);
+  const texts: PlayerCountTexts = {
+    playing: (playing, reserves) => tPlayers("playing", { playing, reserves }),
+    played: (count) => tPlayers("played", { count }),
+  };
 
   return (
     <Section title={t("finished")}>
@@ -56,10 +62,13 @@ export async function FinishedTournaments({
               ) : (
                 t("noDate")
               ),
-              participants: t("participants", {
-                count: tournament.participants,
-                max: tournament.max_participants,
-              }),
+              // No TDM, quantos jogaram (os reservas não ocupam vaga).
+              participants:
+                playerCount(tournament, texts) ??
+                t("participants", {
+                  count: tournament.participants,
+                  max: tournament.max_participants,
+                }),
             },
           };
         })}

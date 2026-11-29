@@ -15,15 +15,18 @@ pub struct StoredTeam {
     pub id: i64,
     /// `None` no duelo e nos times sem nome.
     pub name: Option<String>,
+    /// Do duelo (time de um jogador só, que se chama pelo apelido dele).
+    pub solo: bool,
     pub seed: Option<i32>,
     /// O rating do time congelado no início, em centésimos, para o menor
     /// rating (`lifecycle`); `None` antes do início e sem esse desempate.
     pub rating_at_start: Option<i32>,
-    /// `user_id` do capitão: um dos `members`, menos no time desistido que
-    /// ficou sem jogadores, que guarda o último (`former_captain`).
+    /// `user_id` do capitão: um dos `members`, menos no TDM desistido, que
+    /// guarda o de quando desistiu (ele pode ter ido para outro time).
     pub captain: i64,
-    /// O apelido do capitão quando ele não está mais no time (o desistido
-    /// que ficou sem jogadores); senão, `None`.
+    /// O apelido do capitão quando ele não é do time (o desistido cujo
+    /// capitão foi para outro time, ou que ficou sem jogadores); senão,
+    /// `None`.
     pub former_captain: Option<String>,
     /// Desistiu do torneio em andamento.
     pub withdrawn: bool,
@@ -33,6 +36,9 @@ pub struct StoredTeam {
     /// Fases 2 em diante: a presença confirmada e o seed do time em cada uma
     /// (`stage_teams`), na ordem das fases.
     pub stages: Vec<StageTeam>,
+    /// Sem série a jogar no torneio em andamento, como gravado
+    /// (`teams.bracket_done_at`; `matches` acerta a cada mudança da chave).
+    pub bracket_done: bool,
 }
 
 /// O time numa fase da 2 em diante.
@@ -129,19 +135,26 @@ impl StoredTeam {
     }
 
     /// O nome que vai como texto nos avisos (`opponent`, pódio, Discord): o
-    /// do time; sem nome, o apelido do capitão (no duelo, o único jogador). A
-    /// tela monta o mesmo pelo `Team` ("Time de {capitão}" nos times sem
-    /// nome).
+    /// do time; sem nome, o apelido do capitão (no duelo, o único jogador; no
+    /// desistido, o de quando desistiu, `former_captain`). A tela monta o
+    /// mesmo pelo `Team` ("Time de {capitão}" nos times sem nome).
     pub fn display_name(&self) -> String {
         self.name.clone().unwrap_or_else(|| {
-            self.members
-                .iter()
-                .find(|m| m.user_id == self.captain)
-                .or(self.members.first())
-                .map(|m| m.nickname.clone())
-                .or_else(|| self.former_captain.clone())
-                .unwrap_or_default()
+            self.former_captain.clone().unwrap_or_else(|| {
+                self.members
+                    .iter()
+                    .find(|m| m.user_id == self.captain)
+                    .or(self.members.first())
+                    .map(|m| m.nickname.clone())
+                    .unwrap_or_default()
+            })
         })
+    }
+
+    /// O capitão, se ele é do time: quem age e recebe os avisos pelo time (o
+    /// desistido pode guardar um capitão que foi para outro time).
+    pub fn acting_captain(&self) -> Option<i64> {
+        self.has(self.captain).then_some(self.captain)
     }
 
     /// O time como alvo do registro de auditoria (`audit_target`).
@@ -154,6 +167,7 @@ impl StoredTeam {
         Team {
             id: self.id,
             name: self.name.clone(),
+            solo: self.solo,
             seed: self.seed,
             captain: self.captain,
             former_captain: self.former_captain.clone(),
@@ -200,6 +214,7 @@ mod tests {
         StoredTeam {
             id: 1,
             name: name.map(Into::into),
+            solo: members.len() == 1,
             seed: Some(1),
             rating_at_start: None,
             captain: members[0].user_id,
@@ -208,6 +223,7 @@ mod tests {
             withdrawn_at: None,
             members,
             stages: Vec::new(),
+            bracket_done: false,
         }
     }
 

@@ -81,10 +81,15 @@ CREATE TRIGGER match_games_rating_dirty AFTER INSERT OR DELETE OR UPDATE ON matc
 CREATE TRIGGER match_games_screenshots AFTER DELETE ON match_games FOR EACH ROW EXECUTE FUNCTION match_games_screenshots();
 CREATE CONSTRAINT TRIGGER match_games_series AFTER INSERT OR DELETE OR UPDATE ON match_games DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION match_series_changed();
 
+-- A escalação do mapa: quem está no time e na comunidade (ninguém nela: todos); no time sem jogadores, a do último mapa que ele jogou (sem nenhum, recusa).
 CREATE OR REPLACE FUNCTION match_games_lineup()
  RETURNS trigger
  LANGUAGE plpgsql
 AS $function$
+declare
+    s record;
+    source record;
+    copied integer;
 begin
     if tg_op = 'UPDATE' then
         if (new.side_a, new.side_b) = (old.side_a, old.side_b) then
@@ -92,17 +97,53 @@ begin
         end if;
         delete from match_game_players where game_id = new.id;
     end if;
-    insert into match_game_players (tenant_id, tournament_id, game_id, side, user_id)
-    select new.tenant_id, new.tournament_id, new.id, s.side, p.user_id
-    from (values ('a', new.side_a), ('b', new.side_b)) as s (side, team)
-    join participants p on p.tournament_id = new.tournament_id and p.team_id = s.team
-    join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
-    where m.left_at is null
-       or not exists (select 1 from participants o
-                      join tenant_members om on om.tenant_id = o.tenant_id
-                                            and om.user_id = o.user_id
-                      where o.tournament_id = new.tournament_id and o.team_id = s.team
-                        and om.left_at is null);
+    for s in select * from (values ('a', new.side_a), ('b', new.side_b)) as v (side, team) loop
+        if exists (select 1 from participants
+                   where tournament_id = new.tournament_id and team_id = s.team) then
+            insert into match_game_players (tenant_id, tournament_id, game_id, side, user_id)
+            select new.tenant_id, new.tournament_id, new.id, s.side, p.user_id
+            from participants p
+            join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
+            where p.tournament_id = new.tournament_id and p.team_id = s.team
+              and (m.left_at is null
+                   or not exists (select 1 from participants o
+                                  join tenant_members om on om.tenant_id = o.tenant_id
+                                                        and om.user_id = o.user_id
+                                  where o.tournament_id = new.tournament_id
+                                    and o.team_id = s.team and om.left_at is null));
+            continue;
+        end if;
+        select g.id, case when g.side_a = s.team then 'a' else 'b' end as side
+          into source
+          from match_games g
+         where g.tournament_id = new.tournament_id and g.id <> new.id
+           and s.team in (g.side_a, g.side_b)
+           and exists (select 1 from match_game_players x where x.game_id = g.id)
+         order by (g.stage = new.stage and g.match_key = new.match_key) desc,
+                  case when g.stage = new.stage and g.match_key = new.match_key
+                       then g.number end desc nulls last,
+                  g.id desc
+         limit 1;
+        copied := 0;
+        if found then
+            -- Quem foi para o time do outro lado joga por ele.
+            insert into match_game_players (tenant_id, tournament_id, game_id, side, user_id)
+            select new.tenant_id, new.tournament_id, new.id, s.side, x.user_id
+            from match_game_players x
+            where x.game_id = source.id and x.side = source.side
+              and not exists (select 1 from participants q
+                              where q.tournament_id = new.tournament_id
+                                and q.user_id = x.user_id
+                                and q.team_id = case s.side when 'a' then new.side_b
+                                                            else new.side_a end);
+            get diagnostics copied = row_count;
+        end if;
+        if copied = 0 then
+            raise exception 'time % sem jogadores e sem mapa jogado: sem escalação no mapa %',
+                    s.team, new.id
+                using errcode = 'check_violation', constraint = 'match_games_lineup_unknown';
+        end if;
+    end loop;
     return null;
 end $function$;
 

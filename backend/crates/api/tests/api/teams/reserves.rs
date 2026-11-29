@@ -133,6 +133,22 @@ async fn members_join_the_reserves_after_the_start() {
     let (status, f) = post(&app, &uri, &ana, add(&p[4])).await;
     assert_eq!(status, StatusCode::OK, "{f}");
     assert_eq!(reserves(&f), [p[4].id, p[5].id]);
+
+    // Os números do cabeçalho e da lista: quem joga e os reservas, fora quem
+    // saiu do torneio ou da comunidade (P4, num time da chave).
+    let (status, _) = delete(&app, "/tenants/quake-br/me", &p[3]).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let counts = |t: &Value| {
+        (
+            t["participants"].clone(),
+            t["playing"].clone(),
+            t["reserves"].clone(),
+        )
+    };
+    let (_, t) = get(&app, COPA, &ana).await;
+    assert_eq!(counts(&t), (json!(6), json!(3), json!(2)), "{t}");
+    let (_, list) = get(&app, "/tenants/quake-br/tournaments", &ana).await;
+    assert_eq!(counts(&list[0]), counts(&t));
 }
 
 /// Os times desfalcados da home de quem organiza: `(time, ativos, reservas)`.
@@ -247,4 +263,68 @@ async fn a_short_team_waits_for_the_organization() {
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert!(shorthanded(&app, &ana).await.is_empty());
     assert_eq!(unread_short(&app, &ana).await, 0);
+}
+
+#[tokio::test]
+async fn a_team_with_nothing_left_to_play_does_not_wait() {
+    let (db, _lease) = crate::db::test_db().await;
+    let state = state(db.clone());
+    let app = app_from(state.clone());
+    let ana = user(&db, "Ana").await;
+    create(&app, &ana, "quake-br").await;
+    let p = players(&app, &db, &ana, 8).await;
+    let who: Vec<&User> = p.iter().collect();
+    let teams = started(&app, &ana, tdm(2, json!({})), 2, &who).await;
+    // O primeiro de cada time, na ordem da chave.
+    let captains: Vec<User> = p
+        .iter()
+        .step_by(2)
+        .map(|u| User {
+            id: u.id,
+            cookie: u.cookie.clone(),
+        })
+        .collect();
+    let team_uri = |team: i64| format!("{COPA}/teams/{team}/removal");
+    let remove = async |team: i64, player: &User| {
+        let body = json!({ "player": player.id, "destination": "reserve" });
+        let (status, body) = post(&app, &team_uri(team), &ana, body).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    };
+    let b = crate::matches::bracket(&app, &ana).await;
+    let key_of = |team: i64| -> String {
+        b["matches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["a"]["team_id"] == team || m["b"]["team_id"] == team)
+            .unwrap()["key"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+
+    // O quarto time fica desfalcado e espera; eliminado, não espera mais, e o
+    // aviso vira lido.
+    remove(teams[3], &p[7]).await;
+    assert_eq!(shorthanded(&app, &ana).await, [(teams[3], 1, 1)]);
+    realtime::dispatch_once(&state).await.unwrap();
+    assert_eq!(unread_short(&app, &ana).await, 1);
+    crate::matches::favorite_wins(&app, &captains, &key_of(teams[3]), 1).await;
+    assert!(shorthanded(&app, &ana).await.is_empty());
+    assert_eq!(unread_short(&app, &ana).await, 0);
+
+    // O terceiro, eliminado antes, perde um jogador sem aviso nem pendência.
+    crate::matches::favorite_wins(&app, &captains, &key_of(teams[2]), 1).await;
+    clear(&db).await;
+    remove(teams[2], &p[5]).await;
+    assert!(shorthanded(&app, &ana).await.is_empty());
+    let short = notices(&outbox(&db).await)
+        .into_iter()
+        .filter(|(code, ..)| code == "team.shorthanded")
+        .count();
+    assert_eq!(short, 0);
+
+    // O primeiro, que espera a final, espera a organização.
+    remove(teams[0], &p[1]).await;
+    assert_eq!(shorthanded(&app, &ana).await, [(teams[0], 1, 3)]);
 }

@@ -37,9 +37,9 @@ type Dialog = "rename" | "captain" | "merge";
 
 /**
  * O ⋯ de um time na seção Times, para a organização: renomear, trocar o
- * capitão, juntar com outro time (em andamento, no time com vaga, se há
- * outro time da chave sem desistência) e marcar a desistência do time (com a
- * pergunta). Substituir e
+ * capitão (menos no desistido, que guarda o de quando desistiu), juntar com
+ * outro time (em andamento, no time com vaga, se há outro time da chave sem
+ * desistência) e marcar a desistência do time (com a pergunta). Substituir e
  * tirar do time ficam no ⋯ de cada jogador (`PlayerActions`). Depois, a
  * página recarrega e o foco volta ao menu (ou ao bloco do time, se o menu
  * sumiu).
@@ -74,7 +74,8 @@ export function TeamActions({
       label: t("rename.open"),
       onSelect: () => setDialog("rename"),
     });
-    if (team.members.filter((m) => !m.left).length > 1) {
+    // O capitão do desistido dá o nome do time sem nome, que não muda mais.
+    if (!team.withdrawn && team.members.filter((m) => !m.left).length > 1) {
       items.push({
         label: t("captain.open"),
         onSelect: () => setDialog("captain"),

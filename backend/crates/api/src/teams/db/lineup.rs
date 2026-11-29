@@ -1,6 +1,7 @@
 //! SQL do elenco dos times em andamento: quantos jogadores ativos cada um
 //! tem, a marca de desfalque avisado (`shorthanded_since`), o que a
-//! organização manteve (`shorthanded_kept`), e a entrada e a saída de
+//! organização manteve (`shorthanded_kept`), quem ficou sem série a jogar
+//! (`bracket_done_at`, que `matches` grava), e a entrada e a saída de
 //! reservas depois do início.
 
 use sqlx::PgConnection;
@@ -15,6 +16,8 @@ pub struct LineupRow {
     pub captain: String,
     /// Na chave, sem desistência, com o torneio em andamento.
     pub in_play: bool,
+    /// Sem série a jogar (`teams.bracket_done_at`): não espera a organização.
+    pub done: bool,
     /// Jogadores no time que continuam na comunidade.
     pub active: i64,
     /// A organização já foi avisada do desfalque de agora.
@@ -32,6 +35,7 @@ pub async fn lineups(
         r#"select t.id, t.name, coalesce(c.nickname, '') as "captain!",
                   (r.status = 'in_progress' and t.seed is not null
                    and t.withdrawn_at is null) as "in_play!",
+                  t.bracket_done_at is not null as "done!",
                   (select count(*) from participants p
                    join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
                    where p.tournament_id = t.tournament_id and p.team_id = t.id
@@ -140,4 +144,26 @@ pub async fn playing_in(
     )
     .fetch_all(conn)
     .await
+}
+
+/// Grava quais times de `ids` ficaram sem série a jogar (`done`, na mesma
+/// ordem): marca desde agora (quem já estava fica com a de antes) ou tira.
+pub async fn save_bracket_done(
+    conn: &mut PgConnection,
+    tournament: TournamentId,
+    ids: &[i64],
+    done: &[bool],
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        r#"update teams t
+           set bracket_done_at = case when x.done then coalesce(t.bracket_done_at, now()) end
+           from unnest($2::bigint[], $3::bool[]) as x(id, done)
+           where t.tournament_id = $1 and t.id = x.id"#,
+        tournament.get(),
+        ids,
+        done
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
 }
