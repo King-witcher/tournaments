@@ -1,0 +1,52 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+// Uma fileira que quebra linha (no celular, duas ou três por linha).
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: spacing.$spacing-03;
+}
+
+// O botão inteiro (imagem e nome) é o alvo, com mais de 48px de altura.
+.thumb {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-02;
+  inline-size: spacing.$spacing-12;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: theme.$text-secondary;
+  text-align: start;
+  cursor: pointer;
+}
+
+.image {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid theme.$border-subtle-01;
+  background-color: theme.$layer-01;
+}
+
+// A escolhida: o contorno de selecionado do Carbon (o dos tiles), na imagem,
+// para não brigar com o contorno de foco, que fica no botão.
+.thumb[aria-pressed="true"] {
+  color: theme.$text-primary;
+
+  .image {
+    outline: spacing.$spacing-01 solid theme.$layer-selected-inverse;
+    outline-offset: -(spacing.$spacing-01);
+  }
+}
+
+.name {
+  @include type.type-style("helper-text-01");
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

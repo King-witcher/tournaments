@@ -1,0 +1,44 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-03;
+}
+
+// Na largura do Modal e, no máximo, 70% da altura da tela, para o título e o
+// X continuarem à vista; a caixa não muda entre capturas de proporções
+// diferentes, e as setas não saem do lugar. `pan-y`: deslizar troca.
+.image {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  max-block-size: 70vh;
+  object-fit: contain;
+  touch-action: pan-y;
+}
+
+// Quem anexou à esquerda; anterior, "2 de 3" e próxima à direita.
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: spacing.$spacing-03;
+}
+
+.caption {
+  @include type.type-style("helper-text-01");
+
+  color: theme.$text-secondary;
+  overflow-wrap: anywhere;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: spacing.$spacing-03;
+  margin-inline-start: auto;
+}

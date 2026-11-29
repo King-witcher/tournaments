@@ -1,8 +1,12 @@
+import { getTranslations } from "next-intl/server";
+
+import { shownNickname } from "@/features/members/lib/nickname";
 import { cn } from "@/shared/lib/cn";
 import { loadMatchScreenshots } from "../server";
 import { AttachScreenshot } from "./attach-screenshot";
 import styles from "./game-screenshots.module.scss";
-import { ScreenshotThumbnail } from "./screenshot-thumbnail";
+import { RemoveScreenshotButton } from "./remove-screenshot-button";
+import { ScreenshotGallery } from "./screenshot-gallery";
 
 type Props = {
   /** A partida (o `MatchTarget` da página). */
@@ -16,11 +20,11 @@ type Props = {
 };
 
 /**
- * Os screenshots de um mapa: na largura do cartão, ampliam num Modal, com quem
- * anexou e "Remover" para quem pode, e "Anexar screenshot" enquanto cabe mais
- * um. Some quando esta API não tem screenshots, ou o mapa não tem screenshot
- * nem como anexar. Os mapas da página leem do mesmo pedido
- * (`loadMatchScreenshots`).
+ * Os screenshots de um mapa: a galeria (`ScreenshotGallery`: um grande, as
+ * miniaturas dos outros e o Modal que amplia), com quem anexou e "Remover"
+ * para quem pode, e "Anexar screenshot" enquanto cabe mais um. Some quando
+ * esta API não tem screenshots, ou o mapa não tem screenshot nem como anexar.
+ * Os mapas da página leem do mesmo pedido (`loadMatchScreenshots`).
  */
 export async function GameScreenshots({
   target,
@@ -29,11 +33,10 @@ export async function GameScreenshots({
   focusId,
   className,
 }: Props) {
-  const all = await loadMatchScreenshots(
-    target.tenant,
-    target.slug,
-    target.matchKey,
-  );
+  const [all, tMember] = await Promise.all([
+    loadMatchScreenshots(target.tenant, target.slug, target.matchKey),
+    getTranslations("Member"),
+  ]);
   const game = all?.enabled
     ? all.games.find((g) => g.number === number)
     : undefined;
@@ -41,22 +44,29 @@ export async function GameScreenshots({
     return null;
   }
   const screenshotTarget = { ...target, number };
+  const screenshots = game.screenshots.map((screenshot, i) => ({
+    id: screenshot.id,
+    url: screenshot.url,
+    author: screenshot.uploaded_by
+      ? shownNickname(
+          screenshot.uploaded_by.nickname,
+          tMember("deletedAccount"),
+        )
+      : undefined,
+    remove: screenshot.can_remove ? (
+      <RemoveScreenshotButton
+        target={screenshotTarget}
+        screenshotId={screenshot.id}
+        index={i + 1}
+        focusId={focusId}
+      />
+    ) : undefined,
+  }));
 
   return (
     <div className={cn(styles.screenshots, className)}>
-      {game.screenshots.length > 0 && (
-        <ul className={styles.list}>
-          {game.screenshots.map((screenshot, i) => (
-            <li key={screenshot.id}>
-              <ScreenshotThumbnail
-                target={screenshotTarget}
-                screenshot={screenshot}
-                index={i + 1}
-                focusId={focusId}
-              />
-            </li>
-          ))}
-        </ul>
+      {screenshots.length > 0 && (
+        <ScreenshotGallery screenshots={screenshots} number={number} />
       )}
       {game.can_attach && (
         <AttachScreenshot

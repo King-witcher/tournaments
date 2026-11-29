@@ -1,0 +1,6 @@
+// O conteúdo recebe o foco ao abrir só para o foco entrar no Modal sem cair
+// no X; não é um controle, e o contorno ao redor do conteúdo inteiro não diz
+// nada a quem usa o teclado (o próximo Tab vai para um controle, com contorno).
+.content:focus {
+  outline: none;
+}

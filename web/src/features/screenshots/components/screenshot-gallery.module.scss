@@ -2,30 +2,30 @@
 @use "@carbon/react/scss/theme";
 @use "@carbon/react/scss/type";
 
-// Ocupa a coluna da grade (`game-screenshots`): a largura do cartão com uma
-// captura só, lado a lado com mais de uma onde couber.
-.figure {
+// A grande, quem anexou com "Remover" e, com mais de uma, as miniaturas.
+.gallery {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: spacing.$spacing-02;
+  gap: spacing.$spacing-03;
   min-inline-size: 0;
 }
 
 // A imagem é o controle que amplia: o cursor diz isso, e o foco usa o
-// contorno dos controles nativos (`globals.scss`).
-.button {
+// contorno dos controles nativos (`globals.scss`). `pan-y`: deslizar para o
+// lado troca de captura (`useSwipe`) sem tirar a rolagem da página.
+.main {
   display: block;
   inline-size: 100%;
   padding: 0;
   border: 0;
   background: none;
   cursor: zoom-in;
+  touch-action: pan-y;
 }
 
 // Proporção da tela do jogo, inteira (sem cortar o placar): o que sobra de
-// uma imagem de outra proporção fica no fundo da camada. A borda separa um
-// screenshot claro do fundo claro.
+// uma imagem de outra proporção fica no fundo da camada, e trocar de captura
+// não muda a altura. A borda separa um screenshot claro do fundo claro.
 .image {
   display: block;
   inline-size: 100%;
@@ -35,24 +35,17 @@
   background-color: theme.$layer-01;
 }
 
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: spacing.$spacing-03;
+}
+
 .caption {
   @include type.type-style("helper-text-01");
 
   color: theme.$text-secondary;
   overflow-wrap: anywhere;
-}
-
-// No Modal: a largura dele e, no máximo, 70% da altura da tela, para o título
-// e o X continuarem à vista.
-.enlarged {
-  display: flex;
-  flex-direction: column;
-  gap: spacing.$spacing-03;
-}
-
-.enlargedImage {
-  display: block;
-  inline-size: 100%;
-  max-block-size: 70vh;
-  object-fit: contain;
 }
