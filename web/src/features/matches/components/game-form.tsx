@@ -18,7 +18,7 @@ import {
 } from "../lib/match-target";
 import { type ChampionSlot, slotKey } from "../lib/played-champions";
 import { validScore } from "../lib/score";
-import { ChampionFields } from "./champion-fields";
+import { ChampionColumns } from "./champion-columns";
 import styles from "./game-form.module.scss";
 import { MapSelect } from "./map-select";
 import { ScoreFields } from "./score-fields";
@@ -54,7 +54,8 @@ type Props = {
   card?: boolean;
   /**
    * Na correção da organização, os lugares do draft do mapa (`championSlots`)
-   * e os campeões que cabem: um campo por lugar, enviado junto.
+   * e os campeões que cabem: um campo por lugar, enviado junto, nas colunas
+   * do cartão (`ChampionColumns`).
    */
   champions?: { slots: ChampionSlot[]; options: ChampionRef[] };
 };
@@ -96,10 +97,21 @@ export function GameForm(props: Props) {
       form.current?.querySelector<HTMLElement>("input, button")?.focus();
   }, [focusOnMount]);
 
+  // Com o draft, a correção fica nas colunas do cartão (o campeão de cada
+  // lado embaixo do nome, o mapa no meio, os frags embaixo de cada lado).
+  const columns = champions != null && champions.slots.length > 0;
+  const mapField = fixedMap ? null : (
+    <MapSelect
+      maps={maps}
+      value={map}
+      onChange={(slug) => setGame({ ...game, map: slug })}
+    />
+  );
+
   return (
     <Form
       ref={form}
-      className={card ? undefined : styles.form}
+      className={card || columns ? undefined : styles.form}
       onSubmit={submitAction(
         () =>
           score &&
@@ -115,37 +127,31 @@ export function GameForm(props: Props) {
       )}
     >
       <Stack gap={6}>
-        {fixedMap ? (
+        {columns ? (
+          <ChampionColumns
+            slots={champions.slots}
+            options={champions.options}
+            names={names}
+            values={played}
+            onChange={(key, slug) => setPlayed({ ...played, [key]: slug })}
+            map={mapField}
+          />
+        ) : fixedMap ? (
           !card && (
             <p className={styles.fixedMap}>
               {t("vetoedMap", { map: fixedMap.name })}
             </p>
           )
         ) : (
-          <div className={card ? styles.form : undefined}>
-            <MapSelect
-              maps={maps}
-              value={map}
-              onChange={(slug) => setGame({ ...game, map: slug })}
-            />
-          </div>
+          <div className={card ? styles.form : undefined}>{mapField}</div>
         )}
         <ScoreFields
           names={names}
           a={game.a}
           b={game.b}
           onChange={(side, value) => setGame({ ...game, [side]: value })}
-          aligned={card}
+          aligned={card || columns}
         />
-        {champions && champions.slots.length > 0 && (
-          <ChampionFields
-            slots={champions.slots}
-            options={champions.options}
-            names={names}
-            values={played}
-            onChange={(key, slug) => setPlayed({ ...played, [key]: slug })}
-          />
-        )}
         {mode === "organizer" && (
           <TextInput
             labelText={t("comment")}

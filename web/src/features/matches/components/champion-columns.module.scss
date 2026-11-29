@@ -1,0 +1,47 @@
+@use "@carbon/react/scss/breakpoint";
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/type";
+@use "./game-columns";
+
+// As colunas do alto do cartão (game-versus): lado A, o mapa, lado B; no
+// celular, o mapa numa linha própria em cima e os dois lados embaixo. Pelo
+// topo, para os nomes ficarem na mesma altura.
+.columns {
+  @include game-columns.columns;
+
+  align-items: start;
+  grid-template-areas:
+    "map map"
+    "a b";
+
+  @include breakpoint.breakpoint(md) {
+    grid-template-areas: "a map b";
+  }
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-05;
+  min-inline-size: 0;
+}
+
+.a {
+  grid-area: a;
+}
+
+.b {
+  grid-area: b;
+}
+
+.map {
+  grid-area: map;
+  min-inline-size: 0;
+}
+
+// O nome do lado, como no cartão: os rótulos dos campos embaixo dizem o resto.
+.name {
+  @include type.type-style("heading-compact-02");
+
+  overflow-wrap: anywhere;
+}

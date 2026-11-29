@@ -7,6 +7,7 @@ import { Tile } from "@/shared/ui/carbon/tile";
 import { gameRowId, type MatchTarget } from "../lib/match-target";
 import { GameAcceptContest } from "./game-accept-contest";
 import styles from "./game-card.module.scss";
+import { GameEditable } from "./game-editable";
 import { GameEvents } from "./game-events";
 import { GameFrags } from "./game-frags";
 import { GameOrganizerActions } from "./game-organizer-actions";
@@ -35,7 +36,8 @@ type Props = {
  * e os campeões), os frags embaixo de cada lado, o que ela diz (quem venceu,
  * o estado), o que quem vê pode fazer nela (confirmar, contestar, aceitar a
  * contestação, as ações da organização; ao colega que não pode, que é o capitão
- * quem responde), os screenshots e, no rodapé, o que aconteceu nela.
+ * quem responde), os screenshots e, no rodapé, o que aconteceu nela. A
+ * correção da organização toma o lugar do alto (`GameEditable`).
  */
 export function GamePlayed({
   target,
@@ -53,45 +55,45 @@ export function GamePlayed({
   return (
     <Tile>
       <Layer className={styles.content}>
-        <GameVersus number={g.number} map={g.map} />
-        {g.map && <GameFrags game={g} names={names} />}
-        <GameOutcome game={g} names={names} inlineFrags={!g.map} />
-        {g.task === "await_captain" && <p>{t("captainResponds")}</p>}
-        {(contests || accepts || canManage) && (
-          // Uma linha só: as de jogador e as da organização, com o raro no ⋯.
-          <div className={playedStyles.actions}>
-            {contests && (
-              <GameRespond
-                target={target}
-                game={g}
-                names={names}
-                maps={maps}
-                fixedMap={fixedMap}
-                canConfirm={responds}
-              />
-            )}
-            {/* Quem também organiza resolve pelas ações da organização, sem dois "Aceitar contestação". */}
-            {accepts && !canManage && (
-              <GameAcceptContest
-                target={target}
-                game={g}
-                names={names}
-                maps={maps}
-                fixedMap={fixedMap}
-              />
-            )}
-            {canManage && (
-              <GameOrganizerActions
-                target={target}
-                game={g}
-                names={names}
-                maps={maps}
-                responds={responds}
-                last={last}
-              />
-            )}
-          </div>
-        )}
+        <GameEditable target={target} game={g} names={names} maps={maps}>
+          <GameVersus number={g.number} map={g.map} />
+          {g.map && <GameFrags game={g} names={names} />}
+          <GameOutcome game={g} names={names} inlineFrags={!g.map} />
+          {g.task === "await_captain" && <p>{t("captainResponds")}</p>}
+          {(contests || accepts || canManage) && (
+            // Uma linha só: as de jogador e as da organização, com o raro no ⋯.
+            <div className={playedStyles.actions}>
+              {contests && (
+                <GameRespond
+                  target={target}
+                  game={g}
+                  names={names}
+                  maps={maps}
+                  fixedMap={fixedMap}
+                  canConfirm={responds}
+                />
+              )}
+              {/* Quem também organiza resolve pelas ações da organização, sem dois "Aceitar contestação". */}
+              {accepts && !canManage && (
+                <GameAcceptContest
+                  target={target}
+                  game={g}
+                  names={names}
+                  maps={maps}
+                  fixedMap={fixedMap}
+                />
+              )}
+              {canManage && (
+                <GameOrganizerActions
+                  target={target}
+                  game={g}
+                  responds={responds}
+                  last={last}
+                />
+              )}
+            </div>
+          )}
+        </GameEditable>
         <GameScreenshots
           target={target}
           number={g.number}

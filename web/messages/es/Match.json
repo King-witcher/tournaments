@@ -111,7 +111,7 @@
   "form": {
     "map": "Mapa jugado",
     "chooseMap": "Elige el mapa…",
-    "champion": "Campeón de {name}",
+    "champion": "Campeón",
     "score": "Marcador",
     "fragsRange": "De {min} a {max}.",
     "tied": "El marcador no puede empatar.",

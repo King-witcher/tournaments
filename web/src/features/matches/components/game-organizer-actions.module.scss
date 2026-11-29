@@ -1,7 +1,7 @@
 @use "@carbon/react/scss/spacing";
 
 // Os botões e o ⋯ numa linha, que quebra no celular em vez de empurrar a
-// página; o erro e o formulário ocupam a linha toda.
+// página; o erro ocupa a linha toda.
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -9,7 +9,6 @@
   gap: spacing.$spacing-03;
 }
 
-.error,
-.form {
+.error {
   flex-basis: 100%;
 }

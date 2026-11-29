@@ -111,7 +111,7 @@
   "form": {
     "map": "Map played",
     "chooseMap": "Choose the map…",
-    "champion": "{name}’s champion",
+    "champion": "Champion",
     "score": "Score",
     "fragsRange": "From {min} to {max}.",
     "tied": "The score can't be tied.",

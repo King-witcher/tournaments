@@ -1,7 +1,7 @@
 @use "@carbon/react/scss/spacing";
 
 // A miniatura (16:9, na largura do wrapper) ao lado do nome, na lista e no
-// campo.
+// campo; o retrato do campeão (`ChampionSelect`), quadrado e menor.
 .option {
   display: flex;
   align-items: center;
@@ -11,4 +11,9 @@
 .thumbnail {
   flex: none;
   inline-size: spacing.$spacing-09;
+}
+
+.portrait {
+  flex: none;
+  inline-size: spacing.$spacing-06;
 }
