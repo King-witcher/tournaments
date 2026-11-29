@@ -1,0 +1,18 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/utilities/skeleton" as *;
+
+/// O que a barra de ferramentas do Carbon Charts ocupa em cima do gráfico: os
+/// botões (40px) e o respiro do pacote embaixo deles (15px).
+$height: spacing.$spacing-09 + spacing.$spacing-03;
+
+/// O esqueleto do gráfico com barra de ferramentas: o bloco inteiro, menos o
+/// lugar da barra, em cima, que fica vazio. Assim o esqueleto tem a altura e
+/// a posição do gráfico também quando o `ChartPanel` sobe o gráfico até o
+/// título (`data-chart-toolbar`), sem cobrir o título.
+@mixin loading {
+  @include skeleton;
+
+  inline-size: 100%;
+  block-size: calc(100% - #{$height});
+  margin-block-start: $height;
+}

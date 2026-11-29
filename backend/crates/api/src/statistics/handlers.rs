@@ -1,8 +1,10 @@
 use axum::{Json, extract::State};
 
 use super::{
-    report,
-    types::{ModalityQuery, TenantStatistics, TournamentStatistics, TournamentStatisticsQuery},
+    report::{self, Asked, TournamentAsked},
+    types::{
+        TenantStatistics, TenantStatisticsQuery, TournamentStatistics, TournamentStatisticsQuery,
+    },
 };
 use crate::{
     AppState,
@@ -17,10 +19,10 @@ use crate::{
     tag = "statistics",
     params(
         ("slug" = String, Path, description = "Slug do tenant"),
-        ModalityQuery,
+        TenantStatisticsQuery,
     ),
     responses(
-        (status = OK, body = TenantStatistics, description = "Mapas, campeões e o resumo dos torneios iniciados da comunidade numa modalidade (a pedida, se houver torneio nela; senão, a de mais mapas): só mapas confirmados e séries decididas, com o veto contado pelo que valeu (o desfeito não conta)"),
+        (status = OK, body = TenantStatistics, description = "Os torneios iniciados da comunidade numa modalidade (a pedida, se houver torneio nela; senão, a de mais mapas), sob os filtros de jogador, mapa e campeão combinados: só mapas confirmados e séries decididas, com o veto contado pelo que valeu (o desfeito não conta) e o campeão que jogou (a correção da organização por cima do draft). Filtro que não vale na modalidade é ignorado (`filters` diz o aplicado). Traz as opções de cada filtro"),
         (status = BAD_REQUEST, body = ErrorBody, description = "request.invalid_query"),
         (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
         (status = NOT_FOUND, body = ErrorBody, description = "tenant.not_found"),
@@ -29,11 +31,15 @@ use crate::{
 pub async fn tenant_statistics(
     State(state): State<AppState>,
     member: TenantMember,
-    QueryParams(query): QueryParams<ModalityQuery>,
+    QueryParams(query): QueryParams<TenantStatisticsQuery>,
 ) -> Result<Json<TenantStatistics>, ApiError> {
-    Ok(Json(
-        report::tenant(&state.db, member.tenant, query.team_size).await?,
-    ))
+    let asked = Asked {
+        team_size: query.team_size,
+        player: query.player,
+        map: query.map,
+        champion: query.champion,
+    };
+    Ok(Json(report::tenant(&state.db, member.tenant, asked).await?))
 }
 
 #[utoipa::path(
@@ -46,7 +52,7 @@ pub async fn tenant_statistics(
         TournamentStatisticsQuery,
     ),
     responses(
-        (status = OK, body = TournamentStatistics, description = "Mapas, campeões e o resumo do torneio (ou de uma fase), ao vivo e iguais para todos, os times que jogaram e, com `team`, os mapas e campeões dele"),
+        (status = OK, body = TournamentStatistics, description = "O torneio (ou uma fase), ao vivo e igual para todos, sob os filtros de time (no duelo, o jogador), mapa e campeão combinados; com as opções de cada filtro, do torneio inteiro. Filtro que não vale no torneio é ignorado (`filters` diz o aplicado)"),
         (status = BAD_REQUEST, body = ErrorBody, description = "request.invalid_path, request.invalid_query"),
         (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
         (status = NOT_FOUND, body = ErrorBody, description = "tenant.not_found, tournament.not_found"),
@@ -60,12 +66,13 @@ pub async fn tournament_statistics(
 ) -> Result<Json<TournamentStatistics>, ApiError> {
     let tournament =
         find_visible(&mut *state.db.acquire().await?, &member, &path.tournament).await?;
-    let r = report::tournament(&state.db, tournament.id, query.stage, query.team).await?;
-    Ok(Json(TournamentStatistics {
-        stages: r.stages,
+    let asked = TournamentAsked {
         stage: query.stage,
-        statistics: r.statistics,
-        teams: r.teams,
-        team: r.team,
-    }))
+        team: query.team,
+        map: query.map,
+        champion: query.champion,
+    };
+    Ok(Json(
+        report::tournament(&state.db, &tournament, asked).await?,
+    ))
 }

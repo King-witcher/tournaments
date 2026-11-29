@@ -1,0 +1,49 @@
+@use "@carbon/react/scss/colors";
+
+// As cores com significado dos gráficos (`ChartTone`, em `chart-colors.ts`),
+// que o gráfico lê por `var(--chart-tone-…)` na escala de cores do Carbon
+// Charts. Teal e roxo são a paleta divergente 2 do Carbon (desempenho, sem
+// associação com temperatura), a mesma da vitória e da derrota na tabela
+// cruzada; nos passos da paleta de duas cores do Carbon Charts (roxo 70 e
+// teal 50 no claro, roxo 60 e teal 40 no escuro), que diferem também na
+// luminosidade. Todas com 3:1 ou mais contra o fundo do gráfico (`white` e
+// `g90`), o mínimo do Carbon para marcas; o cinza é o "fora" (não jogado).
+@mixin -tones($positive, $positive-secondary, $negative, $neutral) {
+  --chart-tone-positive: #{$positive};
+  --chart-tone-positive-secondary: #{$positive-secondary};
+  --chart-tone-negative: #{$negative};
+  --chart-tone-neutral: #{$neutral};
+}
+
+/// Põe as cores no bloco do gráfico, com as do escuro onde a raiz é escura
+/// (o sistema ou a escolha da pessoa, como em `globals.scss`).
+@mixin tones {
+  @include -tones(
+    colors.$teal-50,
+    colors.$teal-70,
+    colors.$purple-70,
+    colors.$gray-50
+  );
+
+  @media (prefers-color-scheme: dark) {
+    // biome-ignore lint/correctness/noUnknownPseudoClass: o `:global` do CSS Module que inclui o mixin.
+    :global(:root:not([data-theme="light"])) & {
+      @include -tones(
+        colors.$teal-40,
+        colors.$teal-60,
+        colors.$purple-60,
+        colors.$gray-50
+      );
+    }
+  }
+
+  // biome-ignore lint/correctness/noUnknownPseudoClass: o `:global` do CSS Module que inclui o mixin.
+  :global(:root[data-theme="dark"]) & {
+    @include -tones(
+      colors.$teal-40,
+      colors.$teal-60,
+      colors.$purple-60,
+      colors.$gray-50
+    );
+  }
+}

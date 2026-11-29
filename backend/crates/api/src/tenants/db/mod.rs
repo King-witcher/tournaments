@@ -7,10 +7,10 @@ use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use sqlx::{PgConnection, PgPool, types::Json};
 
-use super::{MyTenant, Role, TenantId};
+use super::{MyTenant, PersonLabel, Role, TenantId};
 use crate::{
     audit,
-    auth::{CurrentUser, UserRow},
+    auth::{CurrentUser, UserRow, resolve_avatar},
     shared::{ApiError, public_url, token},
 };
 
@@ -460,4 +460,33 @@ pub async fn staff(conn: &mut PgConnection, tenant: TenantId) -> Result<Vec<i64>
     )
     .fetch_all(conn)
     .await
+}
+
+/// As pessoas `users` no tenant, ativas ou não (quem saiu continua com o
+/// apelido; a conta excluída, com o vazio).
+pub async fn people(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    users: &[i64],
+) -> Result<Vec<PersonLabel>, sqlx::Error> {
+    let rows = sqlx::query!(
+        r#"select m.user_id, m.nickname, coalesce(u.avatar_key, u.avatar_url) as avatar_url,
+                  m.left_at is null as "active!"
+           from tenant_members m
+           join users u on u.id = m.user_id
+           where m.tenant_id = $1 and m.user_id = any($2)"#,
+        tenant.get(),
+        users
+    )
+    .fetch_all(conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| PersonLabel {
+            user_id: r.user_id,
+            nickname: r.nickname,
+            avatar_url: resolve_avatar(r.avatar_url),
+            active: r.active,
+        })
+        .collect())
 }

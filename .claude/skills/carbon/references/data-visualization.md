@@ -2,10 +2,13 @@
 
 ## Situação no projeto
 
-Desde 16/11 o projeto tem `@carbon/charts-react` (e `date-fns`, para o idioma do eixo do tempo), num gráfico só: a evolução do rating na página da pessoa (`docs/decisions/interface.md`, "Página da pessoa"). O resto dos números continua em tabela, `StructuredList` e tiles. Para um gráfico novo:
+Desde 16/11 o projeto tem `@carbon/charts-react` (e `date-fns`, para o idioma do eixo do tempo): a evolução do rating na página da pessoa e, desde 28/11, as estatísticas, um gráfico por pergunta (`docs/decisions/interface.md`). Para um gráfico novo:
 
 - Pergunte se um gráfico responde a pergunta melhor que a tabela ou o tile que já existem (utilitarismo: o gráfico precisa de um motivo de uso).
-- No projeto: `LineChart` de `shared/ui` (`line-chart.tsx`), que carrega o pacote e o CSS por `next/dynamic` só no navegador e só na página que o usa (113 KB de JS e 20 KB de CSS com gzip), com o esqueleto da altura dele, o tema seguindo o do site (`white` no claro, `g90` no escuro, a camada do `Panel`) e as datas e números no idioma da página. Outro tipo de gráfico: um invólucro irmão, no mesmo molde, como o `BarChart` (`bar-chart.tsx`: barras horizontais, agrupadas com duas séries ou mais); as opções comuns (tema, idioma, sem animação nem toolbar) saem de `useChartBase` (`shared/hooks/use-chart-base.ts`).
+- No projeto: os invólucros de `shared/ui` (`LineChart`, `BarChart`, `StackedBarChart`, `DonutChart`, `RateRing`, na moldura `ChartPanel` e na grade `ChartGrid`), que carregam o pacote e o CSS por `next/dynamic` só no navegador e só na página que os usa (113 KB de JS e 20 KB de CSS com gzip; os de barra, rosca e anel dividem o `chart-canvas.tsx`), com o esqueleto da altura deles, o tema seguindo o do site (`white` no claro, `g90` no escuro, a camada do `Panel`) e as datas e números no idioma da página. As opções comuns saem de `useChartBase` (`shared/hooks/use-chart-base.ts`), e a barra de ferramentas de `useChartToolbar` (`chart-table.tsx`). Outro tipo de gráfico: um invólucro irmão, no mesmo molde.
+- Barra de ferramentas: os textos vêm de `locale.translations.toolbar`; "Mostrar como tabela" é um controle `Custom` que abre um `PassiveModal` nosso, não o modal do pacote (sem foco para dentro nem de volta, "Close" em inglês, `position: fixed` preso em container query), e a tabela e o CSV saem de `tabularRepModal` com os rótulos legíveis (o padrão escreve "Group", "y-value" e o número cru). Os botões são recriados a cada redesenho: opções em `useMemo`, e o foco volta ao botão procurado na hora.
+- Tooltip: `tooltip.customHTML` com a marcação do pacote (`tooltipHtml` em `chart-colors.ts`), porque o padrão rotula a categoria como "y-value" sem título no eixo. Na barra, chega o dado original (com campos a mais, como a amostra); na fatia, `{ label, value }`.
+- Cor com significado: `color.scale` com `var(--chart-tone-…)` (`_chart-tones.scss`, a paleta divergente 2 nos passos 50–70), sem hex; as outras séries ficam com as classes da paleta, que trazem o hover. Taxa de uma coisa só: `GaugeChart` `full` (`RateRing`). A rosca ordena as fatias pelo valor no modelo; `pie.sortFunction` só muda a ordem dos arcos.
 - Armadilha: no eixo vertical, a escala de nomes (`labels`) vai de baixo para cima; para a primeira categoria ficar em cima, passe `axes.left.domain` invertido (o `BarChart` já faz). A legenda do Carbon fica embaixo por padrão.
 - Armadilha: o eixo do tempo formata as marcas com o date-fns (`timeScale.localeObject`), não com `locale.date`/`locale.time`; e, com pontos a menos de 15 segundos uns dos outros, cai no formato do d3 em inglês, com milissegundos (dado de teste confirmado no mesmo segundo).
 
@@ -48,13 +51,13 @@ Gráfico retangular: título, eixos, marcas (ticks), título do eixo, legenda, t
 - **Alerta**: só para estado: vermelho erro ou perigo, laranja aviso sério, amarelo aviso, verde normal ou sucesso.
 - A mesma série tem a mesma cor em todos os gráficos de uma tela.
 
-No projeto: cor de gráfico sai do pacote ou dos tokens; nada de hex no código (`web/CLAUDE.md`, "O que não fazer"). A vitória em teal e a derrota em roxo da tabela cruzada (`docs/design.md`, "Chave") são cor de estado do projeto, não da paleta de gráfico.
+No projeto: cor de gráfico sai do pacote ou dos tokens; nada de hex no código (`web/CLAUDE.md`, "O que não fazer"). A vitória em teal e a derrota em roxo da tabela cruzada (`docs/design.md`, "Chave") valem também nos gráficos, pelos `tones` (`positive`, `negative`, `neutral`).
 
 ## Acessibilidade
 
 - Marcas, linhas e bordas de gráfico com contraste de 3:1 contra o fundo.
 - Cor nunca é a única pista: rótulo direto, forma ou padrão, legenda em texto.
-- Uma alternativa em tabela (a toolbar tem "mostrar como tabela"); no projeto, a tabela já existente costuma ser essa alternativa, ao lado ou num `ContentSwitcher` (gráfico e tabela).
+- Uma alternativa em tabela (a toolbar tem "mostrar como tabela"); no projeto, a das estatísticas é a da barra de ferramentas (sem `DataTable` grande na página), e a evolução do rating tem a aba Partidas.
 - `svgAriaLabel` com o que o gráfico mostra; o título e uma frase de conclusão em texto também servem a quem não vê o gráfico.
 
 ## Dashboards e KPI

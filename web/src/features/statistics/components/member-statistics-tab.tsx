@@ -1,60 +1,58 @@
 import { getTranslations } from "next-intl/server";
 
-import { PendingContent } from "@/features/members/components/pending-content";
-import { SearchTransition } from "@/features/members/components/search-transition";
 import { getMember } from "@/features/members/server";
 import { apiErrorMessage } from "@/shared/api/errors";
-import { Stack } from "@/shared/ui/carbon/stack";
 import { Notice } from "@/shared/ui/notice";
+import { labelFields, modalityField } from "../lib/filter-fields";
+import type { StatisticsQuery } from "../lib/params";
 import { getMemberStatistics } from "../server";
-import { FocusStatistics } from "./focus-statistics";
-import { StatisticsSkeleton } from "./statistics-skeleton";
-import { TeamSizeSelect } from "./team-size-select";
+import { StatisticsPage } from "./statistics-page";
 
 type Props = {
   tenant: string;
   /** O `user_id` do endereço, ainda como texto. */
   user: string;
-  teamSize: number | undefined;
+  /** A modalidade, o mapa e o campeão do endereço. */
+  query: StatisticsQuery;
 };
 
 /**
- * A aba Estatísticas da pessoa: a modalidade (com mais de uma) e os mapas e
- * campeões dela em todos os torneios da comunidade, com o que o lado dela
- * escolheu e baniu e o que baniram contra ela. Sem o membro, nada (a casca
- * já mostra o erro). Fica em `<Suspense>`.
+ * A aba Estatísticas da pessoa: a mesma tela da comunidade com ela fixa (sem
+ * o campo Jogador e sem os líderes), com a modalidade, o mapa e o campeão.
+ * Sem o membro, nada (a casca já mostra o erro). Fica em `<Suspense>`.
  */
-export async function MemberStatisticsTab({ tenant, user, teamSize }: Props) {
+export async function MemberStatisticsTab({ tenant, user, query }: Props) {
   const member = await getMember(tenant, user);
   if (!member.ok) return null;
   const userId = member.data.user_id;
   const [loaded, t] = await Promise.all([
-    getMemberStatistics(tenant, userId, teamSize),
+    getMemberStatistics(tenant, userId, query),
     getTranslations("Statistics"),
   ]);
   if (!loaded.ok) {
     return <Notice kind="error">{await apiErrorMessage(loaded.code)}</Notice>;
   }
-  const { team_sizes: sizes, team_size: size, statistics } = loaded.data;
+  const { options, filters, statistics } = loaded.data;
   return (
-    <SearchTransition>
-      <Stack gap={6}>
-        {size != null && sizes.length > 1 && (
-          <div>
-            <TeamSizeSelect
-              base={`/${tenant}/members/${userId}/statistics`}
-              sizes={sizes}
-              value={size}
-            />
-          </div>
-        )}
-        <PendingContent
-          label={t("loading")}
-          fallback={<StatisticsSkeleton focus />}
-        >
-          <FocusStatistics statistics={statistics} />
-        </PendingContent>
-      </Stack>
-    </SearchTransition>
+    <StatisticsPage
+      base={`/${tenant}/members/${userId}/statistics`}
+      query={{
+        team_size: filters.team_size ?? undefined,
+        map: filters.map ?? undefined,
+        champion: filters.champion ?? undefined,
+      }}
+      fields={[
+        ...modalityField(options.team_sizes, t),
+        ...labelFields(options, t),
+      ]}
+      statistics={statistics}
+      scope={{
+        tenant,
+        showTournament: true,
+        focus: true,
+        map: filters.map ?? undefined,
+        champion: filters.champion ?? undefined,
+      }}
+    />
   );
 }

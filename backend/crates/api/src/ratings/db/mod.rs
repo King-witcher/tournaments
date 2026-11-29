@@ -237,3 +237,24 @@ pub async fn ratings_of(
     .map(|r| (r.user_id, r.rating))
     .collect())
 }
+
+/// O rating de cada jogador logo antes de cada mapa de `games` que contou
+/// (o depois menos a variação): (mapa, usuário) → rating.
+pub async fn before_games(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    games: &[i64],
+) -> Result<std::collections::HashMap<(i64, i64), i32>, sqlx::Error> {
+    Ok(sqlx::query!(
+        r#"select game_id as "game_id!", user_id, rating_after - delta as "before!"
+           from rating_history
+           where tenant_id = $1 and game_id = any($2)"#,
+        tenant.get(),
+        games
+    )
+    .fetch_all(conn)
+    .await?
+    .into_iter()
+    .map(|r| ((r.game_id, r.user_id), r.before))
+    .collect())
+}

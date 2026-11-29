@@ -1,0 +1,54 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+// Em grade, o `Panel` ocupa a altura da linha: os dois da mesma linha
+// terminam juntos.
+.item {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-05;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-02;
+}
+
+.title {
+  @include type.type-style("heading-02");
+}
+
+.subtitle {
+  @include type.type-style("helper-text-01");
+
+  color: theme.$text-secondary;
+}
+
+// O gráfico com barra de ferramentas (`data-chart-toolbar`) sobe até a última
+// linha do cabeçalho: a barra (40px) fica ao lado do título, como no
+// cabeçalho do próprio Carbon Charts, em vez de abrir uma linha vazia entre o
+// título e o gráfico. O cabeçalho deixa à direita o lugar dos dois botões.
+.frame:has(> [data-chart-toolbar]) > .header {
+  padding-inline-end: spacing.$spacing-10 + spacing.$spacing-05;
+}
+
+.frame > [data-chart-toolbar] {
+  margin-block-start: -1 * spacing.$spacing-09;
+}
+
+.empty {
+  @include type.type-style("body-01");
+
+  color: theme.$text-secondary;
+}

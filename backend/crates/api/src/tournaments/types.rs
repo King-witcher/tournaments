@@ -609,6 +609,16 @@ pub struct NameTranslation {
     pub name: String,
 }
 
+/// O nome de um torneio, para mostrar no idioma de quem vê.
+#[derive(Serialize, Deserialize, ToSchema, Debug, Clone, PartialEq, Eq)]
+pub struct TournamentLabel {
+    pub slug: String,
+    pub locale: Locale,
+    /// No idioma original; as traduções ao lado.
+    pub name: String,
+    pub translations: Vec<NameTranslation>,
+}
+
 #[derive(Deserialize, ToSchema)]
 pub struct PutTranslation {
     /// 1 a 80 caracteres.

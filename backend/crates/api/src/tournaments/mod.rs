@@ -64,8 +64,8 @@ pub use setup::TournamentMode;
 pub use status::TournamentStatus;
 pub use team_rules::{TeamAction, TeamPicker, TeamRules};
 pub use types::{
-    NameTranslation, NoRepeatWho, StageFormat, StageStatus, Tournament, TournamentPath,
-    TournamentSummary, UpdateTournament,
+    NameTranslation, NoRepeatWho, StageFormat, StageStatus, Tournament, TournamentLabel,
+    TournamentPath, TournamentSummary, UpdateTournament,
 };
 pub use update::update;
 pub use veto::{

@@ -52,6 +52,9 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 /** Poucos pontos: os primeiros mapas de alguém. */
+/** Com a barra de ferramentas: a tabela e a exportação. */
+export const WithToolbar: Story = { args: { toolbar: true } };
+
 export const FewPoints: Story = { args: { points: rating(3) } };
 
 /** Eixo de contagem (`index`): só inteiros nas marcas; duas séries, com legenda. */

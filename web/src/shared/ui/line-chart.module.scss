@@ -1,15 +1,23 @@
 @use "@carbon/react/scss/spacing";
 @use "@carbon/react/scss/utilities/skeleton" as *;
+@use "./chart-toolbar";
 
 // 320px: cabe a variação de um ano de mapas sem a linha ficar achatada, e no
 // celular sobra a primeira tela para o resto da página. O gráfico ocupa a
 // altura do bloco (`height: 100%`), e o esqueleto tem a mesma.
-.chart,
-.skeleton {
+.chart {
   inline-size: 100%;
   block-size: calc(spacing.$spacing-13 * 2);
 }
 
 .skeleton {
   @include skeleton;
+
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+// Com a barra de ferramentas, o esqueleto deixa o lugar dela vazio.
+.withToolbar > .skeleton {
+  @include chart-toolbar.loading;
 }

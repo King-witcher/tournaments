@@ -17,7 +17,7 @@ use super::{
 use crate::{
     AppState, ratings,
     shared::{ApiError, ErrorBody, PathParams, QueryParams},
-    statistics::{self, MemberStatistics, ModalityQuery},
+    statistics::{self, MemberStatistics, MemberStatisticsQuery},
     teams,
     tenants::{TenantId, TenantMember},
 };
@@ -211,10 +211,10 @@ pub async fn list_member_opponents(
     params(
         ("slug" = String, Path, description = "Slug do tenant"),
         ("user_id" = i64, Path, description = "Id do usuário membro"),
-        ModalityQuery,
+        MemberStatisticsQuery,
     ),
     responses(
-        (status = OK, body = MemberStatistics, description = "Os mapas e campeões do membro nos torneios da comunidade numa modalidade (a pedida, se ele jogou nela; senão, a de mais mapas dele): mapas confirmados em que estava na escalação, o que o lado dele escolheu e baniu nessas séries, o que o adversário baniu e os campeões que ele jogou"),
+        (status = OK, body = MemberStatistics, description = "As estatísticas da comunidade numa modalidade (a pedida, se ele jogou nela; senão, a de mais mapas dele) com o membro como filtro de jogador: os mapas confirmados em que estava na escalação, do lado dele, e as séries dele; com os filtros de mapa e campeão combinados e as opções deles, das séries dele. Filtro que não vale é ignorado (`filters` diz o aplicado)"),
         (status = BAD_REQUEST, body = ErrorBody, description = "request.invalid_path, request.invalid_query"),
         (status = UNAUTHORIZED, body = ErrorBody, description = "auth.unauthenticated"),
         (status = NOT_FOUND, body = ErrorBody, description = "tenant.not_found, member.not_found (não é membro ativo)"),
@@ -224,10 +224,16 @@ pub async fn get_member_statistics(
     State(state): State<AppState>,
     member: TenantMember,
     PathParams(path): PathParams<MemberPath>,
-    QueryParams(query): QueryParams<ModalityQuery>,
+    QueryParams(query): QueryParams<MemberStatisticsQuery>,
 ) -> Result<Json<MemberStatistics>, ApiError> {
     active_member(&mut *state.db.acquire().await?, member.tenant, path.user_id).await?;
+    let asked = statistics::Asked {
+        team_size: query.team_size,
+        player: None,
+        map: query.map,
+        champion: query.champion,
+    };
     Ok(Json(
-        statistics::member(&state.db, member.tenant, path.user_id, query.team_size).await?,
+        statistics::member(&state.db, member.tenant, path.user_id, asked).await?,
     ))
 }

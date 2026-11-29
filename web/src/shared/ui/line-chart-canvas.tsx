@@ -7,6 +7,7 @@ import { LineChart as CarbonLineChart } from "@carbon/charts-react";
 import { enUS } from "date-fns/locale/en-US";
 import { es } from "date-fns/locale/es";
 import { ptBR } from "date-fns/locale/pt-BR";
+import { useMemo } from "react";
 
 import type { LineChartPoint } from "./line-chart";
 
@@ -24,12 +25,12 @@ const TIME_LOCALES = { pt: ptBR, es, en: enUS };
  * chegarem à página que tem gráfico.
  */
 export default function LineChartCanvas({ points, options }: Props) {
-  const code = options.locale?.code as keyof typeof TIME_LOCALES | undefined;
-  const localeObject = TIME_LOCALES[code ?? "pt"] ?? ptBR;
-  return (
-    <CarbonLineChart
-      data={points}
-      options={{ ...options, timeScale: { localeObject } }}
-    />
-  );
+  // O mesmo objeto enquanto as opções não mudam: um objeto novo redesenha o
+  // gráfico (e recria os botões da barra de ferramentas).
+  const withLocale = useMemo(() => {
+    const code = options.locale?.code as keyof typeof TIME_LOCALES | undefined;
+    const localeObject = TIME_LOCALES[code ?? "pt"] ?? ptBR;
+    return { ...options, timeScale: { localeObject } };
+  }, [options]);
+  return <CarbonLineChart data={points} options={withLocale} />;
 }

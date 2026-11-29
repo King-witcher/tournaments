@@ -17,8 +17,11 @@ type Props = {
   returnFocusTo?: RefObject<HTMLElement | null>;
   /** O que recebe o foco ao abrir (seletor CSS); sem ele, o X. */
   selectorPrimaryFocus?: string;
-  /** `sm` (padrão) para texto curto; `lg` para uma imagem (ex.: uma captura de tela ampliada). */
-  size?: "sm" | "lg";
+  /**
+   * `sm` (padrão) para texto curto; `md` para conteúdo largo (a tabela de um
+   * gráfico); `lg` para uma imagem (ex.: uma captura de tela ampliada).
+   */
+  size?: "sm" | "md" | "lg";
 };
 
 /**

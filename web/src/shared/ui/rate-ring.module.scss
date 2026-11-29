@@ -1,0 +1,58 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+@use "@carbon/react/scss/utilities/skeleton" as *;
+
+// 8rem por anel: quatro numa linha na metade de uma página larga (o
+// `ChartGrid`) e dois no celular, com a porcentagem legível no meio.
+$ring: spacing.$spacing-12 + spacing.$spacing-07;
+
+.rings {
+  display: grid;
+  gap: spacing.$spacing-05;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, $ring), 1fr));
+}
+
+.ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: spacing.$spacing-03;
+  margin: 0;
+  text-align: center;
+}
+
+.canvas,
+.loading {
+  inline-size: $ring;
+  block-size: $ring;
+}
+
+.loading {
+  @include skeleton;
+
+  border-radius: 50%;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-02;
+}
+
+.label {
+  @include type.type-style("label-01");
+}
+
+.detail {
+  @include type.type-style("helper-text-01");
+
+  color: theme.$text-secondary;
+}
+
+.textLoading {
+  @include skeleton;
+
+  inline-size: 75%;
+  block-size: spacing.$spacing-07;
+}

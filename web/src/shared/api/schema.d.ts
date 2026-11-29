@@ -3087,26 +3087,86 @@ export interface components {
             /** @description Padrão falso. */
             same_team?: boolean;
         };
-        /** @description Um campeão: escolhas nos mapas jogados, vitórias com ele e bans. */
+        /** @description Um campeão: escolhas nos mapas do conjunto e o draft das séries. */
         ChampionStatistics: {
             /**
              * Format: int32
-             * @description Banido no draft (cada ban de cada lado).
+             * @description Bans dele nas séries do draft (cada ban de cada lado).
              */
             banned: number;
+            /**
+             * Format: int32
+             * @description Dessas, as sem o mesmo campeão do outro lado do mapa: a base de `wins`.
+             */
+            decided: number;
+            /**
+             * Format: int32
+             * @description Lados que o baniram primeiro na série.
+             */
+            first_bans: number;
             name: string;
             /**
              * Format: int32
-             * @description Escolhas que foram jogadas (o pick de uma partida que não aconteceu
-             *     não conta); no TDM, uma por jogador.
+             * @description Vezes que foi jogado nos mapas do conjunto (o que jogou de fato: o pick
+             *     do draft ou a correção da organização; no TDM, uma por jogador; o
+             *     espelho conta dos dois lados). Com filtro de jogador, só as dele; com
+             *     time, as do time; só com filtro de campeão, as do lado que jogou o
+             *     campeão filtrado.
              */
             picked: number;
+            /**
+             * Format: int32
+             * @description Séries do draft em que foi jogado ou banido, por qualquer lado: a base
+             *     é `ChampionsStatistics.draft_series`.
+             */
+            presence: number;
+            /**
+             * Format: int32
+             * @description Dos `banned`, os do lado do jogador ou time filtrado (os outros, do
+             *     adversário dele).
+             */
+            side_banned: number;
+            /**
+             * Format: int32
+             * @description Dos `first_bans`, os do lado do jogador ou time filtrado.
+             */
+            side_first_bans: number;
             slug: string;
             /**
              * Format: int32
              * @description Dessas, as do lado que venceu o mapa.
              */
             wins: number;
+        };
+        /** @description Os campeões e o draft. */
+        ChampionsStatistics: {
+            /**
+             * @description Os campeões jogados no conjunto ou banidos nas séries do draft, do mais
+             *     jogado ao menos (no empate, o de mais presença, o mais banido, o nome).
+             */
+            champions: components["schemas"]["ChampionStatistics"][];
+            /**
+             * Format: int32
+             * @description Séries do draft com draft de campeões (algum ban ou pick de campeão):
+             *     a base de `presence`; 0 com filtro de mapa.
+             */
+            draft_series: number;
+            /**
+             * Format: int32
+             * @description Lados com algum ban de campeão nessas séries: a base de `first_bans`.
+             */
+            first_ban_sides: number;
+            /**
+             * @description Só no duelo e com filtro de campeão: cada campeão que o filtrado
+             *     enfrentou nos mapas do conjunto (espelho fora), do mais enfrentado ao
+             *     menos (no empate, mais vitórias, depois o nome). Vazio nos outros casos.
+             */
+            matchups: components["schemas"]["Matchup"][];
+            /**
+             * Format: int32
+             * @description Desses, os do lado do jogador ou time filtrado.
+             */
+            side_first_ban_sides: number;
         };
         ChangeEmail: {
             /** @description Senha atual: obrigatória se a conta tem senha. */
@@ -3686,57 +3746,6 @@ export interface components {
          * @enum {string}
          */
         FinalTie: "seed" | "organizer";
-        /** @description Um campeão do ponto de vista de um time ou de uma pessoa. */
-        FocusChampion: {
-            /**
-             * Format: int32
-             * @description Banido pelo lado dele.
-             */
-            banned: number;
-            /**
-             * Format: int32
-             * @description Banido pelo adversário, nas séries dele.
-             */
-            banned_against: number;
-            name: string;
-            /**
-             * Format: int32
-             * @description Jogado por ele (no time: por qualquer jogador do time; na pessoa: por ela).
-             */
-            picked: number;
-            slug: string;
-            /** Format: int32 */
-            wins: number;
-        };
-        /** @description Um mapa do ponto de vista de um time ou de uma pessoa. */
-        FocusMap: {
-            /**
-             * Format: int32
-             * @description Banido pelo lado dele.
-             */
-            banned: number;
-            /**
-             * Format: int32
-             * @description Banido pelo adversário, nas séries dele.
-             */
-            banned_against: number;
-            name: string;
-            /**
-             * Format: int32
-             * @description Escolhido pelo lado dele.
-             */
-            picked: number;
-            /** Format: int32 */
-            played: number;
-            slug: string;
-            /** Format: int32 */
-            wins: number;
-        };
-        /** @description Os mapas e campeões de um time ou de uma pessoa: do mais jogado ao menos. */
-        FocusStatistics: {
-            champions: components["schemas"]["FocusChampion"][];
-            maps: components["schemas"]["FocusMap"][];
-        };
         /**
          * @description A formação inteira, salva de uma vez: quem não aparece em nenhum time fica
          *     de reserva, e o time existente que não aparece (ou vem vazio) some.
@@ -3882,6 +3891,69 @@ export interface components {
         GameStatus: "pending" | "contested" | "confirmed";
         Health: {
             database: components["schemas"]["ServiceStatus"];
+        };
+        /** @description Um destaque, que leva à série: `/{tenant}/{tournament.slug}/matches/{match}`. */
+        Highlight: {
+            a: components["schemas"]["HighlightSide"];
+            /**
+             * Format: date-time
+             * @description Quando o mapa (ou o último mapa da série) confirmou.
+             */
+            at: string;
+            b: components["schemas"]["HighlightSide"];
+            /**
+             * Format: int32
+             * @description Nos destaques de mapa, o número dele na série; `null` nos de série.
+             */
+            game?: number | null;
+            map?: components["schemas"]["StatisticsLabel"] | null;
+            /**
+             * @description A partida, pelo código público (`wb-1-3`; `s2-wb-1-3` da fase 2 em
+             *     diante).
+             */
+            match: string;
+            tournament: components["schemas"]["TournamentLabel"];
+            /**
+             * Format: int32
+             * @description O número do destaque: a diferença de frags (goleada, derrota, mais
+             *     disputado), a soma de frags (mais frags), a diferença de rating (zebra)
+             *     ou o maior atraso em mapas revertido (virada).
+             */
+            value: number;
+        };
+        /** @description Um lado de um destaque. */
+        HighlightSide: {
+            /**
+             * @description É o lado do jogador ou time filtrado (ou, só com filtro de campeão, o
+             *     que jogou o campeão).
+             */
+            focus: boolean;
+            /**
+             * Format: int32
+             * @description O rating do lado antes do mapa 1 da série (média da escalação);
+             *     `null` sem rating.
+             */
+            rating?: number | null;
+            /**
+             * Format: int32
+             * @description Nos destaques de mapa, os frags dele (`null` sem placar); nos de
+             *     série, os mapas que venceu (`null` no W.O.).
+             */
+            score?: number | null;
+            team: components["schemas"]["Team"];
+            won: boolean;
+        };
+        /**
+         * @description Os destaques do conjunto; cada um `null` sem candidato. No empate, o mais
+         *     recente.
+         */
+        Highlights: {
+            biggest_loss?: components["schemas"]["Highlight"] | null;
+            biggest_win?: components["schemas"]["Highlight"] | null;
+            closest?: components["schemas"]["Highlight"] | null;
+            comeback?: components["schemas"]["Highlight"] | null;
+            most_frags?: components["schemas"]["Highlight"] | null;
+            upset?: components["schemas"]["Highlight"] | null;
         };
         /** @description O que o front precisa saber do logo e da capa antes de oferecer o envio. */
         ImageSettings: {
@@ -4105,37 +4177,49 @@ export interface components {
             name: string;
             slug: string;
         };
-        /** @description Um mapa: o que foi jogado nele e o que o veto fez com ele. */
+        /** @description Um mapa (arena): o que foi jogado nele e o que o veto fez com ele. */
         MapStatistics: {
             /**
-             * Format: double
-             * @description Média de frags somados dos dois lados por mapa; `null` sem placar.
-             */
-            avg_frags?: number | null;
-            /**
-             * Format: double
-             * @description Média da diferença de frags por mapa; `null` sem placar.
-             */
-            avg_margin?: number | null;
-            /**
              * Format: int32
-             * @description Banido no veto.
+             * @description Banido no veto (e não jogado na série).
              */
             banned: number;
             /**
              * Format: int32
-             * @description Jogado como decisivo: o que sobrou do veto na série de número ímpar.
+             * @description Jogado sem ninguém escolher: o decisivo da série de número ímpar e,
+             *     na série par, o que sobrou e foi jogado.
              */
             deciders: number;
+            /**
+             * Format: int32
+             * @description Lados que o baniram primeiro na série (cada lado tem o seu primeiro ban).
+             */
+            first_bans: number;
+            /**
+             * Format: int32
+             * @description Soma dos frags dos dois lados nos mapas com placar (média: `/ scored`).
+             */
+            frags: number;
+            /**
+             * Format: int32
+             * @description Sobrou do veto e não foi jogado (a série acabou antes do decisivo).
+             */
+            leftover: number;
+            /**
+             * Format: int32
+             * @description Soma da diferença de frags nos mapas com placar (média: `/ scored`).
+             */
+            margin: number;
             name: string;
             /**
              * Format: int32
-             * @description Escolhido no veto (pick de um lado).
+             * @description Escolhido por um lado.
              */
             picked: number;
             /**
              * Format: int32
-             * @description Mapas jogados nele depois de um lado escolhê-lo...
+             * @description Mapas do conjunto jogados nele depois de um lado escolhê-lo no veto:
+             *     a base de "vence quem escolhe"...
              */
             picker_games: number;
             /**
@@ -4145,13 +4229,86 @@ export interface components {
             picker_wins: number;
             /**
              * Format: int32
-             * @description Mapas confirmados nesta arena.
+             * @description Mapas do conjunto jogados nele.
              */
             played: number;
+            /**
+             * Format: int32
+             * @description Mapas do conjunto nele com placar: a base das somas de frags.
+             */
+            scored: number;
+            /**
+             * Format: int32
+             * @description Dos `banned`, os banidos pelo lado do jogador ou time filtrado (os
+             *     outros, pelo adversário dele).
+             */
+            side_banned: number;
+            /**
+             * Format: int32
+             * @description Dos `first_bans`, os do lado do jogador ou time filtrado.
+             */
+            side_first_bans: number;
+            /**
+             * Format: int32
+             * @description ...a soma dos frags do lado da perspectiva neles...
+             */
+            side_frags: number;
+            /**
+             * Format: int32
+             * @description ...e a dos frags do outro lado.
+             */
+            side_frags_against: number;
+            /**
+             * Format: int32
+             * @description Desses, os com lado da perspectiva (fora o espelho): a base de `side_wins`.
+             */
+            side_games: number;
+            /**
+             * Format: int32
+             * @description Dos `picked`, os escolhidos pelo lado do jogador ou time filtrado.
+             */
+            side_picked: number;
+            /**
+             * Format: int32
+             * @description Mapas com placar e lado da perspectiva (fora o espelho)...
+             */
+            side_scored: number;
+            /**
+             * Format: int32
+             * @description Desses, os que o lado da perspectiva venceu.
+             */
+            side_wins: number;
             slug: string;
             /**
              * Format: int32
-             * @description Séries com veto de mapas em que ele estava no pool: a base da taxa de ban.
+             * @description Séries do veto (com veto de mapas) em que ele estava no pool: a base da
+             *     barra `banned` + `picked` + `deciders` + `leftover`, que soma isto.
+             */
+            veto_series: number;
+        };
+        /** @description Os mapas e o veto de mapas. */
+        MapsStatistics: {
+            /**
+             * Format: int32
+             * @description Lados com algum ban de mapa nessas séries (até 2 por série): a base de
+             *     `first_bans`.
+             */
+            first_ban_sides: number;
+            /**
+             * @description Os mapas jogados no conjunto ou que estavam no pool de alguma série do
+             *     veto, do mais jogado ao menos (no empate, o de mais séries do veto,
+             *     depois o nome).
+             */
+            maps: components["schemas"]["MapStatistics"][];
+            /**
+             * Format: int32
+             * @description Desses, os do lado do jogador ou time filtrado: a base de `side_first_bans`.
+             */
+            side_first_ban_sides: number;
+            /**
+             * Format: int32
+             * @description Séries do veto com veto de mapas (algum ban ou pick de mapa); 0 com
+             *     filtro de campeão.
              */
             veto_series: number;
         };
@@ -4276,6 +4433,22 @@ export interface components {
          * @enum {string}
          */
         MatchState: "pending" | "ready" | "bye" | "completed" | "not_needed";
+        /** @description O campeão filtrado contra outro, no duelo. */
+        Matchup: {
+            /**
+             * Format: int32
+             * @description ...e que perdeu.
+             */
+            losses: number;
+            name: string;
+            /** @description O campeão do outro lado. */
+            slug: string;
+            /**
+             * Format: int32
+             * @description Mapas que o campeão filtrado venceu contra ele...
+             */
+            wins: number;
+        };
         Member: {
             avatar_url?: string | null;
             /** @description Nome exibido do usuário: o do Discord ou o do cadastro. */
@@ -4320,6 +4493,16 @@ export interface components {
              * @description Torneios vencidos.
              */
             titles: number;
+        };
+        /** @description Os filtros aplicados no membro. */
+        MemberFilters: {
+            champion?: string | null;
+            map?: string | null;
+            /**
+             * Format: int32
+             * @description A modalidade mostrada; `null` sem mapa jogado.
+             */
+            team_size?: number | null;
         };
         /** @description Um mapa confirmado de um membro. */
         MemberGame: {
@@ -4386,6 +4569,15 @@ export interface components {
              *     mapas, depois o apelido).
              */
             opponents: components["schemas"]["OpponentRecord"][];
+        };
+        /** @description As opções dos filtros do membro, das séries dele na modalidade mostrada. */
+        MemberOptions: {
+            /** @description Os campeões que ele jogou ou que foram banidos nas séries dele, por nome. */
+            champions: components["schemas"]["StatisticsLabel"][];
+            /** @description As arenas que ele jogou ou que foram vetadas nas séries dele, por nome. */
+            maps: components["schemas"]["StatisticsLabel"][];
+            /** @description As modalidades em que ele jogou algum mapa, em ordem. */
+            team_sizes: number[];
         };
         /**
          * @description O rating de um membro, com o histórico dele e o retrospecto
@@ -4454,16 +4646,14 @@ export interface components {
              */
             wins?: number | null;
         };
-        /** @description Os mapas e campeões de um membro numa modalidade. */
+        /**
+         * @description As estatísticas de um membro numa modalidade: as da comunidade com ele
+         *     como filtro de jogador (sem os líderes).
+         */
         MemberStatistics: {
-            statistics: components["schemas"]["FocusStatistics"];
-            /**
-             * Format: int32
-             * @description A modalidade mostrada; `null` sem mapa jogado.
-             */
-            team_size?: number | null;
-            /** @description As modalidades em que ele jogou algum mapa, em ordem. */
-            team_sizes: number[];
+            filters: components["schemas"]["MemberFilters"];
+            options: components["schemas"]["MemberOptions"];
+            statistics: components["schemas"]["Statistics"];
         };
         /** @description Um torneio em que o membro se inscreveu. */
         MemberTournament: {
@@ -5356,6 +5546,44 @@ export interface components {
              */
             player: number;
         };
+        /** @description Um jogador nos mapas do conjunto, para os líderes. */
+        PlayerStatistics: {
+            /**
+             * Format: int32
+             * @description Campeões diferentes que ele jogou nesses mapas.
+             */
+            champions: number;
+            /**
+             * Format: int32
+             * @description Desses, fora o espelho do campeão filtrado: a base de `wins`.
+             */
+            decided: number;
+            /**
+             * Format: int32
+             * @description ...os frags dele neles...
+             */
+            frags: number;
+            /**
+             * Format: int32
+             * @description ...e os sofridos (saldo: `frags - frags_against`; por mapa: `/ scored`).
+             */
+            frags_against: number;
+            /**
+             * Format: int32
+             * @description Mapas do conjunto em que estava na escalação (com filtro de campeão,
+             *     os em que ele jogou o campeão).
+             */
+            games: number;
+            player: components["schemas"]["PersonLabel"];
+            /**
+             * Format: int32
+             * @description Só no duelo (no TDM o placar é do time, e estes ficam 0): mapas com
+             *     placar...
+             */
+            scored: number;
+            /** Format: int32 */
+            wins: number;
+        };
         /** @description A conta nova de quem entrou por um provedor que ainda não tinha conta. */
         ProviderSignup: {
             /**
@@ -5547,6 +5775,37 @@ export interface components {
             count: number;
             /** Format: int32 */
             of: number;
+        };
+        /** @description A campanha do jogador ou time filtrado. */
+        Record: {
+            /** Format: int32 */
+            games_lost: number;
+            /**
+             * Format: int32
+             * @description Mapas do conjunto que ele venceu (com filtro de campeão, fora o espelho).
+             */
+            games_won: number;
+            /**
+             * @description Os placares das séries de 2 mapas ou mais decididas nos mapas, do lado
+             *     dele, do mais comum ao menos (no empate, o de mais mapas, depois o de
+             *     mais vitórias).
+             */
+            scores: components["schemas"]["SideScore"][];
+            /**
+             * Format: int32
+             * @description ...e as que empataram (série par do todos contra todos).
+             */
+            series_drawn: number;
+            /**
+             * Format: int32
+             * @description ...as que perdeu...
+             */
+            series_lost: number;
+            /**
+             * Format: int32
+             * @description Das séries do resumo (W.O. inclusive), as que ele venceu...
+             */
+            series_won: number;
         };
         /**
          * @description Para onde vai o jogador tirado do time sem substituto.
@@ -5822,6 +6081,21 @@ export interface components {
          * @enum {string}
          */
         Side: "a" | "b";
+        /** @description Um placar de série do lado do jogador ou time filtrado. */
+        SideScore: {
+            /** Format: int32 */
+            count: number;
+            /**
+             * Format: int32
+             * @description Mapas que ele perdeu.
+             */
+            lost: number;
+            /**
+             * Format: int32
+             * @description Mapas que ele venceu.
+             */
+            won: number;
+        };
         SideSource: {
             match_key: string;
             outcome: components["schemas"]["SourceOutcome"];
@@ -6124,19 +6398,31 @@ export interface components {
             status: components["schemas"]["TournamentStatus"];
             tournament: components["schemas"]["PendingTournament"];
         };
-        /** @description Mapas, campeões e o resumo de um conjunto de torneios (ou de uma fase). */
+        /** @description Tudo o que a página mostra, contado do conjunto. */
         Statistics: {
+            champions: components["schemas"]["ChampionsStatistics"];
             /**
-             * @description Do mais escolhido ao menos (no empate, o mais banido, depois o nome),
-             *     só os que foram escolhidos ou banidos. Vazio sem draft de campeões.
+             * @description O escopo é de duelo (um contra um): só nele há confrontos de campeões
+             *     e frags de jogador.
              */
-            champions: components["schemas"]["ChampionStatistics"][];
+            duel: boolean;
+            highlights: components["schemas"]["Highlights"];
+            maps: components["schemas"]["MapsStatistics"];
             /**
-             * @description Do mais jogado ao menos (no empate, o mais banido, depois o nome). Os
-             *     mapas do pool sem jogo nem veto entram com zero.
+             * @description Os jogadores dos mapas do conjunto, do que mais jogou ao que menos (no
+             *     empate, mais vitórias, depois o apelido). Vazio com filtro de jogador
+             *     ou time.
              */
-            maps: components["schemas"]["MapStatistics"][];
+            players: components["schemas"]["PlayerStatistics"][];
             summary: components["schemas"]["Summary"];
+        };
+        /**
+         * @description Um mapa ou um campeão: o slug (o valor do filtro) e o nome, igual em
+         *     todos os idiomas.
+         */
+        StatisticsLabel: {
+            name: string;
+            slug: string;
         };
         /** @description A sequência atual: as últimas séries decididas com o mesmo resultado. */
         Streak: {
@@ -6169,18 +6455,20 @@ export interface components {
              */
             out: number;
         };
-        /** @description Os números das séries e dos mapas. */
+        /** @description Os números das séries e dos mapas do conjunto. */
         Summary: {
-            /**
-             * Format: int32
-             * @description Séries com draft de campeões (algum ban ou pick de campeão).
-             */
-            champion_draft_series: number;
             /**
              * @description Das séries de 3 mapas ou mais decididas nos mapas, com vencedor, as
              *     que o vencedor ganhou depois de perder o mapa 1.
              */
             comebacks: components["schemas"]["Ratio"];
+            /**
+             * @description "O favorito vence": das séries com vencedor e rating dos dois lados
+             *     (diferentes) antes do mapa 1, as vencidas pelo de rating maior. O
+             *     rating de um lado é a média do de cada jogador da escalação do mapa 1,
+             *     logo antes dele; só os torneios que contam para o rating têm.
+             */
+            favorite_wins: components["schemas"]["Ratio"];
             /**
              * @description Das séries de número ímpar de mapas (3 ou mais) decididas nos mapas,
              *     as que foram ao último possível (2–1 na melhor de 3).
@@ -6188,14 +6476,10 @@ export interface components {
             full_length: components["schemas"]["Ratio"];
             /**
              * Format: int32
-             * @description Mapas confirmados.
+             * @description Mapas do conjunto.
              */
             games: number;
-            /**
-             * Format: int32
-             * @description Séries com veto de mapas (algum ban ou pick de mapa).
-             */
-            map_veto_series: number;
+            record?: components["schemas"]["Record"] | null;
             /**
              * @description Os placares das séries de 2 mapas ou mais decididas nos mapas, do
              *     mais comum ao menos (no empate, o de mais mapas primeiro).
@@ -6203,12 +6487,14 @@ export interface components {
             scores: components["schemas"]["ScoreCount"][];
             /**
              * Format: int32
-             * @description Séries decididas, W.O. inclusive.
+             * @description Séries decididas (W.O. inclusive) do escopo, as do jogador ou time
+             *     quando filtrado; com filtro de mapa ou campeão, só as que têm algum
+             *     mapa do conjunto (então sem W.O.). É a base dos números de série daqui.
              */
             series: number;
             /**
              * Format: int32
-             * @description Séries decididas por W.O. (do organizador ou por desistência), sem mapa.
+             * @description Dessas, as decididas por W.O. (do organizador ou por desistência).
              */
             walkovers: number;
         };
@@ -6500,16 +6786,34 @@ export interface components {
         TenantDeletionPreview: {
             effect: components["schemas"]["TenantDeletionEffect"];
         };
-        /** @description As estatísticas da comunidade numa modalidade. */
-        TenantStatistics: {
-            statistics: components["schemas"]["Statistics"];
+        /** @description Os filtros aplicados na comunidade. */
+        TenantFilters: {
+            champion?: string | null;
+            map?: string | null;
+            /** Format: int64 */
+            player?: number | null;
             /**
              * Format: int32
              * @description A modalidade mostrada; `null` sem torneio iniciado.
              */
             team_size?: number | null;
+        };
+        /** @description As opções dos filtros da comunidade, da modalidade mostrada. */
+        TenantOptions: {
+            /** @description Os campeões jogados ou banidos, por nome. */
+            champions: components["schemas"]["StatisticsLabel"][];
+            /** @description As arenas jogadas ou vetadas, por nome. */
+            maps: components["schemas"]["StatisticsLabel"][];
+            /** @description Quem jogou algum mapa, por apelido. */
+            players: components["schemas"]["PersonLabel"][];
             /** @description As modalidades (jogadores por time) com torneio iniciado, em ordem. */
             team_sizes: number[];
+        };
+        /** @description As estatísticas da comunidade numa modalidade. */
+        TenantStatistics: {
+            filters: components["schemas"]["TenantFilters"];
+            options: components["schemas"]["TenantOptions"];
+            statistics: components["schemas"]["Statistics"];
         };
         TestDiscord: {
             locale?: components["schemas"]["Locale"] | null;
@@ -6827,6 +7131,18 @@ export interface components {
              */
             total_rounds?: number | null;
         };
+        /** @description Os filtros aplicados no torneio. */
+        TournamentFilters: {
+            champion?: string | null;
+            map?: string | null;
+            /**
+             * Format: int32
+             * @description A fase mostrada; `null`: o torneio inteiro.
+             */
+            stage?: number | null;
+            /** Format: int64 */
+            team?: number | null;
+        };
         /** @description O nome de um torneio, para mostrar no idioma de quem vê. */
         TournamentLabel: {
             locale: components["schemas"]["Locale"];
@@ -6840,6 +7156,17 @@ export interface components {
          * @enum {string}
          */
         TournamentMode: "duel" | "tdm";
+        /** @description As opções dos filtros do torneio. Não dependem da fase pedida. */
+        TournamentOptions: {
+            /** @description Os campeões jogados ou banidos, por nome. */
+            champions: components["schemas"]["StatisticsLabel"][];
+            /** @description As arenas jogadas ou vetadas, por nome. */
+            maps: components["schemas"]["StatisticsLabel"][];
+            /** @description As fases com algum mapa ou série decidida, em ordem. */
+            stages: number[];
+            /** @description Os times que jogaram (algum mapa ou série decidida), na ordem do seed. */
+            teams: components["schemas"]["Team"][];
+        };
         /** @description Uma fase como o torneio a lê: o formato e a situação dela. */
         TournamentStage: components["schemas"]["StageFormat"] & {
             /**
@@ -6862,17 +7189,9 @@ export interface components {
         };
         /** @description As estatísticas de um torneio. */
         TournamentStatistics: {
-            /**
-             * Format: int32
-             * @description A fase mostrada; `null`: o torneio inteiro.
-             */
-            stage?: number | null;
-            /** @description As fases com algum mapa ou série decidida, em ordem. */
-            stages: number[];
+            filters: components["schemas"]["TournamentFilters"];
+            options: components["schemas"]["TournamentOptions"];
             statistics: components["schemas"]["Statistics"];
-            team?: components["schemas"]["FocusStatistics"] | null;
-            /** @description Os times que jogaram (algum mapa ou série decidida), para escolher um. */
-            teams: components["schemas"]["Team"][];
         };
         /**
          * @description rascunho → inscrição → check-in → em andamento → encerrado.
@@ -12966,8 +13285,15 @@ export interface operations {
     get_member_statistics: {
         parameters: {
             query?: {
-                /** @description Jogadores por time (1: duelo; 2 a 4: TDM). Sem ele, o de mais mapas. */
+                /**
+                 * @description Jogadores por time (1: duelo; 2 a 4: TDM). Sem ela (ou sem mapa dele
+                 *     nela), a de mais mapas dele.
+                 */
                 team_size?: number;
+                /** @description Só os mapas desta arena (slug). */
+                map?: string;
+                /** @description Só os mapas em que ele jogou este campeão (slug). */
+                champion?: string;
             };
             header?: never;
             path: {
@@ -12980,7 +13306,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Os mapas e campeões do membro nos torneios da comunidade numa modalidade (a pedida, se ele jogou nela; senão, a de mais mapas dele): mapas confirmados em que estava na escalação, o que o lado dele escolheu e baniu nessas séries, o que o adversário baniu e os campeões que ele jogou */
+            /** @description As estatísticas da comunidade numa modalidade (a pedida, se ele jogou nela; senão, a de mais mapas dele) com o membro como filtro de jogador: os mapas confirmados em que estava na escalação, do lado dele, e as séries dele; com os filtros de mapa e campeão combinados e as opções deles, das séries dele. Filtro que não vale é ignorado (`filters` diz o aplicado) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -13344,8 +13670,17 @@ export interface operations {
     tenant_statistics: {
         parameters: {
             query?: {
-                /** @description Jogadores por time (1: duelo; 2 a 4: TDM). Sem ele, o de mais mapas. */
+                /**
+                 * @description Jogadores por time (1: duelo; 2 a 4: TDM). Sem ela (ou sem torneio
+                 *     nela), a de mais mapas.
+                 */
                 team_size?: number;
+                /** @description Só os mapas desta pessoa (`user_id`), do lado dela. */
+                player?: number;
+                /** @description Só os mapas desta arena (slug). */
+                map?: string;
+                /** @description Só os mapas em que este campeão (slug) jogou. */
+                champion?: string;
             };
             header?: never;
             path: {
@@ -13356,7 +13691,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Mapas, campeões e o resumo dos torneios iniciados da comunidade numa modalidade (a pedida, se houver torneio nela; senão, a de mais mapas): só mapas confirmados e séries decididas, com o veto contado pelo que valeu (o desfeito não conta) */
+            /** @description Os torneios iniciados da comunidade numa modalidade (a pedida, se houver torneio nela; senão, a de mais mapas), sob os filtros de jogador, mapa e campeão combinados: só mapas confirmados e séries decididas, com o veto contado pelo que valeu (o desfeito não conta) e o campeão que jogou (a correção da organização por cima do draft). Filtro que não vale na modalidade é ignorado (`filters` diz o aplicado). Traz as opções de cada filtro */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -17323,8 +17658,12 @@ export interface operations {
             query?: {
                 /** @description Só esta fase (a posição, de 1 em diante). Sem ela, o torneio inteiro. */
                 stage?: number;
-                /** @description O time (ou, no duelo, o jogador) de `teams` a detalhar. */
+                /** @description Só os mapas deste time (ou, no duelo, do jogador) de `options.teams`. */
                 team?: number;
+                /** @description Só os mapas desta arena (slug). */
+                map?: string;
+                /** @description Só os mapas em que este campeão (slug) jogou. */
+                champion?: string;
             };
             header?: never;
             path: {
@@ -17337,7 +17676,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Mapas, campeões e o resumo do torneio (ou de uma fase), ao vivo e iguais para todos, os times que jogaram e, com `team`, os mapas e campeões dele */
+            /** @description O torneio (ou uma fase), ao vivo e igual para todos, sob os filtros de time (no duelo, o jogador), mapa e campeão combinados; com as opções de cada filtro, do torneio inteiro. Filtro que não vale no torneio é ignorado (`filters` diz o aplicado) */
             200: {
                 headers: {
                     [name: string]: unknown;

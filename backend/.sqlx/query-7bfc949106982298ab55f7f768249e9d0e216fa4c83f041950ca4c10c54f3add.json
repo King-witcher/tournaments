@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select game_id as \"game_id!\", user_id, rating_after - delta as \"before!\"\n           from rating_history\n           where tenant_id = $1 and game_id = any($2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "game_id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "rating_history",
+            "name": "game_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "rating_history",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "before!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "7bfc949106982298ab55f7f768249e9d0e216fa4c83f041950ca4c10c54f3add"
+}

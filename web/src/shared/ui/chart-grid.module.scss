@@ -1,0 +1,23 @@
+@use "@carbon/react/scss/spacing";
+
+// Cada gráfico com pelo menos 20rem (320px): as barras com o nome do mapa e
+// o eixo sem apertar. Duas colunas a partir de 2 × 20rem mais o espaço entre
+// elas; abaixo, uma. A largura que decide é a do bloco (`container-type`).
+$column-min: spacing.$spacing-13 * 2;
+$gap: spacing.$spacing-05;
+
+.container {
+  container-type: inline-size;
+}
+
+// Entre os painéis, o espaço da grade de tiles (16px), o mesmo dos números
+// do resumo.
+.grid {
+  display: grid;
+  gap: $gap;
+  grid-template-columns: minmax(0, 1fr);
+
+  @container (width >= #{2 * $column-min + $gap}) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

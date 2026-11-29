@@ -5,9 +5,8 @@ mod record;
 
 use sqlx::{PgConnection, PgExecutor};
 
-pub use record::{
-    GamesFilter, game_filters, game_totals, games_by_opponent, games_page, people, series,
-};
+pub use crate::tenants::people;
+pub use record::{GamesFilter, game_filters, game_totals, games_by_opponent, games_page, series};
 
 use super::types::Member;
 use crate::{

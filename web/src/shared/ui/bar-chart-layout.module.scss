@@ -1,0 +1,49 @@
+@use "@carbon/react/scss/spacing";
+@use "./chart-toolbar";
+@use "./chart-tones";
+
+// A altura vem das faixas (uma por categoria, `.band`) mais o espaço da barra
+// de ferramentas, em cima, do eixo do valor, embaixo, e da legenda; o gráfico
+// e o esqueleto ocupam o bloco por cima delas (`height: 100%`). Assim a
+// altura sai do número de categorias sem medida no código, e o esqueleto tem
+// a mesma do gráfico. O mínimo (240px) evita barras soltas num gráfico
+// achatado com uma ou duas categorias.
+.chart {
+  @include chart-tones.tones;
+
+  position: relative;
+  inline-size: 100%;
+  min-block-size: calc(spacing.$spacing-13 + spacing.$spacing-11);
+  // A barra de ferramentas e o eixo do valor: as marcas e o título.
+  padding-block-end: chart-toolbar.$height + spacing.$spacing-10;
+}
+
+// 32px por categoria numa série: a barra e o rótulo do mapa legíveis.
+.band {
+  block-size: spacing.$spacing-07;
+}
+
+// Com legenda (duas séries ou mais), mais uma linha embaixo; agrupadas, as
+// barras lado a lado pedem 40px por categoria.
+.legend {
+  padding-block-end: chart-toolbar.$height + spacing.$spacing-11;
+}
+
+.grouped .band {
+  block-size: spacing.$spacing-08;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+// Barra que aplica um filtro ao clicar: o cursor diz que ela é clicável (a
+// `path.bar` é a marca que o Carbon Charts desenha).
+.selectable :global(path.bar) {
+  cursor: pointer;
+}
+
+.skeleton {
+  @include chart-toolbar.loading;
+}

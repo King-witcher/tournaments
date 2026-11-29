@@ -1,0 +1,16 @@
+@use "@carbon/react/scss/spacing";
+@use "./chart-toolbar";
+@use "./chart-tones";
+
+// 320px: a barra de ferramentas, a rosca com o número do meio legível, as
+// porcentagens em volta e a legenda embaixo, em duas linhas no celular.
+.chart {
+  @include chart-tones.tones;
+
+  inline-size: 100%;
+  block-size: calc(spacing.$spacing-13 * 2);
+}
+
+.skeleton {
+  @include chart-toolbar.loading;
+}

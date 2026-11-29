@@ -112,3 +112,18 @@ pub async fn current(
         .map(|u| (*u, rated.get(u).copied().unwrap_or(initial)))
         .collect())
 }
+
+/// O rating de cada jogador logo antes de cada mapa de `games` que contou
+/// para o rating, (mapa, usuário) → rating, recalculando antes se há marca.
+/// Para as estatísticas (o favorito e a zebra de cada série).
+pub async fn before(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    games: &[i64],
+) -> Result<HashMap<(i64, i64), i32>, ApiError> {
+    if games.is_empty() {
+        return Ok(HashMap::new());
+    }
+    fresh_on(&mut *conn, tenant).await?;
+    Ok(db::before_games(conn, tenant, games).await?)
+}

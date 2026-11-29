@@ -4,11 +4,12 @@ use utoipa::{IntoParams, ToSchema};
 
 use crate::{
     my_tournaments::{MyPlacement, Situation},
-    shared::Locale,
     teams::Team,
     tenants::Role,
-    tournaments::{NameTranslation, TournamentMode, TournamentSummary},
+    tournaments::{TournamentMode, TournamentSummary},
 };
+
+pub use crate::{tenants::PersonLabel, tournaments::TournamentLabel};
 
 #[derive(Serialize, ToSchema)]
 pub struct Member {
@@ -85,16 +86,6 @@ pub struct SetRole {
 #[derive(Deserialize)]
 pub struct MemberPath {
     pub user_id: i64,
-}
-
-/// O nome de um torneio, para mostrar no idioma de quem vê.
-#[derive(Serialize, Deserialize, ToSchema, Debug, Clone, PartialEq, Eq)]
-pub struct TournamentLabel {
-    pub slug: String,
-    pub locale: Locale,
-    /// No idioma original; as traduções ao lado.
-    pub name: String,
-    pub translations: Vec<NameTranslation>,
 }
 
 /// Vitórias, derrotas e empates em séries (empate só na série de número par
@@ -257,17 +248,6 @@ pub struct GameFilters {
     pub maps: Vec<MapLabel>,
     /// Quem esteve do outro lado em algum mapa, por apelido.
     pub opponents: Vec<PersonLabel>,
-}
-
-/// Uma pessoa da comunidade, ativa ou não.
-#[derive(Serialize, ToSchema, Debug, Clone, PartialEq, Eq)]
-pub struct PersonLabel {
-    pub user_id: i64,
-    /// Vazio: conta excluída.
-    pub nickname: String,
-    pub avatar_url: Option<String>,
-    /// Ainda é membro (quem saiu não tem página).
-    pub active: bool,
 }
 
 /// Filtro de `GET /tenants/{slug}/members/{user_id}/opponents`.

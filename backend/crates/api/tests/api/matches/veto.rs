@@ -383,10 +383,11 @@ async fn the_organizer_corrects_the_champion_that_played_even_a_banned_one() {
     assert!(changes.get("champions.a").is_some(), "{changes}");
     assert!(changes.get("map").is_none(), "{changes}");
 
-    // As estatísticas contam o que jogou: o banido foi escolhido uma vez.
+    // As estatísticas contam o que jogou: o banido foi escolhido uma vez (o
+    // ban só conta com a série decidida, e esta segue no mapa 2).
     let (status, s) = get(&app, "/tenants/quake-br/statistics", &ana).await;
     assert_eq!(status, StatusCode::OK, "{s}");
-    let row = s["statistics"]["champions"]
+    let row = s["statistics"]["champions"]["champions"]
         .as_array()
         .unwrap()
         .iter()
@@ -395,7 +396,7 @@ async fn the_organizer_corrects_the_champion_that_played_even_a_banned_one() {
         .unwrap();
     assert_eq!(
         (&row["picked"], &row["wins"], &row["banned"]),
-        (&json!(1), &json!(1), &json!(1))
+        (&json!(1), &json!(1), &json!(0))
     );
 
     // Voltar ao do draft desfaz a correção.

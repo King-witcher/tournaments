@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
 
 import { BarChart, type BarChartBar, BarChartSkeleton } from "./bar-chart";
+import { ChartPanel } from "./chart-panel";
 
 const MAPS = [
   "Blood Covenant",
@@ -33,14 +35,34 @@ function maps(count: number): BarChartBar[] {
   ]);
 }
 
+/** A taxa de ban de cada mapa, da maior para a menor, com a amostra. */
+function banRates(count: number): BarChartBar[] {
+  return MAPS.slice(0, count)
+    .map((key, i) => ({
+      group: "Taxa de ban",
+      key,
+      value: Math.max(0, 5 - Math.floor(i / 2)),
+      total: 5 + (i % 3),
+    }))
+    .sort((a, b) => b.value / b.total - a.value / a.total);
+}
+
 const meta = {
   title: "Estado e conteúdo/BarChart",
   component: BarChart,
   args: {
     bars: maps(7),
     label: "Mapas jogados e banidos",
+    categoryTitle: "Mapa",
     valueTitle: "Séries",
   },
+  decorators: [
+    (Story) => (
+      <ChartPanel title="Mapas">
+        <Story />
+      </ChartPanel>
+    ),
+  ],
 } satisfies Meta<typeof BarChart>;
 
 export default meta;
@@ -60,6 +82,16 @@ export const SingleSeries: Story = {
   },
 };
 
+/** Em porcentagem: o eixo de 0 a 100% e a amostra no tooltip e na tabela. */
+export const Percent: Story = {
+  args: {
+    bars: banRates(8),
+    label: "Mapas mais banidos",
+    valueTitle: "Taxa de ban",
+    percent: true,
+  },
+};
+
 /** Valores pequenos: só marcas inteiras no eixo. */
 export const FewValues: Story = {
   args: {
@@ -69,6 +101,20 @@ export const FewValues: Story = {
       { group: "Jogado", key: "Exile", value: 1 },
       { group: "Banido", key: "Exile", value: 0 },
     ],
+  },
+};
+
+/** Clicar numa barra aplica o filtro dela (aqui, mostra o escolhido). */
+export const Selectable: Story = {
+  args: { bars: banRates(6), valueTitle: "Taxa de ban", percent: true },
+  render: function Render(args) {
+    const [selected, setSelected] = useState<string>();
+    return (
+      <>
+        <BarChart {...args} onSelect={setSelected} />
+        <p>Filtro: {selected ?? "nenhum"}</p>
+      </>
+    );
   },
 };
 

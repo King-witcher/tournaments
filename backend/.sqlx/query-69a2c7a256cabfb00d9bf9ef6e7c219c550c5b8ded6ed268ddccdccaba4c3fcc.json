@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select g.id, g.tournament_id, g.stage, g.match_key, g.number, g.side_a, g.side_b,\n                  g.winner, g.map_id, g.a_frags, g.b_frags,\n                  coalesce(r.best_of, s.best_of) as \"best_of!\"\n           from match_games g\n           join tournament_stages s on s.tournament_id = g.tournament_id and s.position = g.stage\n           left join match_results r\n                  on r.tournament_id = g.tournament_id and r.stage = g.stage\n                 and r.match_key = g.match_key\n           where g.tournament_id = any($1) and ($2::smallint is null or g.stage = $2)\n             and g.status = 'confirmed'\n           order by g.tournament_id, g.stage, g.match_key, g.number",
+  "query": "select g.id, g.tournament_id, g.stage, g.match_key, g.number, g.side_a, g.side_b,\n                  g.winner, g.map_id, g.a_frags, g.b_frags,\n                  coalesce(g.confirmed_at, g.reported_at) as \"at!\"\n           from match_games g\n           where g.tournament_id = any($1) and ($2::smallint is null or g.stage = $2)\n             and g.status = 'confirmed'\n           order by g.tournament_id, g.stage, g.match_key, g.number",
   "describe": {
     "columns": [
       {
@@ -126,8 +126,8 @@
       },
       {
         "ordinal": 11,
-        "name": "best_of!",
-        "type_info": "Int2",
+        "name": "at!",
+        "type_info": "Timestamptz",
         "origin": "Expression"
       }
     ],
@@ -152,5 +152,5 @@
       null
     ]
   },
-  "hash": "3bc0a95d46b64ed80df0fc2a1790eefd2d47e4389cf43c8bf4d0843763ae35dd"
+  "hash": "69a2c7a256cabfb00d9bf9ef6e7c219c550c5b8ded6ed268ddccdccaba4c3fcc"
 }

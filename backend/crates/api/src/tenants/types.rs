@@ -114,3 +114,14 @@ impl<R> From<TenantMember<R>> for MyTenant {
         }
     }
 }
+
+/// Uma pessoa da comunidade, ativa ou não.
+#[derive(Serialize, ToSchema, Debug, Clone, PartialEq, Eq)]
+pub struct PersonLabel {
+    pub user_id: i64,
+    /// Vazio: conta excluída.
+    pub nickname: String,
+    pub avatar_url: Option<String>,
+    /// Ainda é membro (quem saiu não tem página).
+    pub active: bool,
+}

@@ -1,50 +1,75 @@
 import { getTranslations } from "next-intl/server";
 
-import { PendingContent } from "@/features/members/components/pending-content";
-import { SearchTransition } from "@/features/members/components/search-transition";
+import { shownNickname } from "@/features/members/lib/nickname";
 import { apiErrorMessage } from "@/shared/api/errors";
-import { Stack } from "@/shared/ui/carbon/stack";
 import { Notice } from "@/shared/ui/notice";
+import { labelFields, modalityField } from "../lib/filter-fields";
+import type { StatisticsQuery } from "../lib/params";
 import { getTenantStatistics } from "../server";
-import { StatisticsSkeleton } from "./statistics-skeleton";
-import { StatisticsView } from "./statistics-view";
-import { TeamSizeSelect } from "./team-size-select";
+import { StatisticsPage } from "./statistics-page";
 
 type Props = {
   tenant: string;
-  /** A modalidade do endereço; sem ela, a de mais partidas. */
-  teamSize: number | undefined;
+  /** Os filtros do endereço (sem modalidade, a de mais partidas). */
+  query: StatisticsQuery;
 };
 
 /**
- * As estatísticas da comunidade: a modalidade (com mais de uma) e, embaixo,
- * as de todos os torneios iniciados nela. Fica em `<Suspense>`.
+ * As estatísticas da comunidade: a modalidade (com mais de uma; os pools não
+ * se misturam), o jogador, o mapa e o campeão, e as dos torneios iniciados
+ * na modalidade. Fica em `<Suspense>`.
  */
-export async function TenantStatistics({ tenant, teamSize }: Props) {
-  const [loaded, t] = await Promise.all([
-    getTenantStatistics(tenant, teamSize),
+export async function TenantStatistics({ tenant, query }: Props) {
+  const [loaded, t, tMember] = await Promise.all([
+    getTenantStatistics(tenant, query),
     getTranslations("Statistics"),
+    getTranslations("Member"),
   ]);
   if (!loaded.ok) {
     return <Notice kind="error">{await apiErrorMessage(loaded.code)}</Notice>;
   }
-  const { team_sizes: sizes, team_size: size, statistics } = loaded.data;
+  const { options, filters, statistics } = loaded.data;
+  const fields = [
+    ...modalityField(options.team_sizes, t),
+    ...(options.players.length > 0
+      ? [
+          {
+            param: "player" as const,
+            kind: "search" as const,
+            label: t("filters.player"),
+            options: options.players.map((p) => {
+              const name = shownNickname(p.nickname, tMember("deletedAccount"));
+              return {
+                value: String(p.user_id),
+                label:
+                  p.active || p.nickname === ""
+                    ? name
+                    : tMember("left", { name }),
+              };
+            }),
+          },
+        ]
+      : []),
+    ...labelFields(options, t),
+  ];
   return (
-    <SearchTransition>
-      <Stack gap={6}>
-        {size != null && sizes.length > 1 && (
-          <div>
-            <TeamSizeSelect
-              base={`/${tenant}/statistics`}
-              sizes={sizes}
-              value={size}
-            />
-          </div>
-        )}
-        <PendingContent label={t("loading")} fallback={<StatisticsSkeleton />}>
-          <StatisticsView statistics={statistics} />
-        </PendingContent>
-      </Stack>
-    </SearchTransition>
+    <StatisticsPage
+      base={`/${tenant}/statistics`}
+      query={{
+        team_size: filters.team_size ?? undefined,
+        player: filters.player ?? undefined,
+        map: filters.map ?? undefined,
+        champion: filters.champion ?? undefined,
+      }}
+      fields={fields}
+      statistics={statistics}
+      scope={{
+        tenant,
+        showTournament: true,
+        focus: filters.player != null,
+        map: filters.map ?? undefined,
+        champion: filters.champion ?? undefined,
+      }}
+    />
   );
 }

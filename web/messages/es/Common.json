@@ -175,6 +175,16 @@
   },
   "chart": {
     "date": "Fecha",
-    "group": "Grupo"
+    "group": "Grupo",
+    "name": "Nombre",
+    "sample": "Muestra",
+    "total": "Total",
+    "count": "{count} de {total}",
+    "rate": "{percent} · {count} de {total}",
+    "share": "{count} ({percent})",
+    "showAsTable": "Mostrar como tabla",
+    "exportCsv": "Exportar como CSV",
+    "exportPng": "Exportar como PNG",
+    "moreOptions": "Más opciones"
   }
 }
