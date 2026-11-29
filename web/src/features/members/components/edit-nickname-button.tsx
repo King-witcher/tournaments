@@ -1,5 +1,6 @@
 "use client";
 
+import { Edit } from "@carbon/icons-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
@@ -24,7 +25,12 @@ export function EditNicknameButton({ slug, nickname, userId }: Props) {
 
   return (
     <>
-      <Button ref={trigger} kind="tertiary" onClick={() => setOpen(true)}>
+      <Button
+        ref={trigger}
+        kind="tertiary"
+        renderIcon={Edit}
+        onClick={() => setOpen(true)}
+      >
         {t("editNickname")}
       </Button>
       {open && (

@@ -20,18 +20,25 @@ type Props = ComponentProps<typeof CarbonCopyButton> & {
  * ("Copiar link") que avisa num toast: `Button` + `Toast`.
  *
  * Copia o `text` (o do Carbon só mostra a dica) e traduz o nome e a dica.
+ * `ghost` por padrão: o do Carbon 1.119 sai `primary` (quadrado azul com o
+ * ícone escuro, de pouco contraste). A dica muda de lado quando sairia da
+ * tela (`autoAlign`, como no `IconButton`).
  */
 export function CopyButton({
   text,
   onClick,
   feedback,
   iconDescription,
+  kind = "ghost",
+  autoAlign = true,
   ...props
 }: Props) {
   const t = useTranslations("Common.copy");
   const { copy } = useCopyToClipboard();
   return (
     <CarbonCopyButton
+      kind={kind}
+      autoAlign={autoAlign}
       feedback={feedback ?? t("copied")}
       iconDescription={iconDescription ?? t("copy")}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {

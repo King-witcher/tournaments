@@ -1,5 +1,6 @@
 "use client";
 
+import { Add } from "@carbon/icons-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionWithNote } from "@/shared/ui/action-with-note";
@@ -183,7 +184,12 @@ export function TournamentStages({
         <ActionWithNote
           note={eliminationLast ? t("stages.addBlocked") : undefined}
         >
-          <Button kind="tertiary" disabled={eliminationLast} onClick={add}>
+          <Button
+            kind="tertiary"
+            renderIcon={Add}
+            disabled={eliminationLast}
+            onClick={add}
+          >
             {t("stages.add")}
           </Button>
         </ActionWithNote>

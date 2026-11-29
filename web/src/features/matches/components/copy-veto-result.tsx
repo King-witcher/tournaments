@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy } from "@carbon/icons-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -29,6 +30,7 @@ export function CopyVetoResult({ kind = "primary", size = "md" }: Props) {
       <Button
         kind={kind}
         size={size}
+        renderIcon={Copy}
         onClick={() => {
           copy(result).then(() => setCopied(true));
         }}

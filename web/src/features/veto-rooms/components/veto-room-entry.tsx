@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
-import { ButtonLink } from "@/shared/ui/button-link";
+import { NewVetoRoomLink } from "./new-veto-room-link";
 
 /**
  * A entrada da sala de veto no início de quem entrou: uma ação do cabeçalho
@@ -9,9 +9,5 @@ import { ButtonLink } from "@/shared/ui/button-link";
  */
 export async function VetoRoomEntry() {
   const t = await getTranslations("VetoRoom");
-  return (
-    <ButtonLink href="/veto" kind="tertiary">
-      {t("create")}
-    </ButtonLink>
-  );
+  return <NewVetoRoomLink kind="tertiary">{t("create")}</NewVetoRoomLink>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy } from "@carbon/icons-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -53,7 +54,7 @@ export function CopyInviteLinkButton({
 
   return (
     <ActionWithNote error={failed ? t("copyFailed") : undefined}>
-      <Button kind={kind} size={size} onClick={onClick}>
+      <Button kind={kind} size={size} renderIcon={Copy} onClick={onClick}>
         {label}
       </Button>
       <Toast

@@ -1,6 +1,6 @@
 "use client";
 
-import { Attachment, Close } from "@carbon/icons-react";
+import { Attachment, TrashCan } from "@carbon/icons-react";
 import { useTranslations } from "next-intl";
 import { useId, useRef } from "react";
 
@@ -48,7 +48,7 @@ export function TicketImagesField({ images }: { images: TicketImages }) {
                     label={t("remove", { index: i + 1 })}
                     onClick={() => images.remove(image.key)}
                   >
-                    <Close />
+                    <TrashCan />
                   </IconButton>
                 )}
               </div>

@@ -9,21 +9,22 @@ import { useVetoResult } from "../hooks/use-veto-result";
 type Props = { number: number };
 
 /**
- * Copia o veto de uma partida (mapa e campeões, uma linha) para colar no chat
- * do jogo, na partida da vez: só o ícone, com o nome na dica. Some enquanto o
- * veto dela não acabou e depois que ela é enviada (a partida enviada deixa de
- * ser a da vez).
+ * Copia o veto de uma partida (o mapa e os campeões, numa linha) para colar
+ * no chat do jogo: só o ícone, ao lado do nome do mapa no cartão, com o nome
+ * na dica. Só na partida da vez e com o veto dela acabado; enviada, ela deixa
+ * de ser a da vez e o botão some.
  */
 export function CopyGameVeto({ number }: Props) {
   const t = useTranslations("Match.veto.result");
   const { detail } = useLiveMatch();
   const text = useVetoResult(number);
-  if (!detail.veto?.reportable || !text) return null;
+  const current = detail.next_game === number && detail.veto?.reportable;
+  if (!current || !text) return null;
   return (
     <CopyButton
       text={text}
+      size="sm"
       iconDescription={t("copyGame", { number })}
-      align="left"
     />
   );
 }

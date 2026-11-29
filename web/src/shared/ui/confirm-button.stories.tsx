@@ -42,6 +42,15 @@ export const Destructive: Story = {};
 
 export const WithIcon: Story = { args: { renderIcon: TrashCan } };
 
+/** Só o ícone, com o alvo na dica: o item de uma lista (a captura de tela anexada). */
+export const IconOnly: Story = {
+  args: {
+    renderIcon: TrashCan,
+    iconLabel: "Remover a captura de tela 2",
+    children: "Remover",
+  },
+};
+
 /** Para o que só avança: gatilho `tertiary` e Modal sem o vermelho. */
 export const Advancing: Story = {
   args: {

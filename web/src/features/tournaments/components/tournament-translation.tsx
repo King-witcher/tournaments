@@ -1,3 +1,4 @@
+import { Add } from "@carbon/icons-react";
 import { useTranslations } from "next-intl";
 import { memo, useId } from "react";
 
@@ -78,7 +79,12 @@ export const TournamentTranslation = memo(function TournamentTranslation({
             {t("translationOff", { language, original: tLocales(original) })}
           </p>
           <div>
-            <Button id={addId} kind="tertiary" onClick={() => toggle(true)}>
+            <Button
+              id={addId}
+              kind="tertiary"
+              renderIcon={Add}
+              onClick={() => toggle(true)}
+            >
               {t("addLanguage", { language })}
             </Button>
           </div>

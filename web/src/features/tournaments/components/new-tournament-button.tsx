@@ -1,5 +1,6 @@
 "use client";
 
+import { Add } from "@carbon/icons-react";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 
 import { Button, type ButtonKind } from "@/shared/ui/button";
@@ -25,7 +26,12 @@ export function NewTournamentButton({
 
   return (
     <>
-      <Button ref={trigger} kind={kind} onClick={() => setOpen(true)}>
+      <Button
+        ref={trigger}
+        kind={kind}
+        renderIcon={Add}
+        onClick={() => setOpen(true)}
+      >
         {children}
       </Button>
       {open && (

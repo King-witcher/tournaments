@@ -1,5 +1,6 @@
 "use client";
 
+import { Add } from "@carbon/icons-react";
 import { useTranslations } from "next-intl";
 import { type RefObject, useRef, useState } from "react";
 
@@ -45,7 +46,7 @@ export function AddParticipantButton({
 
   return (
     <>
-      <Button ref={trigger} onClick={() => setOpen(true)}>
+      <Button ref={trigger} renderIcon={Add} onClick={() => setOpen(true)}>
         {t("add.open")}
       </Button>
       {open && (

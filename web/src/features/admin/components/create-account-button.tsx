@@ -1,5 +1,6 @@
 "use client";
 
+import { Add } from "@carbon/icons-react";
 import { useLocale, useTranslations } from "next-intl";
 import { type RefObject, useRef, useState } from "react";
 
@@ -41,6 +42,7 @@ export function CreateAccountButton() {
     <>
       <Button
         ref={trigger}
+        renderIcon={Add}
         onClick={() => {
           setCreated(undefined);
           setOpen(true);

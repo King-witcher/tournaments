@@ -1,5 +1,6 @@
 "use client";
 
+import { TrashCan } from "@carbon/icons-react";
 import { useTranslations } from "next-intl";
 
 import { useRouter } from "@/i18n/navigation";
@@ -55,7 +56,8 @@ export function RemoveScreenshotButton({
         title={t("removeTitle", { index, number: target.number })}
         question={t("removeQuestion")}
         pending={pending}
-        kind="danger--ghost"
+        renderIcon={TrashCan}
+        iconLabel={t("removeTitle", { index, number: target.number })}
         onConfirm={remove}
       >
         {t("remove")}

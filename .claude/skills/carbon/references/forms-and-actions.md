@@ -18,6 +18,8 @@
 
 **Ícone**: só quando ajuda (ícone de abrir fora para link externo, "+" em adicionar), o mesmo estilo em todo o grupo. Botão só com ícone (em geral ghost) leva o rótulo numa dica; danger não pode ser só ícone.
 
+No projeto ("Ícone em botão", `web/CLAUDE.md`): `Add` no botão que começa uma criação e o ícone do verbo universal (copiar, baixar, anexar, editar); sem ícone no botão vermelho com texto e no ⋯. A lixeira só com ícone, num item que se apaga (a captura de tela anexada), é ghost e não `danger`: a confirmação diz o que se perde, como a regra do Carbon quer.
+
 **Tamanhos**: `sm` 32, `md` 40, `lg` 48, `xl` 64, `2xl` 80 px; carregando, o botão mostra o inline loading no lugar do rótulo.
 
 No projeto: `Button` (`md` por padrão, `pending` sem `disabled`), `ButtonLink`, `ConfirmButton`, `ActionWithNote`, `FormActions` (primário à esquerda e "Cancelar" ao lado), `IconButton` sempre com `label` (`web/CLAUDE.md`, "Ação" e "Pending").

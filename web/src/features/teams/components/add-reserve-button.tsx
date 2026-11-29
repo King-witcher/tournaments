@@ -1,5 +1,6 @@
 "use client";
 
+import { Add } from "@carbon/icons-react";
 import { useTranslations } from "next-intl";
 import { type RefObject, useRef, useState } from "react";
 
@@ -46,6 +47,7 @@ export function AddReserveButton({ tenant, tournament, candidates }: Props) {
         ref={trigger}
         kind="tertiary"
         size="sm"
+        renderIcon={Add}
         aria-label={t("open")}
         onClick={() => setOpen(true)}
       >

@@ -5,6 +5,7 @@ import { type ReactNode, useRef, useState } from "react";
 
 import { Button, type ButtonKind, type ButtonSize } from "./button";
 import { ConfirmModal } from "./confirm-modal";
+import { IconButton } from "./icon-button";
 
 type Props = {
   /** Texto do botão; o mesmo vai no primário do Modal, para dizer o que acontece. */
@@ -24,6 +25,13 @@ type Props = {
   kind?: ButtonKind;
   size?: ButtonSize;
   renderIcon?: CarbonIconType;
+  /**
+   * Só o ícone (`renderIcon`, ghost), com este nome na dica: o item de uma
+   * lista cujo alvo o contexto já diz (a lixeira numa captura de tela). O nome
+   * diz o alvo ("Remover a captura de tela 2"); o `children` continua no
+   * primário do Modal.
+   */
+  iconLabel?: string;
   className?: string;
   /** O que vai valer, para conferir antes de confirmar (`ConfirmModal`, mais largo). */
   details?: ReactNode;
@@ -50,7 +58,8 @@ export function ConfirmButton({
   confirmSlug,
   kind,
   size = "sm",
-  renderIcon,
+  renderIcon: Icon,
+  iconLabel,
   className,
   details,
   extra,
@@ -67,18 +76,32 @@ export function ConfirmButton({
 
   return (
     <>
-      <Button
-        ref={trigger}
-        kind={kind ?? (destructive ? "danger--tertiary" : "tertiary")}
-        size={size}
-        pending={pending}
-        disabled={disabled}
-        renderIcon={renderIcon}
-        className={className}
-        onClick={() => setOpen(true)}
-      >
-        {children}
-      </Button>
+      {iconLabel && Icon ? (
+        <IconButton
+          ref={trigger}
+          label={iconLabel}
+          size={size}
+          pending={pending}
+          disabled={disabled}
+          className={className}
+          onClick={() => setOpen(true)}
+        >
+          <Icon />
+        </IconButton>
+      ) : (
+        <Button
+          ref={trigger}
+          kind={kind ?? (destructive ? "danger--tertiary" : "tertiary")}
+          size={size}
+          pending={pending}
+          disabled={disabled}
+          renderIcon={Icon}
+          className={className}
+          onClick={() => setOpen(true)}
+        >
+          {children}
+        </Button>
+      )}
       <ConfirmModal
         open={open}
         onClose={() => {
