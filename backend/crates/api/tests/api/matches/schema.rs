@@ -701,3 +701,68 @@ async fn a_draw_in_the_history_has_the_same_maps_each_and_no_winner() {
 async fn exec_sql(db: &PgPool, sql: &'static str) -> Result<u64, sqlx::Error> {
     Ok(sqlx::query(sql).execute(db).await?.rows_affected())
 }
+
+#[tokio::test]
+async fn a_corrected_champion_is_one_per_place_and_goes_with_the_map() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, _) = quake_br(&db).await;
+    let p = players(&app, &db, &ana, 2).await;
+    start(&app, &ana, copa(single(3, 3)), &[&p[0], &p[1]]).await;
+    let (tenant, tournament, seeded) = ids(&db, "copa").await;
+    let g = Game {
+        sides: (seeded[0], seeded[1]),
+        number: 1,
+        winner: seeded[0],
+        map: Some("awoken"),
+        frags: (Some(10), Some(5)),
+        status: "confirmed",
+        comment: None,
+    };
+    insert_game(&db, (tenant, tournament), g).await.unwrap();
+    let game = sqlx::query_scalar!(
+        "select id from match_games where tournament_id = $1",
+        tournament
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    let player_a = sqlx::query_scalar!(
+        "select user_id from match_game_players where game_id = $1 and side = 'a'",
+        game
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    let insert = |side: &'static str, player: Option<i64>| {
+        sqlx::query(
+            "insert into match_game_champions
+                 (tenant_id, tournament_id, game_id, side, player_id, champion_id)
+             values ($1, $2, $3, $4, $5, (select min(id) from champions))",
+        )
+        .bind(tenant)
+        .bind(tournament)
+        .bind(game)
+        .bind(side)
+        .bind(player)
+        .execute(&db)
+    };
+    insert("a", None).await.unwrap();
+    assert_eq!(
+        rejected(insert("a", None).await),
+        rule(UNIQUE, "match_game_champions_side_once")
+    );
+    // O jogador é da escalação do mapa, do lado dele.
+    assert_eq!(
+        rejected(insert("b", Some(player_a)).await),
+        rule(FOREIGN_KEY, "match_game_champions_player_fkey")
+    );
+    insert("a", Some(player_a)).await.unwrap();
+    exec(&db, &format!("delete from match_games where id = {game}"))
+        .await
+        .unwrap();
+    let left = sqlx::query_scalar!(r#"select count(*) as "n!" from match_game_champions"#)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+}

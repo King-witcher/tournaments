@@ -166,6 +166,7 @@ export function VetoRoomProvider({ token, initial, children }: Props) {
           canManage: room.role === "manager",
           hasUndo: false,
           hideEmptyMaps: true,
+          played: [],
           pending,
           error,
           actions,

@@ -31,21 +31,26 @@ export function GameVersus({ number, map: sent }: Props) {
   const names = useSideNames(detail);
   const veto = detail.veto;
   const game = veto?.games.find((g) => g.game === number);
-  const map = game?.map ?? sent;
+  // A organização pode ter corrigido o mapa jogado: vale o enviado, sem a
+  // origem que o veto deu ao dele.
+  const map = sent ?? game?.map;
   if (!map) return null;
-  const origin = game?.picked_by
-    ? t("pickedBy", { name: names[game.picked_by] })
-    : !game?.map
-      ? null
-      : veto?.map_mode === "veto"
-        ? isEvenSeries(detail.summary.best_of)
-          ? null
-          : t("decider")
-        : veto?.map_mode === "vote"
-          ? t("voted")
-          : veto?.map_mode === "random"
-            ? t("drawn")
-            : null;
+  const vetoed = !sent || sent.slug === game?.map?.slug;
+  const origin = !vetoed
+    ? null
+    : game?.picked_by
+      ? t("pickedBy", { name: names[game.picked_by] })
+      : !game?.map
+        ? null
+        : veto?.map_mode === "veto"
+          ? isEvenSeries(detail.summary.best_of)
+            ? null
+            : t("decider")
+          : veto?.map_mode === "vote"
+            ? t("voted")
+            : veto?.map_mode === "random"
+              ? t("drawn")
+              : null;
 
   return (
     <div className={styles.versus}>

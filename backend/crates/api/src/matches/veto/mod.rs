@@ -67,9 +67,11 @@ pub use clock::{VetoClock, VetoPass};
 pub use db::{Champion, NewVetoEvent};
 pub use due::{GRACE, any_due, apply_due, due_draws};
 pub use elsewhere::ready_in;
-pub use state::{Kind, MatchVeto, MatchVetoRow, Readiness, VetoLog, VetoRow, ev_side, turn_action};
-pub use types::{VetoChoice, VetoReadyBy, VetoStatus, VetoView};
-pub use view::{Board, Permissions, Shown, build, next_map, status, view};
+pub use state::{
+    Kind, MatchVeto, MatchVetoRow, Readiness, VetoLog, VetoRow, api_side, ev_side, turn_action,
+};
+pub use types::{ChampionRef, VetoChoice, VetoReadyBy, VetoStatus, VetoView};
+pub use view::{Board, Permissions, Shown, build, next_map, nickname, status, view};
 
 use super::stage::Stage;
 use crate::shared::ApiError;

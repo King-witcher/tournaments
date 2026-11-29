@@ -255,6 +255,8 @@
     "map": "Map",
     "aFrags": "Side A frags",
     "bFrags": "Side B frags",
+    "championA": "Side A champion",
+    "championB": "Side B champion",
     "result": "Result",
     "teams": "Teams",
     "teamIds": "Seeding",

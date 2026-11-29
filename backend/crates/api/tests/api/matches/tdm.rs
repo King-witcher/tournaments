@@ -468,6 +468,44 @@ async fn a_sent_game_does_not_reopen_the_picks_for_a_substitute() {
 }
 
 #[tokio::test]
+async fn the_organizer_corrects_the_champion_of_one_player() {
+    let (db, _lease) = crate::db::test_db().await;
+    let (app, ana, p) = final_2v2(&db, 0, json!({})).await;
+    for who in &p {
+        ready(&app, who).await;
+    }
+    for (who, champion) in [
+        (&p[0], "anarki"),
+        (&p[1], "athena"),
+        (&p[2], "anarki"),
+        (&p[3], "athena"),
+    ] {
+        ok(&app, who, 1, champion).await;
+    }
+    let (status, body) = report(&app, &p[0], KEY, 1, game("a", "awoken")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let uri = format!("{COPA}/matches/{KEY}/games/1");
+    let correct = |side: &str, user: i64| {
+        json!({
+            "game": game("a", "awoken"),
+            "champions": [{ "side": side, "user_id": user, "champion": "clutch" }]
+        })
+    };
+    let (status, d) = put(&app, &uri, &ana, correct("a", p[1].id)).await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    let played = &d["games"][0]["champions"];
+    assert_eq!(played.as_array().unwrap().len(), 1, "{played}");
+    assert_eq!(played[0]["user_id"], p[1].id);
+    assert_eq!(played[0]["champion"]["slug"], "clutch");
+    // O pick do draft fica como foi.
+    assert!(picks(&d, 1).contains(&(p[1].id, "athena".to_owned())));
+    // O jogador é do lado dele.
+    let (status, body) = put(&app, &uri, &ana, correct("b", p[1].id)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["error"], "match.champion_slot_unknown");
+}
+
+#[tokio::test]
 async fn the_screen_says_when_the_rule_gave_way() {
     // 2v2 md3, regra do time na série, pool de 3 campeões ativos: para a
     // partida 2, o time A tem só um livre; quem escolhe por último fica com a

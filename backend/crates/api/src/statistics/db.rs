@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use sqlx::PgPool;
 
-use super::tally::{Game, Kind, Named, Pools, Series, SeriesKey, VetoRow};
+use super::tally::{self, Game, Kind, Named, Played, Pools, Series, SeriesKey, VetoRow};
 use crate::{tenants::TenantId, tournaments::TournamentId};
 
 /// O que a contagem lê de um conjunto de torneios (ou de uma fase).
@@ -87,7 +87,8 @@ fn key(tournament: i64, stage: i16, match_key: String) -> SeriesKey {
     (tournament, stage, match_key)
 }
 
-/// Mapas confirmados, séries decididas, o histórico do veto e os pools dos
+/// Mapas confirmados, séries decididas, o histórico do veto (com os picks
+/// que a organização corrigiu trocados pelo campeão que jogou) e os pools dos
 /// torneios `tournaments` (só da fase `stage`, se vier).
 pub async fn load(
     db: &PgPool,
@@ -128,6 +129,19 @@ pub async fn load(
            where tournament_id = any($1) and ($2::smallint is null or stage = $2)
              and kind in ('begin', 'game', 'ban', 'pick', 'vote', 'undo')
            order by id"#,
+        tournaments,
+        stage
+    )
+    .fetch_all(db)
+    .await?;
+    let played_rows = sqlx::query!(
+        r#"select g.tournament_id, g.stage, g.match_key, g.number,
+                  case when c.side = 'a' then g.side_a else g.side_b end as "team!",
+                  c.player_id, c.champion_id
+           from match_game_champions c
+           join match_games g on g.id = c.game_id
+           where g.tournament_id = any($1) and ($2::smallint is null or g.stage = $2)
+             and g.status = 'confirmed'"#,
         tournaments,
         stage
     )
@@ -175,7 +189,7 @@ pub async fn load(
             }
         })
         .collect();
-    let veto = veto_rows
+    let mut veto: Vec<VetoRow> = veto_rows
         .into_iter()
         .filter_map(|r| {
             let kind = match r.kind.as_str() {
@@ -205,6 +219,17 @@ pub async fn load(
             })
         })
         .collect();
+    let played: Vec<Played> = played_rows
+        .into_iter()
+        .map(|r| Played {
+            series: key(r.tournament_id, r.stage, r.match_key),
+            number: r.number,
+            team: r.team,
+            player: r.player_id,
+            champion: r.champion_id,
+        })
+        .collect();
+    tally::correct(&mut veto, &played);
     let mut pools: Pools = HashMap::new();
     for r in pool_rows {
         pools.entry(r.tournament_id).or_default().push(r.map_id);

@@ -4,6 +4,7 @@ import { useRealtimeHub } from "@/features/realtime/hooks/use-realtime-hub";
 import { useRouter } from "@/i18n/navigation";
 import { callApi } from "@/shared/api/call";
 import { api } from "@/shared/api/client";
+import type { components } from "@/shared/api/schema";
 import { useApiErrorMessage } from "@/shared/api/use-api-error-message";
 import { focusIfLost } from "@/shared/lib/focus";
 import {
@@ -18,6 +19,8 @@ type Sent = {
   game: Parameters<typeof gameInput>[0];
   /** Nota no histórico, só da organização. */
   comment: string;
+  /** Na correção da organização: o campeão que jogou cada lugar do draft. */
+  champions?: components["schemas"]["ChampionPlayed"][];
 };
 
 /**
@@ -46,7 +49,7 @@ export function useSendGame(
   // Solta quando a API responde (o mesmo formulário pode servir ao mapa seguinte).
   const busy = useRef(false);
   const [error, dispatch, pending] = useActionState<string | undefined, Sent>(
-    async (_previous, { game, comment }) => {
+    async (_previous, { game, comment, champions }) => {
       const params = gameParams(target, number);
       const body = gameInput(game);
       const headers = hub?.originHeaders();
@@ -70,7 +73,11 @@ export function useSendGame(
                   "/tenants/{slug}/tournaments/{tournament}/matches/{match}/games/{game}",
                   {
                     params,
-                    body: { game: body, comment: comment.trim() || null },
+                    body: {
+                      game: body,
+                      comment: comment.trim() || null,
+                      champions: champions?.length ? champions : null,
+                    },
                     headers,
                   },
                 ),

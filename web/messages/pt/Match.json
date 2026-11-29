@@ -111,6 +111,7 @@
   "form": {
     "map": "Mapa jogado",
     "chooseMap": "Escolha o mapa…",
+    "champion": "Campeão de {name}",
     "score": "Placar",
     "fragsRange": "De {min} a {max}.",
     "tied": "O placar não pode empatar.",
@@ -130,6 +131,7 @@
     "note": "Nota",
     "correct": "Corrigir",
     "correctHint": "A chave acompanha a correção. Partidas que ficarem depois da decisão da série são anuladas.",
+    "championsHint": "O campeão corrigido conta nas estatísticas, mesmo banido ou repetido. O draft fica como foi.",
     "more": "Mais ações da partida {number}"
   },
   "veto": {
@@ -257,7 +259,9 @@
       "hidden": "escolheu",
       "captain": "Capitão",
       "order": "{order}º",
-      "pickedBy": "por {name}"
+      "pickedBy": "por {name}",
+      "corrected": "corrigido",
+      "playedAs": "jogou com {champion}"
     },
     "blindPick": "Todos <b>escolhem</b> ao mesmo tempo. Os campeões aparecem quando todos terminarem.",
     "blindPickYours": "<b>Escolha</b> um campeão para cada partida. A escolha é definitiva, e o outro lado só a vê quando todos terminarem.",

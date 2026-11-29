@@ -3026,6 +3026,20 @@ export interface components {
          * @enum {string}
          */
         BracketPart: "winners" | "losers" | "grand_final" | "round_robin" | "swiss" | "placement";
+        /** @description O campeão jogado num lugar do draft do mapa. */
+        ChampionPlayed: {
+            /**
+             * @description Slug do campeão (qualquer um do site, mesmo banido na série).
+             * @example sorlag
+             */
+            champion: string;
+            side: components["schemas"]["Side"];
+            /**
+             * Format: int64
+             * @description Nos times, o jogador do pick (`team_picks.user_id`); ausente no duelo.
+             */
+            user_id?: number | null;
+        };
         ChampionRef: {
             name: string;
             slug: string;
@@ -3740,6 +3754,16 @@ export interface components {
             /** Format: int64 */
             user_id: number;
         };
+        /** @description O campeão que jogou num lugar do draft, corrigido pela organização. */
+        GameChampion: {
+            champion: components["schemas"]["ChampionRef"];
+            side: components["schemas"]["Side"];
+            /**
+             * Format: int64
+             * @description Nos times, o jogador (`team_picks.user_id`); `null` no duelo.
+             */
+            user_id?: number | null;
+        };
         /** @description Um mapa da série. */
         GameDetail: {
             /**
@@ -3755,6 +3779,12 @@ export interface components {
              *     ainda vale (até a próxima série de um dos lados começar).
              */
             can_contest: boolean;
+            /**
+             * @description Os campeões que a organização corrigiu: o que jogou no lugar do pick
+             *     do draft (`veto.games`), por lugar. Só os corrigidos; o resto jogou
+             *     com o do draft.
+             */
+            champions: components["schemas"]["GameChampion"][];
             /**
              * Format: date-time
              * @description Pendente: até quando o outro time confirma ou alguém contesta;
@@ -5725,6 +5755,13 @@ export interface components {
         };
         /** @description O mapa que o organizador lança ou corrige, já confirmado. */
         SetGame: {
+            /**
+             * @description Só no mapa que já existe: o campeão que de fato jogou cada lugar do
+             *     draft que vier (os outros ficam como estão). Igual ao pick, desfaz a
+             *     correção. Não confere ban nem repetição: diz o que aconteceu, e vale
+             *     para as estatísticas e a tela, não para o draft.
+             */
+            champions?: components["schemas"]["ChampionPlayed"][] | null;
             /** @description Nota opcional no histórico, até 280 caracteres. */
             comment?: string | null;
             game: components["schemas"]["GameInput"];
@@ -14414,7 +14451,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Mapa definido pelo organizador, já confirmado: o próximo da série, ou no lugar de um enviado (resolve o contestado, corrige o confirmado, também com o torneio encerrado). Os mapas que ficam depois da decisão da série são anulados. Se a série decidida muda, a chave é refeita; se fica sem decisão, reabre */
+            /** @description Mapa definido pelo organizador, já confirmado: o próximo da série, ou no lugar de um enviado (resolve o contestado, corrige o confirmado, também com o torneio encerrado; a correção mantém a hora da confirmação). Com `champions`, no mapa que já existe, o campeão que de fato jogou cada lugar do draft, sem conferir ban nem repetição; o confirmado que só muda nos campeões fica como estava. Os mapas que ficam depois da decisão da série são anulados. Se a série decidida muda, a chave é refeita; se fica sem decisão, reabre */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -14459,7 +14496,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description Os do envio (match.map_required, match.map_unknown, match.map_repeated, match.frags_invalid {min, max}, match.game_tied {game}: frags iguais), match.comment_invalid, request.invalid_body */
+            /** @description Os do envio (match.map_required, match.map_unknown, match.map_repeated, match.frags_invalid {min, max}, match.game_tied {game}: frags iguais), match.champion_slot_unknown (lugar que o draft do mapa não tem, repetido, ou o mapa ainda não existe), match.champion_unknown, match.comment_invalid, request.invalid_body */
             422: {
                 headers: {
                     [name: string]: unknown;

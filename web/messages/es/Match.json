@@ -111,6 +111,7 @@
   "form": {
     "map": "Mapa jugado",
     "chooseMap": "Elige el mapa…",
+    "champion": "Campeón de {name}",
     "score": "Marcador",
     "fragsRange": "De {min} a {max}.",
     "tied": "El marcador no puede empatar.",
@@ -130,6 +131,7 @@
     "note": "Nota",
     "correct": "Corregir",
     "correctHint": "La llave sigue la corrección. Las partidas que queden después de la decisión de la serie se anulan.",
+    "championsHint": "El campeón corregido cuenta en las estadísticas, aunque esté baneado o repetido. El draft queda como fue.",
     "more": "Más acciones de la partida {number}"
   },
   "veto": {
@@ -257,7 +259,9 @@
       "hidden": "eligió",
       "captain": "Capitán",
       "order": "{order}º",
-      "pickedBy": "por {name}"
+      "pickedBy": "por {name}",
+      "corrected": "corregido",
+      "playedAs": "jugó con {champion}"
     },
     "blindPick": "Todos <b>eligen</b> al mismo tiempo. Los campeones aparecen cuando todos terminan.",
     "blindPickYours": "<b>Elige</b> un campeón para cada partida. La elección es definitiva, y el otro lado solo la ve cuando todos terminan.",

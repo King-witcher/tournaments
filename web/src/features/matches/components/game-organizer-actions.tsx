@@ -12,8 +12,9 @@ import { Button, type ButtonKind } from "@/shared/ui/button";
 import { Stack } from "@/shared/ui/carbon/stack";
 import { ErrorText } from "@/shared/ui/error-text";
 import { Notice } from "@/shared/ui/notice";
-import { useMarkMine } from "../hooks/use-live-match";
+import { useLiveMatch, useMarkMine } from "../hooks/use-live-match";
 import { gameParams, gameRowId, type MatchTarget } from "../lib/match-target";
+import { championOptions, championSlots } from "../lib/played-champions";
 import { GameForm } from "./game-form";
 import styles from "./game-organizer-actions.module.scss";
 import { GameOrganizerMenu } from "./game-organizer-menu";
@@ -37,7 +38,7 @@ type Props = {
  * (o primário), manter e lançar outro; sem ele, lançar outro é o primário;
  * anular fica no fim (`GameOrganizerMenu`). Nas outras, confirmar agora a
  * pendente e, no ⋯, o raro. Outro resultado e a correção abrem o formulário no
- * próprio cartão.
+ * próprio cartão, com o campeão que jogou cada lugar do draft.
  */
 export function GameOrganizerActions({
   target,
@@ -52,6 +53,12 @@ export function GameOrganizerActions({
   const tForm = useTranslations("Match.form");
   const router = useRouter();
   const markMine = useMarkMine();
+  const { detail } = useLiveMatch();
+  const veto = detail.veto;
+  const slots = championSlots(
+    veto?.games.find((g) => g.game === game.number),
+    game,
+  );
   const { runAs, buttonFor, pending, error } = useApiAction();
   const [editing, setEditing] = useState(false);
   const contested = game.status === "contested";
@@ -108,6 +115,7 @@ export function GameOrganizerActions({
         {game.status === "confirmed" && (
           <Notice kind="info">{t("correctHint")}</Notice>
         )}
+        {slots.length > 0 && <Notice kind="info">{t("championsHint")}</Notice>}
         <GameForm
           target={target}
           number={game.number}
@@ -119,6 +127,14 @@ export function GameOrganizerActions({
             a: game.a_frags ?? null,
             b: game.b_frags ?? null,
           }}
+          champions={
+            slots.length > 0
+              ? {
+                  slots,
+                  options: championOptions(veto?.champions ?? [], slots),
+                }
+              : undefined
+          }
           submitLabel={tForm("save", { number: game.number })}
           onDone={close}
           onCancel={close}

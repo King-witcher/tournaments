@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into match_game_champions\n                       (tenant_id, tournament_id, game_id, side, player_id, champion_id,\n                        corrected_by)\n                   values ($1, $2, $3, $4, $5, $6, $7)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8",
+        "Int8",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cf77fd5e9a0f7a9202d4a438fcb8f5c5be74120f405457d4022928926fa3f823"
+}

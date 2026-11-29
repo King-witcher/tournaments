@@ -134,7 +134,13 @@ pub async fn stage_rows(
                                  g.contest_comment, g.confirmed_via, g.confirmed_at,
                                  g.contest_map_id, pm.slug as contest_map_slug,
                                  pm.name as contest_map_name, g.contest_a_frags,
-                                 g.contest_b_frags
+                                 g.contest_b_frags,
+                                 coalesce((
+                                     select json_agg(c order by c.side, c.player_id) from (
+                                         select x.side, x.player_id, x.champion_id, h.slug, h.name
+                                         from match_game_champions x
+                                         join champions h on h.id = x.champion_id
+                                         where x.game_id = g.id) c), '[]') as champions
                           from match_games g
                           left join maps m on m.id = g.map_id
                           left join maps pm on pm.id = g.contest_map_id

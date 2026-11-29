@@ -12,7 +12,10 @@ use sqlx::{PgConnection, PgPool};
 
 use super::MatchRef;
 use crate::{
-    matches::result::{Confirmation, Side},
+    matches::{
+        played::Write,
+        result::{Confirmation, Side},
+    },
     shared::ApiError,
     tenants::TenantId,
     tournaments::TournamentId,
@@ -97,7 +100,8 @@ pub async fn insert_report(
 }
 
 /// O organizador `by` lança o mapa, já confirmado: novo ou no lugar do que
-/// havia com o mesmo número. 409 `match.lineup_unknown`: um lado é o time
+/// havia com o mesmo número. A correção de um mapa já confirmado mantém a
+/// hora da confirmação (a ordem do rating não muda). 409 `match.lineup_unknown`: um lado é o time
 /// desistido que deu todos os jogadores a outros times sem nunca ter jogado
 /// um mapa (sem escalação para o mapa novo; `match_games_lineup`).
 pub async fn put_game(
@@ -122,7 +126,8 @@ pub async fn put_game(
                contested_at = null, contest_comment = null, contest_notify_at = null,
                contest_map_id = null, contest_a_frags = null, contest_b_frags = null,
                confirmed_via = 'organizer', confirmed_by = excluded.confirmed_by,
-               confirmed_at = now()"#,
+               confirmed_at = case when match_games.status = 'confirmed'
+                                   then match_games.confirmed_at else now() end"#,
         at.tenant.get(),
         at.tournament.get(),
         at.stage,
@@ -144,6 +149,47 @@ pub async fn put_game(
         }
         other => other.map(|_| ()).map_err(Into::into),
     }
+}
+
+/// Grava as correções de campeão do mapa `game_id` (`played::plan`), de
+/// `by`.
+pub async fn set_champions(
+    conn: &mut PgConnection,
+    at: &MatchRef<'_>,
+    game_id: i64,
+    writes: &[Write],
+    by: i64,
+) -> Result<(), sqlx::Error> {
+    for w in writes {
+        let (Write::Set { slot, .. } | Write::Clear { slot }) = w;
+        sqlx::query!(
+            r#"delete from match_game_champions
+               where game_id = $1 and side = $2 and player_id is not distinct from $3"#,
+            game_id,
+            slot.side.as_str(),
+            slot.player
+        )
+        .execute(&mut *conn)
+        .await?;
+        if let Write::Set { slot, champion } = w {
+            sqlx::query!(
+                r#"insert into match_game_champions
+                       (tenant_id, tournament_id, game_id, side, player_id, champion_id,
+                        corrected_by)
+                   values ($1, $2, $3, $4, $5, $6, $7)"#,
+                at.tenant.get(),
+                at.tournament.get(),
+                game_id,
+                slot.side.as_str(),
+                slot.player,
+                champion.0,
+                by
+            )
+            .execute(&mut *conn)
+            .await?;
+        }
+    }
+    Ok(())
 }
 
 /// Confirma o mapa pendente ou contestado `id` (`via` o adversário ou o

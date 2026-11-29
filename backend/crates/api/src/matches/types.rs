@@ -6,7 +6,7 @@ use super::{
     games::GameStatus,
     key::MatchKey,
     result::{Confirmation, Side},
-    veto::{VetoStatus, VetoView},
+    veto::{ChampionRef, VetoStatus, VetoView},
 };
 use crate::{
     teams::{Team, TeamMember},
@@ -478,6 +478,19 @@ pub struct GameDetail {
     /// O que este mapa espera de quem vê (`respond`, `await_opponent`,
     /// `await_organizer`, `resolve`).
     pub task: Option<ViewerTask>,
+    /// Os campeões que a organização corrigiu: o que jogou no lugar do pick
+    /// do draft (`veto.games`), por lugar. Só os corrigidos; o resto jogou
+    /// com o do draft.
+    pub champions: Vec<GameChampion>,
+}
+
+/// O campeão que jogou num lugar do draft, corrigido pela organização.
+#[derive(Serialize, ToSchema)]
+pub struct GameChampion {
+    pub side: Side,
+    /// Nos times, o jogador (`team_picks.user_id`); `null` no duelo.
+    pub user_id: Option<i64>,
+    pub champion: ChampionRef,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -601,9 +614,27 @@ pub struct GameInput {
 #[derive(Deserialize, ToSchema)]
 pub struct SetGame {
     pub game: GameInput,
+    /// Só no mapa que já existe: o campeão que de fato jogou cada lugar do
+    /// draft que vier (os outros ficam como estão). Igual ao pick, desfaz a
+    /// correção. Não confere ban nem repetição: diz o que aconteceu, e vale
+    /// para as estatísticas e a tela, não para o draft.
+    #[serde(default)]
+    pub champions: Option<Vec<ChampionPlayed>>,
     /// Nota opcional no histórico, até 280 caracteres.
     #[serde(default)]
     pub comment: Option<String>,
+}
+
+/// O campeão jogado num lugar do draft do mapa.
+#[derive(Deserialize, ToSchema)]
+pub struct ChampionPlayed {
+    pub side: Side,
+    /// Nos times, o jogador do pick (`team_picks.user_id`); ausente no duelo.
+    #[serde(default)]
+    pub user_id: Option<i64>,
+    /// Slug do campeão (qualquer um do site, mesmo banido na série).
+    #[schema(example = "sorlag")]
+    pub champion: String,
 }
 
 /// Anular o último mapa para ser jogado de novo.

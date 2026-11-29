@@ -2,7 +2,8 @@
 @use "@carbon/react/scss/theme";
 @use "@carbon/react/scss/type";
 
-// TDM: um jogador por linha, o retrato à esquerda e o apelido ao lado.
+// TDM: um jogador por linha, o retrato do lado do mapa (que fica entre os
+// lados) e o apelido do lado de fora: no lado A, espelhado.
 .players {
   display: flex;
   flex-direction: column;
@@ -82,4 +83,18 @@
 
 .choosing {
   font-style: italic;
+}
+
+// O lado A espelhado: o retrato do lado do mapa.
+.a .player {
+  flex-direction: row-reverse;
+}
+
+.a .text {
+  align-items: flex-end;
+  text-align: end;
+}
+
+.a .nick {
+  justify-content: flex-end;
 }

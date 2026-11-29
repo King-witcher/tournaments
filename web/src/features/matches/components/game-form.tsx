@@ -16,10 +16,14 @@ import {
   type GameValues,
   type MatchTarget,
 } from "../lib/match-target";
+import { type ChampionSlot, slotKey } from "../lib/played-champions";
 import { validScore } from "../lib/score";
+import { ChampionFields } from "./champion-fields";
 import styles from "./game-form.module.scss";
 import { MapSelect } from "./map-select";
 import { ScoreFields } from "./score-fields";
+
+type ChampionRef = components["schemas"]["ChampionRef"];
 
 type Props = {
   target: MatchTarget;
@@ -48,6 +52,11 @@ type Props = {
    * que já mostra o mapa do veto (sem a frase do mapa).
    */
   card?: boolean;
+  /**
+   * Na correção da organização, os lugares do draft do mapa (`championSlots`)
+   * e os campeões que cabem: um campo por lugar, enviado junto.
+   */
+  champions?: { slots: ChampionSlot[]; options: ChampionRef[] };
 };
 
 /**
@@ -60,10 +69,16 @@ export function GameForm(props: Props) {
   const { target, number, mode, names, maps, initial, fixedMap } = props;
   const { beforeSubmit, submitLabel, onDone, onCancel, focusOnMount, card } =
     props;
+  const { champions } = props;
   const t = useTranslations("Match.form");
   const form = useRef<HTMLFormElement>(null);
   const [game, setGame] = useState<GameValues>(initial ?? EMPTY_GAME);
   const [comment, setComment] = useState("");
+  const [played, setPlayed] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (champions?.slots ?? []).map((s) => [slotKey(s), s.played.slug]),
+    ),
+  );
   const { error, pending, send } = useSendGame(target, number, mode, () => {
     setGame(EMPTY_GAME);
     onDone?.();
@@ -86,7 +101,17 @@ export function GameForm(props: Props) {
       ref={form}
       className={card ? undefined : styles.form}
       onSubmit={submitAction(
-        () => score && send({ game: { map, ...score }, comment }),
+        () =>
+          score &&
+          send({
+            game: { map, ...score },
+            comment,
+            champions: champions?.slots.map((s) => ({
+              side: s.side,
+              user_id: s.userId,
+              champion: played[slotKey(s)],
+            })),
+          }),
       )}
     >
       <Stack gap={6}>
@@ -112,6 +137,15 @@ export function GameForm(props: Props) {
           onChange={(side, value) => setGame({ ...game, [side]: value })}
           aligned={card}
         />
+        {champions && champions.slots.length > 0 && (
+          <ChampionFields
+            slots={champions.slots}
+            options={champions.options}
+            names={names}
+            values={played}
+            onChange={(key, slug) => setPlayed({ ...played, [key]: slug })}
+          />
+        )}
         {mode === "organizer" && (
           <TextInput
             labelText={t("comment")}

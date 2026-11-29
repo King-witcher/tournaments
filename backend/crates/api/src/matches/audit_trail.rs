@@ -2,13 +2,17 @@
 //! jogador faz já fica no histórico da série, e não entra): o alvo é a série,
 //! pela chave pública (`details.match_key`, com o número do mapa em
 //! `details.game`), e o resultado de um mapa vai nos nomes do `GameInput`
-//! (`map`, `a_frags`, `b_frags`), para o antes/depois.
+//! (`map`, `a_frags`, `b_frags`), para o antes/depois, e o campeão corrigido
+//! em `champions.<lado>` (`champion_changes`).
 
 use serde_json::{Value, json};
+
+use engine::core::ChampionId;
 
 use super::{
     games::StoredGame,
     key::MatchKey,
+    played,
     result::{Side, StoredResult},
     types::GameInput,
 };
@@ -72,6 +76,30 @@ pub fn game_changes(before: Option<&StoredGame>, after: &GameInput) -> Changes {
         "b_frags": after.b_frags,
     });
     Changes::between(&stored(before), &after)
+}
+
+/// `changes` com as trocas de campeão (`played::plan`): `champions.a` no
+/// duelo e `champions.a.<id do jogador>` nos times, com o nome do campeão
+/// (nos times, depois do apelido: "Ana: Sorlag").
+pub fn champion_changes(
+    mut changes: Changes,
+    swaps: &[played::Change],
+    champion: impl Fn(ChampionId) -> String,
+    nickname: impl Fn(i64) -> String,
+) -> Changes {
+    for c in swaps {
+        let side = c.slot.side.as_str();
+        let (field, label) = match c.slot.player {
+            Some(p) => (format!("champions.{side}.{p}"), Some(nickname(p))),
+            None => (format!("champions.{side}"), None),
+        };
+        let named = |id| match &label {
+            Some(nick) => format!("{nick}: {}", champion(id)),
+            None => champion(id),
+        };
+        changes = changes.set(&field, named(c.from), named(c.to));
+    }
+    changes
 }
 
 /// O mapa como está (o que a organização confirmou), em `details.result`.

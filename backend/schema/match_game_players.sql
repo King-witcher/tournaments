@@ -7,6 +7,8 @@ create table match_game_players (
     side text not null,
     user_id bigint not null,
     constraint match_game_players_pkey PRIMARY KEY (game_id, user_id),
+    -- Alvo da chave estrangeira de match_game_champions: o jogador com o lado dele no mapa.
+    constraint match_game_players_side_key UNIQUE (game_id, user_id, side),
     constraint match_game_players_tenant_id_tournament_id_fkey FOREIGN KEY (tenant_id, tournament_id) REFERENCES tournaments(tenant_id, id) ON DELETE CASCADE,
     constraint match_game_players_tournament_id_game_id_fkey FOREIGN KEY (tournament_id, game_id) REFERENCES match_games(tournament_id, id) ON DELETE CASCADE,
     constraint match_game_players_tournament_id_user_id_fkey FOREIGN KEY (tournament_id, user_id) REFERENCES participants(tournament_id, user_id),

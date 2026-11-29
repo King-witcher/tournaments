@@ -127,6 +127,7 @@ export function LiveMatchProvider({
       canManage: detail.can_manage,
       hasUndo: true,
       hideEmptyMaps: false,
+      played: detail.games,
       pending,
       error,
       actions,

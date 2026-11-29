@@ -215,7 +215,7 @@ const fn action(a: ev::Action) -> VetoAction {
 
 /// O apelido de `player` (TDM): de quem está num time da chave, ou de quem
 /// escolheu no veto e depois saiu do time.
-fn nickname(stage: &Stage, mv: Option<&MatchVeto>, player: PlayerId) -> String {
+pub fn nickname(stage: &Stage, mv: Option<&MatchVeto>, player: PlayerId) -> String {
     stage
         .entrants
         .iter()

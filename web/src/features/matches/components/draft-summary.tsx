@@ -16,12 +16,13 @@ import styles from "./draft-summary.module.scss";
  * `current` destaca a partida da vez. Cada ban e cada pick leva o número do
  * passo no draft, contado junto ("1º" a "4º" nos bans, "5º" em diante nos
  * picks), menos os picks às cegas, feitos ao mesmo tempo; o que o capitão
- * escolheu por um colega diz por quem. A partida que a série decidida não
- * jogou fica, com o que o veto escolheu para ela e "Não jogada".
+ * escolheu por um colega diz por quem, e o que a organização corrigiu, com
+ * quem jogou. A partida que a série decidida não jogou fica, com o que o
+ * veto escolheu para ela e "Não jogada".
  */
 export function DraftSummary({ current }: { current?: number }) {
   const t = useTranslations("Match.veto.draft");
-  const { veto, mine, names, viewerId, hideEmptyMaps } = useVetoBoard();
+  const { veto, mine, names, viewerId, hideEmptyMaps, played } = useVetoBoard();
   if (!veto) return null;
   const head = (side: "a" | "b") => (
     <th scope="col">
@@ -86,6 +87,7 @@ export function DraftSummary({ current }: { current?: number }) {
             picks={order.picks}
             current={g.game === current}
             hideEmptyMap={hideEmptyMaps}
+            played={played.find((p) => p.number === g.game)}
           />
         ))}
       </tbody>

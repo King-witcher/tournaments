@@ -16,9 +16,9 @@ use super::{
     tasks, ties,
     types::{
         BracketMatch, BracketPart, ContestProposal, EventActor, EventKind, EventOutcome,
-        GameDetail, MapRef, MatchEvent, MatchResult, MatchSide, MatchState, PendingTieGroup,
-        SideSource, SourceOutcome, Standing, TableCriterion, TableRow, TournamentBracket,
-        ViewerTask,
+        GameChampion, GameDetail, MapRef, MatchEvent, MatchResult, MatchSide, MatchState,
+        PendingTieGroup, SideSource, SourceOutcome, Standing, TableCriterion, TableRow,
+        TournamentBracket, ViewerTask,
     },
     veto,
 };
@@ -390,6 +390,18 @@ pub fn game(g: &StoredGame, extra: GameExtra, lineup: &[LineupRow]) -> GameDetai
         confirmed_via: g.confirmed_via,
         confirmed_at: g.confirmed_at,
         task: extra.task,
+        champions: g
+            .champions
+            .iter()
+            .map(|c| GameChampion {
+                side: c.side,
+                user_id: c.player_id,
+                champion: veto::ChampionRef {
+                    slug: c.slug.clone(),
+                    name: c.name.clone(),
+                },
+            })
+            .collect(),
     }
 }
 

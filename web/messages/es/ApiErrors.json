@@ -187,6 +187,8 @@
     "frags_invalid": "Los frags van de {min} a {max}.",
     "map_unknown": "Mapa desconocido.",
     "map_repeated": "Ese mapa ya se jugó en esta serie.",
+    "champion_slot_unknown": "Ese lugar no existe en el draft de esta partida.",
+    "champion_unknown": "Campeón desconocido.",
     "game_tied": "Los frags de la partida {game} no pueden empatar.",
     "already_confirmed": "Esta partida ya fue confirmada.",
     "already_contested": "Esta partida ya fue impugnada.",

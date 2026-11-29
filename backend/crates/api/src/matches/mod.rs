@@ -4,7 +4,8 @@
 //! confirmado, `contest`), o capitão adversário aceitar a contestação (`accept`;
 //! a organização é avisada depois, se ninguém resolver, pelo agendador,
 //! `contest_notice`), e o organizador lançar ou corrigir mapas e dar
-//! W.O. na série (`manage`) ou anular um mapa para ser jogado de novo
+//! W.O. na série (`manage`; com o campeão que de fato jogou cada lugar do
+//! draft, `played`, que não mexe no veto) ou anular um mapa para ser jogado de novo
 //! (`replay`). A série decidida que muda (correção ou contestação tardia) é
 //! conferida e gravada em `correction`.
 //!
@@ -76,6 +77,7 @@ mod key;
 mod manage;
 mod mine;
 mod outcome;
+mod played;
 mod progress;
 mod release;
 mod replay;

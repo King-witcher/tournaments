@@ -111,6 +111,7 @@
   "form": {
     "map": "Map played",
     "chooseMap": "Choose the map…",
+    "champion": "{name}’s champion",
     "score": "Score",
     "fragsRange": "From {min} to {max}.",
     "tied": "The score can't be tied.",
@@ -130,6 +131,7 @@
     "note": "Note",
     "correct": "Correct",
     "correctHint": "The bracket follows the correction. Games that fall after the match is decided are voided.",
+    "championsHint": "The corrected champion counts in the statistics, even if banned or repeated. The draft stays as it was.",
     "more": "More actions for game {number}"
   },
   "veto": {
@@ -257,7 +259,9 @@
       "hidden": "picked",
       "captain": "Captain",
       "order": "{order, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
-      "pickedBy": "by {name}"
+      "pickedBy": "by {name}",
+      "corrected": "corrected",
+      "playedAs": "played {champion}"
     },
     "blindPick": "Everyone <b>picks</b> at the same time. Champions appear when everyone finishes.",
     "blindPickYours": "<b>Pick</b> a champion for each game. Your picks are final, and the other side only sees them when everyone finishes.",

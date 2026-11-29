@@ -22,7 +22,8 @@ type Props = {
 /**
  * Um lado no cartão da partida, na coluna dele (a mesma do placar embaixo):
  * o nome, com "Você" no de quem vê e a marca de quem saiu, e o campeão (no
- * TDM, o de cada jogador; sem draft, os jogadores do time, com o capitão marcado).
+ * TDM, o de cada jogador; o que jogou, quando a organização corrigiu; sem
+ * draft, os jogadores do time, com o capitão marcado).
  */
 export function GameCardSide({ side, number }: Props) {
   const t = useTranslations("Match.veto.draft");
@@ -55,6 +56,10 @@ export function GameCardSide({ side, number }: Props) {
           side={side}
           viewerId={viewerId}
           size="lg"
+          played={{
+            game: detail.games.find((g) => g.number === number),
+            as: "champion",
+          }}
         />
       )}
       {!picks && team && team.members.length > 1 && (

@@ -262,3 +262,42 @@ fn a_person_counts_only_own_champion_picks_in_a_team() {
     assert_eq!(slugs, ["m8"]);
     assert_eq!(f.maps.iter().map(|m| m.played).sum::<i32>(), 2);
 }
+
+#[test]
+fn a_corrected_pick_counts_as_the_champion_that_played() {
+    let (games, series, mut veto, pools) = bo3();
+    veto.push(champion_step("s", Kind::Pick, A, 7, Some(1)));
+    veto.push(champion_step("s", Kind::Pick, B, 8, Some(1)));
+    veto.push(VetoRow {
+        player: Some(100),
+        ..champion_step("s", Kind::Pick, A, 7, Some(2))
+    });
+    let played = [
+        // O duelo pelo lado; nos times, só o pick do mesmo jogador.
+        Played {
+            series: key("s"),
+            number: 1,
+            team: A,
+            player: None,
+            champion: 9,
+        },
+        Played {
+            series: key("s"),
+            number: 2,
+            team: A,
+            player: Some(101),
+            champion: 9,
+        },
+    ];
+    correct(&mut veto, &played);
+    let champions: Vec<i64> = veto.iter().filter_map(|r| r.champion).collect();
+    assert_eq!(champions, [9, 8, 7]);
+    let s = overall(&games, &series, &veto, &pools, &names(5), &names(9));
+    let picked: HashMap<&str, (i32, i32)> = s
+        .champions
+        .iter()
+        .map(|c| (c.slug.as_str(), (c.picked, c.wins)))
+        .collect();
+    assert_eq!(picked["m9"], (1, 1));
+    assert_eq!(picked["m7"], (1, 1));
+}

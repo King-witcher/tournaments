@@ -187,6 +187,8 @@
     "frags_invalid": "Frags range from {min} to {max}.",
     "map_unknown": "Unknown map.",
     "map_repeated": "This map was already played in this match.",
+    "champion_slot_unknown": "This slot is not in the draft for this game.",
+    "champion_unknown": "Unknown champion.",
     "game_tied": "Game {game} frags can't be tied.",
     "already_confirmed": "This game has already been confirmed.",
     "already_contested": "This game has already been disputed.",

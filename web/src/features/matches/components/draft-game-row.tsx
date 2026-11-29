@@ -19,6 +19,8 @@ type Props = {
   current: boolean;
   /** Sem mapa, não guarda o lugar dele. */
   hideEmptyMap: boolean;
+  /** O mapa jogado, com os campeões corrigidos. */
+  played?: Schemas["GameDetail"];
 };
 
 /**
@@ -33,6 +35,7 @@ export function DraftGameRow({
   picks,
   current,
   hideEmptyMap,
+  played,
 }: Props) {
   const t = useTranslations("Match.games");
   const tDraft = useTranslations("Match.veto.draft");
@@ -45,6 +48,7 @@ export function DraftGameRow({
           side="a"
           viewerId={viewerId}
           order={picks}
+          played={{ game: played, as: "note" }}
         />
       </td>
       <th scope="row" className={styles.middle}>
@@ -70,6 +74,7 @@ export function DraftGameRow({
           side="b"
           viewerId={viewerId}
           order={picks}
+          played={{ game: played, as: "note" }}
         />
       </td>
     </tr>

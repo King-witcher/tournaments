@@ -100,6 +100,10 @@ const FIELDS: Record<string, Field> = {
   map: { label: "map", value: "map" },
   a_frags: { label: "aFrags" },
   b_frags: { label: "bFrags" },
+  // O campeão corrigido: no duelo, `champions.a`; nos times,
+  // `champions.a.<jogador>`, com o apelido no valor.
+  "champions.a": { label: "championA" },
+  "champions.b": { label: "championB" },
   result: { label: "result", value: "seriesResult" },
   // Os times: a formação, a ordem da chave e o time.
   teams: { label: "teams" },

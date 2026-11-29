@@ -344,6 +344,96 @@ async fn the_organizer_sending_game_one_completes_the_draft_by_draw() {
 }
 
 #[tokio::test]
+async fn the_organizer_corrects_the_champion_that_played_even_a_banned_one() {
+    let (db, _lease) = crate::db::test_db().await;
+    let veto = json!({ "map_mode": "off", "champion_phase": true });
+    let (app, ana, p) = final_with(&db, 3, veto, one_ban()).await;
+    ready(&app, &p[0]).await;
+    ready(&app, &p[1]).await;
+    // O draft fecha pelo sorteio (ninguém escolheu), como com o substituto.
+    let (status, d) = set_game(&app, &ana, "wb-1-1", 1, game("a", "awoken"), None).await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    let slug = |v: &Value| v["slug"].as_str().unwrap().to_owned();
+    let banned = slug(&d["veto"]["bans"][0]["champion"]);
+    let drafted = slug(&d["veto"]["games"][0]["pick_a"]);
+    let confirmed_at = d["games"][0]["confirmed_at"].clone();
+    let correct = |champions: Value| json!({ "game": game("a", "awoken"), "champions": champions, "comment": "substituto" });
+    let uri = format!("{COPA}/matches/wb-1-1/games/1");
+
+    // O banido vale: a correção diz o que aconteceu. O draft fica como foi,
+    // e o mapa, com a mesma hora de confirmação.
+    let body = correct(json!([{ "side": "a", "champion": banned }]));
+    let (status, d) = put(&app, &uri, &ana, body).await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    let played = &d["games"][0]["champions"];
+    assert_eq!(played.as_array().unwrap().len(), 1, "{played}");
+    assert_eq!(
+        (&played[0]["side"], &played[0]["user_id"]),
+        (&json!("a"), &json!(null))
+    );
+    assert_eq!(slug(&played[0]["champion"]), banned);
+    assert_eq!(slug(&d["veto"]["games"][0]["pick_a"]), drafted);
+    assert_eq!(d["games"][0]["confirmed_at"], confirmed_at);
+    let changes: Value = sqlx::query_scalar(
+        "select changes from audit_events where action = 'match.game_corrected'",
+    )
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert!(changes.get("champions.a").is_some(), "{changes}");
+    assert!(changes.get("map").is_none(), "{changes}");
+
+    // As estatísticas contam o que jogou: o banido foi escolhido uma vez.
+    let (status, s) = get(&app, "/tenants/quake-br/statistics", &ana).await;
+    assert_eq!(status, StatusCode::OK, "{s}");
+    let row = s["statistics"]["champions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["slug"] == banned.as_str())
+        .cloned()
+        .unwrap();
+    assert_eq!(
+        (&row["picked"], &row["wins"], &row["banned"]),
+        (&json!(1), &json!(1), &json!(1))
+    );
+
+    // Voltar ao do draft desfaz a correção.
+    let (status, d) = put(
+        &app,
+        &uri,
+        &ana,
+        correct(json!([{ "side": "a", "champion": drafted }])),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{d}");
+    assert_eq!(d["games"][0]["champions"], json!([]));
+
+    // Lugar que o draft não tem, campeão que não existe, mapa ainda não jogado.
+    for (uri, champions, code) in [
+        (
+            &uri,
+            json!([{ "side": "a", "user_id": 1, "champion": banned }]),
+            "match.champion_slot_unknown",
+        ),
+        (
+            &uri,
+            json!([{ "side": "a", "champion": "nobody" }]),
+            "match.champion_unknown",
+        ),
+        (
+            &format!("{COPA}/matches/wb-1-1/games/2"),
+            json!([{ "side": "a", "champion": banned }]),
+            "match.champion_slot_unknown",
+        ),
+    ] {
+        let (status, body) = put(&app, uri, &ana, correct(champions)).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+        assert_eq!(body["error"], code);
+    }
+}
+
+#[tokio::test]
 async fn too_few_champions_for_the_bans_do_not_begin() {
     let (db, _lease) = crate::db::test_db().await;
     let rules =

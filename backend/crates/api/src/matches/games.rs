@@ -72,6 +72,20 @@ pub struct StoredGame {
     pub contest_proposal: Option<Proposal>,
     pub confirmed_via: Option<Confirmation>,
     pub confirmed_at: Option<DateTime<Utc>>,
+    /// Os campeões que a organização corrigiu (`match_game_champions`): o
+    /// que jogou no lugar do pick do draft.
+    pub champions: Vec<PlayedChampion>,
+}
+
+/// O campeão jogado num lugar do draft, corrigido pela organização.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PlayedChampion {
+    pub side: Side,
+    /// Nos times, o jogador; `None` no duelo.
+    pub player_id: Option<i64>,
+    pub champion_id: i64,
+    pub slug: String,
+    pub name: String,
 }
 
 #[derive(Clone)]
@@ -118,6 +132,7 @@ pub(super) struct GameRow {
     pub contest_map_name: Option<String>,
     pub contest_a_frags: Option<i16>,
     pub contest_b_frags: Option<i16>,
+    pub champions: Vec<PlayedChampion>,
 }
 
 impl TryFrom<GameRow> for StoredGame {
@@ -173,6 +188,7 @@ impl TryFrom<GameRow> for StoredGame {
                 .map(Confirmation::from_db)
                 .transpose()?,
             confirmed_at: r.confirmed_at,
+            champions: r.champions,
         })
     }
 }

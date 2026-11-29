@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select g.tournament_id, g.stage, g.match_key, g.number,\n                  case when c.side = 'a' then g.side_a else g.side_b end as \"team!\",\n                  c.player_id, c.champion_id\n           from match_game_champions c\n           join match_games g on g.id = c.game_id\n           where g.tournament_id = any($1) and ($2::smallint is null or g.stage = $2)\n             and g.status = 'confirmed'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tournament_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "tournament_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "stage",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "stage"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "match_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "match_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "number",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "match_games",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "team!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "player_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_game_champions",
+            "name": "player_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "champion_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "match_game_champions",
+            "name": "champion_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "Int2"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      true,
+      false
+    ]
+  },
+  "hash": "4b30e5b1913ee279846419dc9fcb5ffba84cf7a2a95078e89a99a3be634160ac"
+}

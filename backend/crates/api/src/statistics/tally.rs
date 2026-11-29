@@ -4,7 +4,8 @@
 //! passo, então a pilha é refeita como em `matches::veto` (`last_step`):
 //! ban, pick e voto empilham, `undo` desempilha, e o começo do veto e de cada
 //! partida fecham o que veio antes. O decisivo não é evento: é o mapa jogado
-//! que nenhum lado escolheu, na série de número ímpar com veto de mapas.
+//! que nenhum lado escolheu, na série de número ímpar com veto de mapas. O
+//! pick corrigido pela organização conta pelo campeão que jogou (`correct`).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -62,6 +63,37 @@ pub struct VetoRow {
     pub champion: Option<i64>,
     pub pick_game: Option<i16>,
     pub player: Option<i64>,
+}
+
+/// O campeão que de fato jogou um lugar do draft, corrigido pela organização
+/// (`match_game_champions`).
+#[derive(Debug, Clone)]
+pub struct Played {
+    pub series: SeriesKey,
+    pub number: i16,
+    /// O time do lado.
+    pub team: i64,
+    /// Nos times, o jogador; `None` no duelo.
+    pub player: Option<i64>,
+    pub champion: i64,
+}
+
+/// Troca o campeão dos picks que a organização corrigiu pelo que jogou: a
+/// contagem lê o pick, e o campeão escolhido é o que jogou.
+pub fn correct(veto: &mut [VetoRow], played: &[Played]) {
+    if played.is_empty() {
+        return;
+    }
+    for row in veto.iter_mut().filter(|r| r.kind == Kind::Pick) {
+        let (Some(_), Some(game), Some(team)) = (row.champion, row.pick_game, row.team) else {
+            continue;
+        };
+        if let Some(p) = played.iter().find(|p| {
+            p.series == row.series && p.number == game && p.team == team && p.player == row.player
+        }) {
+            row.champion = Some(p.champion);
+        }
+    }
 }
 
 /// O nome de um mapa ou campeão.

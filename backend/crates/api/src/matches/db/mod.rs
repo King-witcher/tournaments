@@ -21,7 +21,7 @@ use crate::{tenants::TenantId, tournaments::TournamentId};
 pub use events::{EventRow, insert_event, match_history};
 pub use games::{
     Deadline, LineupRow, NewGame, accept_contest, confirm_game, contest_game, contest_notices_due,
-    insert_report, put_game, take_contest_notices, void_games,
+    insert_report, put_game, set_champions, take_contest_notices, void_games,
 };
 pub use pairings::insert_round;
 pub use screenshots::has_screenshot;

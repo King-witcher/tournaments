@@ -46,6 +46,11 @@ export type VetoBoard = {
    * mapas, nunca vai haver um.
    */
   hideEmptyMaps: boolean;
+  /**
+   * Os mapas jogados, com os campeões que a organização corrigiu (o resumo do
+   * draft diz com quem cada um jogou); a sala de veto não tem.
+   */
+  played: Schemas["GameDetail"][];
   /** A ação do veto no ar (`"ready"`, `"step"`, `"undo"`...), uma por vez. */
   pending: string | null;
   /** A mensagem da ação que falhou, até a vez mudar. */

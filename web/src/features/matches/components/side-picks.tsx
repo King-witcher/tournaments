@@ -5,6 +5,7 @@ import { shownNickname } from "@/features/members/lib/nickname";
 import type { components } from "@/shared/api/schema";
 import { cn } from "@/shared/lib/cn";
 import { StatusTag } from "@/shared/ui/status-tag";
+import { playedIn } from "../lib/played-champions";
 import { perPlayer } from "../lib/veto";
 import { type DraftOrder, draftPickKey } from "../lib/veto-order";
 import { ChampionFigure } from "./champion-figure";
@@ -27,6 +28,13 @@ type Props = {
    * e, no que o capitão fez por um colega, por quem.
    */
   order?: DraftOrder["picks"];
+  /**
+   * O mapa jogado (`GameDetail`), com os campeões que a organização corrigiu:
+   * `champion` mostra o que jogou no lugar do pick, com "corrigido" (o
+   * cartão da partida); `note`, o pick, com "jogou com X" embaixo (o
+   * resumo do draft, que é o que se escolheu).
+   */
+  played?: { game: Schemas["GameDetail"] | undefined; as: "champion" | "note" };
 };
 
 /**
@@ -37,7 +45,8 @@ type Props = {
  * sem nomes (`nameless`), só os retratos: os lugares não têm dono. Com
  * `order`, embaixo de cada campeão, em texto discreto, o número do passo, o
  * sorteado e, quando o capitão escolheu por um colega, "por" ele ("6º · por
- * Ana").
+ * Ana"). Os dois lados espelhados: o retrato fica do lado do mapa (à direita
+ * no lado A, à esquerda no B) e o texto do lado de fora.
  */
 export function SidePicks({
   veto,
@@ -46,19 +55,33 @@ export function SidePicks({
   viewerId,
   size = "md",
   order,
+  played,
 }: Props) {
   const t = useTranslations("Match.veto.draft");
   const tMember = useTranslations("Member");
   // Na partida que a série decidida não jogou, ninguém escolhe mais.
   const empty = game.unplayed ? t("noPick") : t("toPick");
+  // O campeão do lugar e a linha da correção, se a organização corrigiu.
+  const shown = (
+    drafted: Schemas["ChampionRef"] | null | undefined,
+    userId: number | null,
+  ) => {
+    const fixed = drafted && playedIn(played?.game, side, userId);
+    if (!fixed || fixed.slug === drafted.slug) return { champion: drafted };
+    return played?.as === "champion"
+      ? { champion: fixed, note: t("corrected") }
+      : { champion: drafted, note: t("playedAs", { champion: fixed.name }) };
+  };
   if (!perPlayer(veto)) {
     const step = order?.[draftPickKey(game.game, side)];
+    const { champion, note } = shown(game[`pick_${side}`], null);
     return (
       <ChampionFigure
-        champion={game[`pick_${side}`]}
+        champion={champion}
         empty={empty}
         order={step?.order}
         drawn={step?.drawn}
+        note={note}
         size={size}
       />
     );
@@ -76,7 +99,7 @@ export function SidePicks({
       .map((p) => ({
         id: p.user_id,
         nickname: p.nickname,
-        champion: p.champion,
+        ...shown(p.champion, p.user_id),
         drawn: p.timeout,
         status: null,
       })),
@@ -86,6 +109,7 @@ export function SidePicks({
         id: p.user_id,
         nickname: p.nickname,
         champion: null,
+        note: undefined,
         drawn: false,
         status: "hidden" as const,
       })),
@@ -95,17 +119,19 @@ export function SidePicks({
         id: p.user_id,
         nickname: p.nickname,
         champion: null,
+        note: undefined,
         drawn: false,
         status: choosing ? ("choosing" as const) : null,
       })),
   ];
   // O que vem embaixo do campeão escolhido: "6º · sorteado", "5º · por Ana".
-  const detail = (userId: number, drawn: boolean) => {
+  const detail = (userId: number, drawn: boolean, note?: string) => {
     const step = order?.[draftPickKey(game.game, side, userId)];
     return [
       step?.order != null && t("order", { order: step.order }),
       drawn && t("drawn"),
       step?.by != null && t("pickedBy", { name: nick(step.by) }),
+      note,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -114,7 +140,7 @@ export function SidePicks({
     return <ChampionFigure champion={null} empty={empty} size={size} />;
   }
   return (
-    <ul className={cn(styles.players, styles[size])}>
+    <ul className={cn(styles.players, styles[size], styles[side])}>
       {players.map((p) => (
         <li
           key={p.id}
@@ -155,8 +181,10 @@ export function SidePicks({
                 {t(p.status)}
               </span>
             )}
-            {p.champion && detail(p.id, p.drawn) && (
-              <span className={styles.status}>{detail(p.id, p.drawn)}</span>
+            {p.champion && detail(p.id, p.drawn, p.note) && (
+              <span className={styles.status}>
+                {detail(p.id, p.drawn, p.note)}
+              </span>
             )}
           </div>
         </li>

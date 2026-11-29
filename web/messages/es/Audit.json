@@ -255,6 +255,8 @@
     "map": "Mapa",
     "aFrags": "Frags del lado A",
     "bFrags": "Frags del lado B",
+    "championA": "Campeón del lado A",
+    "championB": "Campeón del lado B",
     "result": "Resultado",
     "teams": "Equipos",
     "teamIds": "Orden de la llave",
