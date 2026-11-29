@@ -46,20 +46,22 @@ export const TournamentVetoOrderField = memo(function TournamentVetoOrderField({
     count > 1
       ? t("run", { step: t(`steps.${word}`), count })
       : t(`steps.${word}`);
-  const lines = seriesLengths(values).flatMap((bestOf) => {
-    const steps = mapSequence(pool, bestOf, values.vetoOrder);
-    return steps
-      ? [
-          <p key={bestOf}>
-            {t("sequence", {
+  // Uma linha por melhor de N, separadas por quebra: um `<p>` dentro da dica
+  // herdaria o corpo de texto, maior que o dela.
+  const lines = seriesLengths(values)
+    .flatMap((bestOf) => {
+      const steps = mapSequence(pool, bestOf, values.vetoOrder);
+      return steps
+        ? [
+            t("sequence", {
               bestOf,
               maps: pool,
               steps: sequenceWords(steps).map(label).join(", "),
-            })}
-          </p>,
-        ]
-      : [];
-  });
+            }),
+          ]
+        : [];
+    })
+    .flatMap((text, i) => (i > 0 ? [<br key={text} />, text] : [text]));
   return (
     <RadioGroup
       legendText={t("order")}

@@ -28,7 +28,8 @@ create table veto_rooms (
     constraint veto_rooms_spectator_token_key UNIQUE (spectator_token),
     constraint veto_rooms_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
     constraint veto_rooms_bans CHECK (bans_per_series >= 0 AND bans_per_series <= 3),
-    constraint veto_rooms_best_of CHECK (best_of = ANY (ARRAY[1, 3, 5])),
+    -- Melhor de N da sala: de 1 a 32, pares inclusive.
+    constraint veto_rooms_best_of CHECK (best_of >= 1 AND best_of <= 32),
     constraint veto_rooms_blind_needs_mirror CHECK (pick_order <> 'blind'::text OR mirror),
     constraint veto_rooms_has_a_phase CHECK (map_mode <> 'off'::text OR champion_phase),
     constraint veto_rooms_manage_token CHECK (manage_token ~ '^[1-9A-HJ-NP-Za-km-z]{22}$'::text),

@@ -18,9 +18,10 @@
     "mode": "Modo",
     "duel": "Duelo",
     "teams": "{size}v{size}",
-    "bestOf": "Melhor de",
+    "bestOf": "Série",
+    "evenHint": "Só bans de mapa, até sobrarem {count}.",
+    "mapModeOffHint": "A sala faz só o draft de campeões.",
     "submit": "Criar sala",
-    "poolTooSmall": "O pool precisa de pelo menos {min, plural, one {# mapa} other {# mapas}}.",
     "noPhases": "Com os mapas combinados, a escolha de campeões precisa ser no site.",
     "whoStarts": "Quem começa",
     "whoStartsOptions": {

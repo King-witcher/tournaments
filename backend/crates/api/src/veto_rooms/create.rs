@@ -33,8 +33,10 @@ const LIMIT_WINDOW: Duration = Duration::from_secs(3600);
 const VALID_HOURS: i32 = 2;
 /// Jogadores por lado, no máximo.
 const MAX_TEAM_SIZE: i16 = 4;
-/// Melhor de N aceitas.
-const BEST_OF: [i16; 3] = [1, 3, 5];
+/// O maior melhor de N, pares inclusive (a série par só tem bans de mapa): um
+/// mapa por partida no maior pool (32). Sem veto de mapas, o mesmo teto; o
+/// draft ainda confere o orçamento de campeões. O mesmo check está na tabela.
+const MAX_BEST_OF: i16 = 32;
 
 /// O limite por hora: por conta, ou por IP sem login. 429
 /// `veto_room.rate_limited` `{minutes}`.
@@ -81,7 +83,7 @@ async fn check_anonymous_ceiling(conn: &mut PgConnection) -> Result<(), ApiError
     request_body = NewVetoRoom,
     responses(
         (status = CREATED, body = VetoRoomCreated, description = "A sala, com um link por jogador (centrada no capitão, um por time), um de espectador e um de gestão (`token`, que mostra todos). Qualquer um cria, sem login. Vale 2 h se ninguém começar e 24 h a partir do início"),
-        (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "tournament.team_size_invalid {min, max}, format.invalid_best_of {best_of}, veto_room.map_mode_invalid (votação e sorteio ficam de fora), veto_room.no_phases (sem veto de mapas nem draft), tournament.veto_seconds_invalid {min, max}, tournament.team_pick_seconds_invalid {min, max}, tournament.map_unknown, tournament.map_pool_repeated, tournament.map_pool_too_small {min}, tournament.map_pool_too_large {max}, tournament.bans_invalid {max}, tournament.pick_order_invalid (a janela aberta não se escolhe mais), tournament.blind_needs_mirror (às cegas sem espelho), champions.pool_exhausted {required, available}, request.invalid_body"),
+        (status = UNPROCESSABLE_ENTITY, body = ErrorBody, description = "tournament.team_size_invalid {min, max}, format.invalid_best_of {best_of} (fora de 1 a 32; pares valem), veto_room.map_mode_invalid (votação e sorteio ficam de fora), veto_room.no_phases (sem veto de mapas nem draft), tournament.veto_seconds_invalid {min, max}, tournament.team_pick_seconds_invalid {min, max}, tournament.map_unknown, tournament.map_pool_repeated, tournament.map_pool_too_small {min}, tournament.map_pool_too_large {max}, tournament.bans_invalid {max}, tournament.pick_order_invalid (a janela aberta não se escolhe mais), tournament.blind_needs_mirror (às cegas sem espelho), champions.pool_exhausted {required, available}, request.invalid_body"),
         (status = TOO_MANY_REQUESTS, body = ErrorBody, description = "veto_room.rate_limited {minutes} (salas demais nesta hora, deste IP ou desta conta)"),
         (status = SERVICE_UNAVAILABLE, body = ErrorBody, description = "veto_room.anonymous_full (teto de salas sem login: com a conta, cria)"),
     )
@@ -170,7 +172,7 @@ async fn settings(conn: &mut PgConnection, body: NewVetoRoom) -> Result<Settings
         return Err(ApiError::invalid("tournament.team_size_invalid")
             .with_params([("min", 1), ("max", i64::from(MAX_TEAM_SIZE))]));
     }
-    if !BEST_OF.contains(&body.best_of) {
+    if !(1..=MAX_BEST_OF).contains(&body.best_of) {
         return Err(ApiError::invalid("format.invalid_best_of")
             .with_params([("best_of", i64::from(body.best_of))]));
     }

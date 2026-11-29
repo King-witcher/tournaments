@@ -4862,7 +4862,8 @@ export interface components {
         NewVetoRoom: {
             /**
              * Format: int32
-             * @description Melhor de 1, 3 ou 5.
+             * @description Melhor de N, de 1 a 32, pares inclusive (a série par só tem bans de
+             *     mapa e pode empatar). Com veto de mapas, o pool precisa de N mapas.
              * @example 3
              */
             best_of: number;
@@ -19483,7 +19484,7 @@ export interface operations {
                     "application/json": components["schemas"]["VetoRoomCreated"];
                 };
             };
-            /** @description tournament.team_size_invalid {min, max}, format.invalid_best_of {best_of}, veto_room.map_mode_invalid (votação e sorteio ficam de fora), veto_room.no_phases (sem veto de mapas nem draft), tournament.veto_seconds_invalid {min, max}, tournament.team_pick_seconds_invalid {min, max}, tournament.map_unknown, tournament.map_pool_repeated, tournament.map_pool_too_small {min}, tournament.map_pool_too_large {max}, tournament.bans_invalid {max}, tournament.pick_order_invalid (a janela aberta não se escolhe mais), tournament.blind_needs_mirror (às cegas sem espelho), champions.pool_exhausted {required, available}, request.invalid_body */
+            /** @description tournament.team_size_invalid {min, max}, format.invalid_best_of {best_of} (fora de 1 a 32; pares valem), veto_room.map_mode_invalid (votação e sorteio ficam de fora), veto_room.no_phases (sem veto de mapas nem draft), tournament.veto_seconds_invalid {min, max}, tournament.team_pick_seconds_invalid {min, max}, tournament.map_unknown, tournament.map_pool_repeated, tournament.map_pool_too_small {min}, tournament.map_pool_too_large {max}, tournament.bans_invalid {max}, tournament.pick_order_invalid (a janela aberta não se escolhe mais), tournament.blind_needs_mirror (às cegas sem espelho), champions.pool_exhausted {required, available}, request.invalid_body */
             422: {
                 headers: {
                     [name: string]: unknown;

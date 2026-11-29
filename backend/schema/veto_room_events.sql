@@ -23,7 +23,8 @@ create table veto_room_events (
     constraint veto_room_events_room_id_player_id_fkey FOREIGN KEY (room_id, player_id) REFERENCES veto_room_seats(room_id, id),
     constraint veto_room_events_gave_way CHECK (NOT gave_way OR player_id IS NOT NULL),
     constraint veto_room_events_kind CHECK (kind = ANY (ARRAY['ready'::text, 'unready'::text, 'begin'::text, 'ban'::text, 'pick'::text])),
-    constraint veto_room_events_pick_game CHECK ((pick_game IS NOT NULL) = (kind = 'pick'::text AND champion_id IS NOT NULL) AND (pick_game IS NULL OR pick_game >= 1 AND pick_game <= 5)),
+    -- Só o pick de campeão tem partida, de 1 a 32 (o teto do melhor de N da sala).
+    constraint veto_room_events_pick_game CHECK ((pick_game IS NOT NULL) = (kind = 'pick'::text AND champion_id IS NOT NULL) AND (pick_game IS NULL OR pick_game >= 1 AND pick_game <= 32)),
     constraint veto_room_events_player CHECK (player_id IS NULL OR kind = 'pick'::text AND champion_id IS NOT NULL),
     constraint veto_room_events_shape CHECK (
     CASE kind

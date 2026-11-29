@@ -86,12 +86,13 @@ Veto de mapas e draft de campeões avulsos, sem torneio nem comunidade, para que
 - **Validade**: 2 h se ninguém começou, 24 h a partir do início. Sala vencida não é lida, mesmo antes de a rotina do agendador apagá-la.
 - **Sem listagem nem indexação**: `noindex` e sem referrer nas páginas da sala (o token está na URL).
 - **Prévia do link** (04/11, assumido): o título diz de quem é o link ("Sala de veto · Lado A", "Capitão: Lado A", "Lugar A2", "Espectador", "Gestão"), para ninguém clicar no link do outro; a descrição é o modo e o melhor de; a imagem é o ícone em miniatura (`summary`), porque saem de 3 a 9 links no mesmo chat, e a imagem grande em cada um tomaria a conversa. Sem o nome de quem entrou: é livre, muda, e a rede guarda a prévia.
+- **Série de qualquer tamanho** (do usuário, 29/11: "como em torneios normais, não precisa ser só 1, 3 e 5"): melhor de 1 a 32, pares inclusive, num `Select`. A série par segue a do todos contra todos (só bans de mapa, até sobrarem N; as partidas na ordem do pool; a ordem do veto some do formulário). Assumido: o teto é o do pool (32, `MAX_POOL`), também sem veto de mapas, onde o draft ainda passa pelo orçamento de campeões; com veto, as opções vão até o número de mapas ativos, e acima do pool de agora o campo diz quantos mapas faltam e o grupo Mapas abre no pool. O banco acompanha (`veto_rooms_best_of`, `veto_room_events_pick_game`, de 1 a 32).
 - **No fim, copiar o resultado para o chat**: `Tower of Koth - Athena(king) Ranger(thallis) | Vestibule of Exile - Sorlag(king) Strogg(thallis) | Crucible - DOOM Slayer(king) Keel(thallis)`; nos times, todos os jogadores do mapa, lado A depois lado B; sem draft, só os mapas.
 - **Links na gestão** (do usuário, 05/11): os dos lugares e o de espectador, cada um com copiar e abrir em guia nova. O de gestão fica de fora da lista: é o endereço da página.
 
 Assumido:
 
-- Melhor de 1, 3 ou 5; pool padrão com edição; ordem do veto, prazos e faixas os do torneio; draft ligado ou desligado; bans, espelho, repetir no time e não repetição com escopo na série. Só o básico à vista, o resto numa seção recolhida.
+- Pool padrão com edição; ordem do veto, prazos e faixas os do torneio; draft ligado ou desligado; bans, espelho, repetir no time e não repetição com escopo na série. Só o básico à vista, o resto numa seção recolhida.
 - **Mapas: veto ou desligado.** Votação e sorteio saem a cada partida, depois do envio da anterior, e a sala não tem envio (`veto_room.map_mode_invalid`). Desligado e sem draft não há o que fazer (`veto_room.no_phases`).
 - **Sem desfazer** na primeira versão: em caso de erro, cria-se outra sala (`can_undo` sempre falso).
 - **Gestão**: ao criar, a resposta é o token de gestão; a página dele tem URL própria, com os outros links e o andamento. Sem isso, recarregar perderia os links.

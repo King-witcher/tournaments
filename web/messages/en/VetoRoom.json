@@ -18,9 +18,10 @@
     "mode": "Mode",
     "duel": "Duel",
     "teams": "{size}v{size}",
-    "bestOf": "Best of",
+    "bestOf": "Match",
+    "evenHint": "Map bans only, until {count} are left.",
+    "mapModeOffHint": "The room only runs the champion draft.",
     "submit": "Create room",
-    "poolTooSmall": "The pool needs at least {min, plural, one {# map} other {# maps}}.",
     "noPhases": "With combined maps, champion picks must be made on the site.",
     "whoStarts": "Who starts",
     "whoStartsOptions": {

@@ -147,20 +147,17 @@ async fn settings_out_of_range_are_refused() {
             ),
         ),
         (
-            room(1, 2),
-            with_params("format.invalid_best_of", json!({ "best_of": 2 })),
+            room(1, 0),
+            with_params("format.invalid_best_of", json!({ "best_of": 0 })),
         ),
         (
-            room(1, 4),
-            with_params("format.invalid_best_of", json!({ "best_of": 4 })),
+            room(1, 33),
+            with_params("format.invalid_best_of", json!({ "best_of": 33 })),
         ),
+        // Pares e maiores que 5 valem; o pool padrão (7) não cabe uma md8.
         (
-            room(1, 6),
-            with_params("format.invalid_best_of", json!({ "best_of": 6 })),
-        ),
-        (
-            room(1, 7),
-            with_params("format.invalid_best_of", json!({ "best_of": 7 })),
+            room(1, 8),
+            with_params("tournament.map_pool_too_small", json!({ "min": 8 })),
         ),
         (
             veto(json!({ "map_mode": "vote" })),

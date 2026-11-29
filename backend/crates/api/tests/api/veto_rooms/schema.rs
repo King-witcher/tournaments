@@ -38,7 +38,7 @@ async fn room_settings_stay_in_their_ranges() {
     let (db, _lease) = crate::db::test_db().await;
     for (column, value, name) in [
         ("team_size", "5", "veto_rooms_team_size"),
-        ("best_of", "2", "veto_rooms_best_of"),
+        ("best_of", "33", "veto_rooms_best_of"),
         ("map_mode", "'vote'", "veto_rooms_map_mode"),
         ("veto_order", "'random'", "veto_rooms_veto_order"),
         ("bans_per_series", "4", "veto_rooms_bans"),

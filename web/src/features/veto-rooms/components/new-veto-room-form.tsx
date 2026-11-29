@@ -1,22 +1,16 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useCallback, useEffect, useState } from "react";
 
 import { FormAccordionItem } from "@/features/tournaments/components/form-accordion-item";
-import { MapPoolField } from "@/features/tournaments/components/map-pool-field";
-import { SecondsSelect } from "@/features/tournaments/components/seconds-select";
 import { TournamentChampionFields } from "@/features/tournaments/components/tournament-champion-fields";
-import { TournamentVetoOrderField } from "@/features/tournaments/components/tournament-veto-order-field";
 import { useValuesSummary } from "@/features/tournaments/hooks/use-values-summary";
 import type { FieldErrors } from "@/features/tournaments/lib/form-errors";
 import {
   defaultValues,
-  draftHasSteps,
   type NoRepeatChoice,
   poolOf,
-  STEP_SECONDS,
-  stepSecondsGroup,
   type TournamentValues,
   teamSizeOf,
 } from "@/features/tournaments/lib/form-values";
@@ -34,37 +28,38 @@ import { SelectItem } from "@/shared/ui/carbon/select";
 import { Stack } from "@/shared/ui/carbon/stack";
 import { FormActions } from "@/shared/ui/form-actions";
 import { FormError } from "@/shared/ui/form-error";
+import { FormRow } from "@/shared/ui/form-row";
 import { Notice } from "@/shared/ui/notice";
 import { RadioGroup } from "@/shared/ui/radio-group";
 import { Select } from "@/shared/ui/select";
+import { VetoRoomBestOfField } from "./veto-room-best-of-field";
+import { POOL_KEY, VetoRoomMapFields } from "./veto-room-map-fields";
+
+type Schemas = components["schemas"];
 
 const TEAM_SIZES = ["1", "2", "3", "4"];
-const BEST_OF = ["1", "3", "5"];
-const MAP_MODES = ["veto", "off"] as const;
-const WHO_STARTS: components["schemas"]["VetoRoomStart"][] = ["draw", "a"];
-const WHO_ACTS: components["schemas"]["VetoRoomActors"][] = ["captain", "all"];
+const WHO_ACTS: Schemas["VetoRoomActors"][] = ["captain", "all"];
 /** Na sala, a repetição só vale dentro da série. */
 const REPEAT_CHOICES: NoRepeatChoice[] = ["off", "series"];
 const NO_ERRORS: FieldErrors = {};
-/** O pool lembrado desta tela: nenhuma comunidade usa este endereço (`veto` é reservado). */
-const POOL_KEY = "veto";
 
 /** O erro que pede a conta: o teto de salas sem login e o limite por IP. */
 const OFFERS_LOGIN = ["veto_room.anonymous_full", "veto_room.rate_limited"];
 
 type Props = {
   /** Os mapas ativos (`GET /maps`). */
-  maps: components["schemas"]["Map"][];
+  maps: Schemas["Map"][];
   signedIn: boolean;
 };
 
 type Failure = { message: string; login: boolean };
 
 /**
- * Criar uma sala: o modo, o melhor de N e, nos times, quem age por eles à vista
- * (muda quantos links a sala tem), e o resto (os mesmos campos do formulário de
- * torneio, e quem começa) em dois grupos fechados, com o resumo no título. Criada,
- * a pessoa vai para a página de gestão, com os links.
+ * Criar uma sala: o modo, a série (melhor de N, pares inclusive) e, nos times,
+ * quem age por eles à vista (muda quantos links a sala tem), e o resto (os
+ * mesmos campos do formulário de torneio, e quem começa) em dois grupos
+ * fechados, com o resumo no título. Série que pede mais mapas que o pool abre
+ * o grupo Mapas. Criada, a pessoa vai para a página de gestão, com os links.
  */
 export function NewVetoRoomForm({ maps, signedIn }: Props) {
   const t = useTranslations("VetoRoom.form");
@@ -75,8 +70,9 @@ export function NewVetoRoomForm({ maps, signedIn }: Props) {
   const errorMessage = useApiErrorMessage();
   const summary = useValuesSummary();
   const [values, setValues] = useState<TournamentValues>(() => ({
-    ...defaultValues(locale as components["schemas"]["Locale"]),
-    // Uma série só: o melhor de N vale para ela inteira.
+    ...defaultValues(locale as Schemas["Locale"]),
+    // Uma série só, numa fase de todos contra todos: a que aceita séries
+    // pares. O melhor de N vale para ela inteira.
     stages: [
       {
         ...defaultStage(),
@@ -86,12 +82,14 @@ export function NewVetoRoomForm({ maps, signedIn }: Props) {
     ],
   }));
   const [open, setOpen] = useState({ maps: false, champions: false });
-  const [whoStarts, setWhoStarts] =
-    useState<components["schemas"]["VetoRoomStart"]>("draw");
-  const [whoActs, setWhoActs] =
-    useState<components["schemas"]["VetoRoomActors"]>("captain");
-  const onChange = (patch: Partial<TournamentValues>) =>
-    setValues((v) => ({ ...v, ...patch }));
+  const [whoStarts, setWhoStarts] = useState<Schemas["VetoRoomStart"]>("draw");
+  const [whoActs, setWhoActs] = useState<Schemas["VetoRoomActors"]>("captain");
+  // Estável: os blocos do formulário de torneio são `memo`.
+  const onChange = useCallback(
+    (patch: Partial<TournamentValues>) =>
+      setValues((v) => ({ ...v, ...patch })),
+    [],
+  );
 
   // Só no navegador: o servidor desenha o padrão, e o resumo não pode divergir.
   useEffect(() => {
@@ -102,8 +100,10 @@ export function NewVetoRoomForm({ maps, signedIn }: Props) {
 
   const pool = poolOf(values, maps);
   const bestOf = values.stages[0].bestOf;
-  const poolTooSmall = values.mapMode === "veto" && pool.length < bestOf;
+  const mapVeto = values.mapMode === "veto";
+  const poolTooSmall = mapVeto && pool.length < bestOf;
   const noPhases = values.mapMode === "off" && !values.championPhase;
+  const teams = teamSizeOf(values) > 1;
 
   const [failure, submit, pending] = useActionState<Failure | undefined>(
     async () => {
@@ -117,7 +117,7 @@ export function NewVetoRoomForm({ maps, signedIn }: Props) {
             veto: {
               map_mode: values.mapMode,
               order: values.vetoOrder,
-              map_pool: values.mapMode === "veto" ? pool : undefined,
+              map_pool: mapVeto ? pool : undefined,
               champion_phase: values.championPhase,
               pick_order: values.pickOrder,
               step_seconds: values.vetoSeconds,
@@ -165,34 +165,27 @@ export function NewVetoRoomForm({ maps, signedIn }: Props) {
               })
             }
           />
-          <RadioGroup
-            legendText={t("bestOf")}
-            name="bestOf"
-            orientation="horizontal"
-            value={String(bestOf)}
-            options={BEST_OF.map((n) => ({ value: n, label: n }))}
-            onChange={(n) =>
-              onChange({
-                stages: [
-                  {
-                    ...values.stages[0],
-                    bestOf: Number(n),
-                    finalsBestOf: Number(n),
-                  },
-                ],
-              })
-            }
-          />
-          {teamSizeOf(values) > 1 && (
+          <FormRow columns={2}>
+            <VetoRoomBestOfField
+              bestOf={bestOf}
+              mapVeto={mapVeto}
+              pool={pool.length}
+              maps={maps.length}
+              onChange={(n) =>
+                onChange({
+                  stages: [{ ...values.stages[0], bestOf: n, finalsBestOf: n }],
+                })
+              }
+            />
+          </FormRow>
+          {teams && (
             <Select
               labelText={t("whoActs")}
               helperText={t(`whoActsHints.${whoActs}`)}
               name="whoActs"
               value={whoActs}
               onChange={(e) =>
-                setWhoActs(
-                  e.target.value as components["schemas"]["VetoRoomActors"],
-                )
+                setWhoActs(e.target.value as Schemas["VetoRoomActors"])
               }
             >
               {WHO_ACTS.map((value) => (
@@ -219,61 +212,13 @@ export function NewVetoRoomForm({ maps, signedIn }: Props) {
             open={open.maps || poolTooSmall}
             onToggle={(next) => setOpen((o) => ({ ...o, maps: next }))}
           >
-            <RadioGroup
-              legendText={tTournament("veto.mapMode")}
-              name="mapMode"
-              orientation="horizontal"
-              value={values.mapMode as (typeof MAP_MODES)[number]}
-              options={MAP_MODES.map((value) => ({
-                value,
-                label: tTournament(`veto.mapModes.${value}`),
-              }))}
-              onChange={(mapMode) => onChange({ mapMode })}
+            <VetoRoomMapFields
+              values={values}
+              onChange={onChange}
+              whoStarts={whoStarts}
+              onWhoStarts={setWhoStarts}
+              maps={maps}
             />
-            <RadioGroup
-              legendText={t("whoStarts")}
-              name="whoStarts"
-              orientation="horizontal"
-              value={whoStarts}
-              options={WHO_STARTS.map((value) => ({
-                value,
-                label: t(`whoStartsOptions.${value}`),
-              }))}
-              onChange={setWhoStarts}
-            />
-            {values.mapMode === "veto" && (
-              <>
-                <TournamentVetoOrderField
-                  values={values}
-                  onChange={onChange}
-                  maps={maps}
-                  readOnly={false}
-                />
-                <MapPoolField
-                  tenant={POOL_KEY}
-                  values={values}
-                  onChange={onChange}
-                  error={undefined}
-                  maps={maps}
-                  readOnly={false}
-                />
-              </>
-            )}
-            {stepSecondsGroup(values) === "maps" && (
-              <SecondsSelect
-                labelText={tTournament("veto.seconds")}
-                helperText={tTournament(
-                  draftHasSteps(values)
-                    ? "veto.secondsHintDraft"
-                    : "veto.secondsHint",
-                )}
-                name="vetoSeconds"
-                options={STEP_SECONDS}
-                value={values.vetoSeconds}
-                readOnly={false}
-                onChange={(vetoSeconds) => onChange({ vetoSeconds })}
-              />
-            )}
           </FormAccordionItem>
           <FormAccordionItem
             title={tTournament("champions")}
@@ -291,9 +236,6 @@ export function NewVetoRoomForm({ maps, signedIn }: Props) {
             />
           </FormAccordionItem>
         </Accordion>
-        {poolTooSmall && (
-          <FormError>{t("poolTooSmall", { min: bestOf })}</FormError>
-        )}
         {noPhases && <FormError>{t("noPhases")}</FormError>}
         {failure &&
           (failure.login ? (

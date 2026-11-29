@@ -20,7 +20,8 @@ pub struct NewVetoRoom {
     /// Jogadores por lado: 1 (duelo), 2, 3 ou 4.
     #[schema(example = 1)]
     pub team_size: i16,
-    /// Melhor de 1, 3 ou 5.
+    /// Melhor de N, de 1 a 32, pares inclusive (a série par só tem bans de
+    /// mapa e pode empatar). Com veto de mapas, o pool precisa de N mapas.
     #[schema(example = 3)]
     pub best_of: i16,
     /// Mapas e tempos. `map_mode`: `veto` (padrão) ou `off`; votação e sorteio

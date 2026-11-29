@@ -168,6 +168,29 @@ async fn a_duel_best_of_three_with_the_draft_to_the_end() {
 }
 
 #[tokio::test]
+async fn an_even_series_only_bans_maps_and_picks_up_to_the_last_game() {
+    let (db, _lease) = crate::db::test_db().await;
+    let app = app(db);
+    let links = links_of(&app, room(1, 6)).await;
+    started(&app, &links).await;
+    // Pool de 7 numa md6: um ban de mapa, sem pick nem decisivo; depois 2 bans
+    // de campeão e 12 picks, o último para a partida 6.
+    let (done, steps) = run_steps(&app, &links, None).await;
+    assert_eq!(steps, 15);
+    assert_eq!(done["veto"]["status"], "done");
+    let games = done["veto"]["games"].as_array().unwrap();
+    assert_eq!(games.len(), 6);
+    let mut maps: Vec<&str> = games
+        .iter()
+        .map(|g| g["map"]["slug"].as_str().unwrap())
+        .collect();
+    maps.sort_unstable();
+    maps.dedup();
+    assert_eq!(maps.len(), 6);
+    assert!(games[5]["pick_b"]["slug"].is_string(), "{}", games[5]);
+}
+
+#[tokio::test]
 async fn a_duel_without_maps_is_only_the_draft() {
     let (db, _lease) = crate::db::test_db().await;
     let app = app(db);
