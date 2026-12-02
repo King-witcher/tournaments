@@ -7,6 +7,7 @@ import { Stack } from "@/shared/ui/carbon/stack";
 import { Link } from "@/shared/ui/link";
 import { Notice } from "@/shared/ui/notice";
 import { useMatchLabels } from "../hooks/use-match-labels";
+import { decidedAfter } from "../lib/walkover";
 
 type Schemas = components["schemas"];
 
@@ -31,11 +32,7 @@ const TITLE_ID = "match-correction-title";
 export function CorrectionNote({ bracket, matchKey, basePath }: Props) {
   const t = useTranslations("Match.correction");
   const { shortCode: code } = useMatchLabels(isSingle(bracket.format));
-  const later = bracket.matches.filter(
-    (m) =>
-      m.state === "completed" &&
-      (m.a.from?.match_key === matchKey || m.b.from?.match_key === matchKey),
-  );
+  const later = decidedAfter(bracket, matchKey);
   if (later.length === 0) return null;
   // W.O. não volta a ficar sem decisão por correção de mapa.
   const walkover = later.some((m) => m.result?.walkover);

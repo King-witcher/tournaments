@@ -22,6 +22,8 @@ type Props = {
   severalStages: boolean;
   /** "Relatar problema", que abre um chamado com a série (quem não organiza). */
   report: boolean;
+  /** "Dar W.O." da organização, só enquanto faz sentido (`walkoverAllowed`). */
+  walkover: boolean;
 };
 
 /**
@@ -30,7 +32,7 @@ type Props = {
  * placar entre eles (o das confirmadas enquanto corre), a etiqueta da
  * contestação em aberto, a parte, a rodada e o melhor de N e, embaixo, como
  * ela terminou, por que ainda não começou ou quem ela espera. Nas
- * ações, o W.O. da organização, "Relatar problema" (secundária, para quem não
+ * ações, o W.O. da organização (enquanto faz sentido), "Relatar problema" (secundária, para quem não
  * organiza: abre um chamado com a série) e, com a série em andamento e veto no
  * torneio, o botão que silencia os sons do veto.
  */
@@ -41,6 +43,7 @@ export function MatchHeader({
   detail,
   severalStages,
   report,
+  walkover,
 }: Props) {
   const t = useTranslations("Match");
   const tBracket = useTranslations("Bracket");
@@ -87,9 +90,6 @@ export function MatchHeader({
       : null;
   const sides = { code: code(s.key), a: side("a"), b: side("b") };
   const contested = s.task && taskTag(s.task) === "contested" ? s.task : null;
-  // O W.O. vale na série pronta e, no lugar do resultado, na decidida.
-  const canWalkover =
-    detail.can_manage && (s.state === "ready" || s.state === "completed");
   const sound = s.state === "ready" && detail.veto != null;
 
   return (
@@ -123,9 +123,9 @@ export function MatchHeader({
       }
       meta={`${label} · ${t("bestOf", { count: s.best_of })}`}
       actions={
-        (canWalkover || report || sound) && (
+        (walkover || report || sound) && (
           <>
-            {canWalkover && (
+            {walkover && (
               <WalkoverButton
                 target={{ tenant, slug, matchKey: s.key }}
                 names={names}

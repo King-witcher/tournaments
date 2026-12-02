@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { LoginPrompt } from "@/features/auth/components/login-prompt";
 import { getCurrentUser } from "@/features/auth/server";
 import { loadMatchScreenshots } from "@/features/screenshots/server";
-import { hasSeveralStages } from "@/features/stages/lib/stages";
+import { currentStage, hasSeveralStages } from "@/features/stages/lib/stages";
 import { getTeamName } from "@/features/teams/server";
 import { ErrorBack } from "@/features/tournaments/components/error-back";
 import { localizedTexts } from "@/features/tournaments/lib/localize";
@@ -12,6 +12,7 @@ import { apiErrorMessage } from "@/shared/api/errors";
 import { preload } from "@/shared/lib/preload";
 import { PageError } from "@/shared/ui/page-error";
 import { parseMatchKey } from "../lib/bracket-layout";
+import { walkoverAllowed } from "../lib/walkover";
 import { loadBracket, loadMaps, loadMatch } from "../server";
 import { MatchAfter } from "./match-after";
 import { MatchHeader } from "./match-header";
@@ -63,6 +64,7 @@ export async function MatchView({ tenant, slug, matchKey }: Props) {
   const tournament = loaded.tournament;
   const s = detail.summary;
   const target = { tenant, slug, matchKey: s.key };
+  const stageBracket = bracket.kind === "ok" ? bracket.data : null;
   const names = {
     a: detail.a ? teamName(detail.a) : "",
     b: detail.b ? teamName(detail.b) : "",
@@ -76,6 +78,11 @@ export async function MatchView({ tenant, slug, matchKey }: Props) {
         detail={detail}
         severalStages={hasSeveralStages(tournament)}
         report={loaded.me.role === "player"}
+        walkover={walkoverAllowed(
+          detail,
+          stageBracket,
+          currentStage(tournament).number,
+        )}
       />
       <MatchLive
         target={target}
@@ -87,7 +94,7 @@ export async function MatchView({ tenant, slug, matchKey }: Props) {
       <MatchAfter
         target={target}
         detail={detail}
-        bracket={bracket.kind === "ok" ? bracket.data : null}
+        bracket={stageBracket}
         names={names}
       />
     </>

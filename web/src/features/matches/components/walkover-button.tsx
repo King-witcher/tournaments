@@ -14,8 +14,8 @@ type Props = {
 };
 
 /**
- * Para organizer e owner, no cabeçalho da série (pronta ou decidida): abre o
- * Modal do W.O. Terciário, porque a série se resolve pelas partidas; é a
+ * Para organizer e owner, no cabeçalho da série, enquanto o W.O. faz sentido
+ * (`walkoverAllowed`): abre o Modal do W.O. Terciário, porque a série se resolve pelas partidas; é a
  * exceção, mas precisa estar à vista de quem organiza.
  */
 export function WalkoverButton({ target, names, decided }: Props) {
