@@ -17,6 +17,7 @@ Demais itens de "Depois" ainda não foram escolhidos. Um incremento por vez, cad
 
 Cada uma diz o que falta e onde. As conferências no navegador e nos ambientes até 06/11 foram feitas pelo usuário; o que segue são limites conhecidos, decisões em aberto e o que fica para depois.
 
+- **Busca** (02/12, `interface.md`, "Busca"): cadastrar o domínio no Google Search Console e no Bing Webmaster Tools e enviar `https://telefrag.com.br/sitemap.xml` (do usuário); conferir o JSON-LD no validator.schema.org depois de ir à produção. Decisões em aberto: idioma no endereço das páginas abertas (`/es`, `/en` com `hreflang`) e torneio público opcional, só leitura. Textos de busca em es e en sem revisão humana.
 - **Ciclo do torneio** (09/11): conferir na primeira publicação real que voltar a rascunho e "Fechar check-in" no ⋯ (com o motivo embaixo do menu, quando há inscrito) ficaram claros para quem organiza; se não, viram botão fora do menu.
 - **Times e ordem da chave** (09/11): textos em es e en sem revisão humana (também os da formação com rascunho). Toque visto só em emulação do Chromium, sem aparelho real, e sem leitor de tela (conferidos só os anúncios). Depois de iniciar, a lista da ordem não mostra o rating que valeu (`teams.rating_at_start` existe, mas não sai na API).
 - **Conta com provedor e sem senha**: a sessão roubada ainda troca o email e desvincula o provedor (`auth.md`, "Conta só com email"). Decidir se a prova do email de agora vale também aí.

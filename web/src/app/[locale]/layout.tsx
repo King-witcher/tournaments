@@ -48,13 +48,16 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [t, tLanding] = await Promise.all([
+  const [t, tLanding, tNav] = await Promise.all([
     getTranslations("Metadata"),
     getTranslations("Landing"),
+    getTranslations("Nav"),
   ]);
   return {
     metadataBase: SITE_ORIGIN,
-    title: t("title"),
+    // Quem tem título próprio (as páginas abertas) leva o nome do site junto,
+    // que é o que a busca mostra.
+    title: { default: t("title"), template: `%s · ${tNav("brand")}` },
     description: t("description"),
     // Só as páginas abertas pedem busca (`publicPageMetadata`): o resto é
     // login, conta ou link com token.

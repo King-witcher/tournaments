@@ -92,6 +92,18 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Fora da produção (staging, prévias da Vercel), nada aparece em busca,
+      // nem as páginas abertas, as imagens e o sitemap (`INDEXABLE`, em
+      // `shared/lib/link-preview.ts`). O `robots.txt` continua liberando
+      // tudo: barrado, o buscador nem lê este cabeçalho.
+      ...(process.env.VERCEL_ENV === "production"
+        ? []
+        : [
+            {
+              source: "/(.*)",
+              headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+            },
+          ]),
     ];
   },
   images: {

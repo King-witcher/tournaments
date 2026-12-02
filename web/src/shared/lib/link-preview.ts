@@ -15,6 +15,13 @@ export const SITE_ORIGIN = new URL(
   productionHost ? `https://${productionHost}` : "http://localhost:4001",
 );
 
+/**
+ * Só a produção aparece em busca. O staging e as prévias da Vercel também
+ * saem com `X-Robots-Tag: noindex` em toda resposta (`next.config.ts`): o
+ * `canonical` para a produção é só uma dica, e o buscador indexaria as duas.
+ */
+export const INDEXABLE = process.env.VERCEL_ENV === "production";
+
 /** O idioma do site no formato do `og:locale`. */
 const OG_LOCALES: Record<Locale, string> = {
   pt: "pt_BR",
@@ -40,7 +47,8 @@ export async function siteOpenGraph(locale?: Locale) {
 }
 
 /**
- * As tags de uma página aberta a buscadores (o layout deixa as outras de fora):
+ * As tags de uma página aberta a buscadores (o layout deixa as outras de fora,
+ * e `sitemap.ts` lista as abertas: página aberta nova entra lá também):
  * o endereço canônico e a prévia com a imagem do site. O endereço é um só para
  * os três idiomas (`i18n/routing.ts`): o buscador lê o do `Accept-Language`
  * dele, e sem ele o português.
@@ -52,7 +60,7 @@ export async function publicPageMetadata(
 ): Promise<Metadata> {
   return {
     alternates: { canonical: path },
-    robots: { index: true, follow: true },
+    robots: { index: INDEXABLE, follow: INDEXABLE },
     openGraph: {
       ...(await siteOpenGraph()),
       ...preview,

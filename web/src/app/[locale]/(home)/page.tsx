@@ -7,6 +7,7 @@ import { LandingClosing } from "@/features/landing/components/landing-closing";
 import { LandingFeatures } from "@/features/landing/components/landing-features";
 import { LandingHero } from "@/features/landing/components/landing-hero";
 import { LandingSteps } from "@/features/landing/components/landing-steps";
+import { LandingStructuredData } from "@/features/landing/components/landing-structured-data";
 import { LandingTour } from "@/features/landing/components/landing-tour";
 import { publicPageMetadata } from "@/shared/lib/link-preview";
 import { Page } from "@/shared/ui/page";
@@ -42,6 +43,7 @@ export default function Landing({ searchParams }: PageProps<"/[locale]">) {
       <LandingTour />
       <LandingFeatures />
       <LandingClosing />
+      <LandingStructuredData />
     </>
   );
 }

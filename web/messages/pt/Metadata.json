@@ -1,4 +1,8 @@
 {
   "title": "Telefrag · Torneios de Quake Champions",
-  "description": "Organize os torneios de Quake Champions da sua comunidade, em duelo ou em times."
+  "description": "Organize torneios de Quake Champions de graça: inscrição, check-in, chave, veto de mapas, draft de campeões e ranking. Em duelo ou em times de 2 a 4.",
+  "veto": {
+    "title": "Veto de mapas e draft de campeões de Quake Champions",
+    "description": "Sala de veto para uma série de Quake Champions, do duelo ao 4v4. De graça e sem conta."
+  }
 }
