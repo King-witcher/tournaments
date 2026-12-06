@@ -59,11 +59,22 @@
   flex-wrap: wrap;
 }
 
-// Numa seção do menu lateral: do lg para cima o menu já diz onde se está.
-.belowLgOnly.belowLgOnly {
-  @include breakpoint.breakpoint(lg) {
-    display: none;
-  }
+// A linha de contexto e o título: 4px entre os dois, menos que os 12px do
+// resto do cabeçalho, para a linha ler como parte do título.
+.titled {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-02;
+  min-inline-size: 0;
+}
+
+// Tipo e nome da área, acima do título: rótulo pequeno em texto secundário,
+// abaixo do título na hierarquia; nomes longos quebram.
+.context {
+  @include type.type-style("label-01");
+
+  color: theme.$text-secondary;
+  overflow-wrap: anywhere;
 }
 
 .heading {

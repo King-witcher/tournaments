@@ -1,3 +1,4 @@
+@use "@carbon/react/scss/breakpoint";
 @use "@carbon/react/scss/spacing";
 @use "@carbon/react/scss/theme";
 @use "@carbon/react/scss/type";
@@ -62,6 +63,14 @@
   position: absolute;
   content: "";
   inset: 0;
+}
+
+// O alvo de toque é o cartão inteiro (o ::after): o código não precisa da
+// altura de 48px do link solto no celular, que alargaria o topo do cartão.
+.open.open {
+  @include breakpoint.breakpoint-down(md) {
+    min-block-size: 0;
+  }
 }
 
 // A faixa é borda: o ::after para no lado de dentro e ela ficaria sem clique.

@@ -20,18 +20,15 @@ type Props = {
    * usá-la (`NewTournamentAction`, `MemberInviteAction`).
    */
   actions?: ReactNode;
-  /** O início da comunidade (Torneios): sem a trilha, que levaria a ela mesma. */
-  home?: boolean;
   /** A seção é a das Configurações: o aviso da exclusão não leva até ela. */
   settings?: boolean;
 };
 
 /**
- * O topo de cada seção da comunidade: o título da seção, o metadado e a ação
- * primária. O nome, o logo e o papel de quem vê ficam no menu lateral; abaixo
- * do `lg`, sem o menu à vista, a trilha mostra a comunidade (menos no início
- * dela). Com a exclusão agendada, o aviso logo abaixo, em toda
- * seção. Sem sessão, o convite a entrar; sem acesso, o erro (o conteúdo das
+ * O topo de cada seção da comunidade: "Comunidade · nome" acima do título da
+ * seção (as seções do torneio têm títulos iguais), o metadado e a ação
+ * primária. O logo e o papel de quem vê ficam no menu lateral. Com a
+ * exclusão agendada, o aviso logo abaixo, em toda seção. Sem sessão, o convite a entrar; sem acesso, o erro (o conteúdo das
  * seções não aparece: cada bloco confere o acesso e some). Fica em
  * `<Suspense>`.
  */
@@ -40,7 +37,6 @@ export async function TenantHeader({
   title,
   meta,
   actions,
-  home = false,
   settings = false,
 }: Props) {
   const [loaded, t, tNav] = await Promise.all([
@@ -64,10 +60,7 @@ export async function TenantHeader({
   return (
     <>
       <PageHeader
-        breadcrumbs={
-          home ? undefined : [{ href: `/${slug}`, label: tenant.name }]
-        }
-        inSideNav
+        context={{ kind: t("kind"), name: tenant.name }}
         // tabIndex -1: recebe o foco depois de criar a comunidade.
         title={
           <span id={TENANT_TITLE_ID} tabIndex={-1}>

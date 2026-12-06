@@ -9,7 +9,7 @@ export default async function Loading() {
   const t = await getTranslations("Tenant.settings");
   return (
     <>
-      <PageHeaderSkeleton breadcrumb="belowLg" label={t("loading")} />
+      <PageHeaderSkeleton context label={t("loading")} />
       <Stack gap={7}>
         <Panel>
           <SectionSkeleton rows={3} />

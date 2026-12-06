@@ -28,31 +28,39 @@ function LoadingLabel({ label }: { label?: string }) {
 }
 
 /**
- * O `PageHeader` carregando: trilha, título e metadado. `breadcrumb` segue o
- * cabeçalho que vai chegar: `false` sem trilha, `"belowLg"` numa seção do
- * menu lateral (`inSideNav`).
+ * O `PageHeader` carregando: trilha, título e metadado, na forma do
+ * cabeçalho que vai chegar: `breadcrumb={false}` sem trilha; `context` com a
+ * linha de contexto no lugar dela (as seções do menu lateral da comunidade e
+ * do torneio), para o título não descer quando o cabeçalho chega.
  */
 export function PageHeaderSkeleton({
   breadcrumb = true,
+  context = false,
   meta = false,
   label,
 }: {
-  breadcrumb?: boolean | "belowLg";
+  breadcrumb?: boolean;
+  /** Com a linha de contexto (`PageHeader` `context`), no lugar da trilha. */
+  context?: boolean;
   meta?: boolean;
   /** O que está carregando, lido pelo leitor de tela; padrão "Carregando…". */
   label?: string;
 }) {
+  const title = <span aria-hidden className={styles.title} />;
   return (
     <div className={styles.header}>
       <LoadingLabel label={label} />
-      {breadcrumb && (
-        <BreadcrumbSkeleton
-          aria-hidden
-          items={2}
-          className={breadcrumb === "belowLg" ? styles.belowLgOnly : undefined}
-        />
+      {context ? (
+        <div className={styles.titled}>
+          <span aria-hidden className={styles.context} />
+          {title}
+        </div>
+      ) : (
+        <>
+          {breadcrumb && <BreadcrumbSkeleton aria-hidden items={2} />}
+          {title}
+        </>
       )}
-      <span aria-hidden className={styles.title} />
       {meta && <span aria-hidden className={styles.meta} />}
     </div>
   );

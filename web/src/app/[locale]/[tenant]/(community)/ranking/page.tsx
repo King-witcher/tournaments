@@ -18,11 +18,7 @@ export default async function TenantRankingPage({
     <>
       <Suspense
         fallback={
-          <PageHeaderSkeleton
-            breadcrumb="belowLg"
-            meta
-            label={tRanking("loading")}
-          />
+          <PageHeaderSkeleton context meta label={tRanking("loading")} />
         }
       >
         {params.then(({ tenant }) => (

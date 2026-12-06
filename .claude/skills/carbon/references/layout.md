@@ -111,4 +111,4 @@ No projeto: `AppHeader`, `AppSideNav` (+ `AppSideNavLink`, `AppSideNavTitle`), `
 - A página atual, se aparecer, não é link. Trilha longa recolhe os níveis do meio num ⋯ (overflow), que fica na ordem do Tab.
 - Tamanhos `sm` e `md`. Links alcançados por Tab e ativados por Enter.
 
-No projeto: só em página que o menu lateral não lista, com a barra depois da mãe e sem o Início; nas seções, só abaixo do `lg` (`docs/decisions/interface.md`, "Trilha só onde ajuda"); `BreadcrumbOverflow` no celular.
+No projeto: só em página que o menu lateral não lista, com a barra depois da mãe e sem o Início; nas seções da comunidade e do torneio, a linha de contexto no lugar dela (`docs/decisions/interface.md`, "Trilha só onde ajuda" e "Linha de contexto"); `BreadcrumbOverflow` no celular.

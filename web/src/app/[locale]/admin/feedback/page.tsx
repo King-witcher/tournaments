@@ -13,7 +13,7 @@ export default async function AdminFeedbackPage({
   const t = await getTranslations("Admin");
   return (
     <>
-      <PageHeader inSideNav title={t("sections.feedback")} />
+      <PageHeader title={t("sections.feedback")} />
       <Suspense fallback={<TableSkeleton columns={6} rows={10} />}>
         {searchParams.then((search) => (
           <FeedbackList query={parseFeedbackQuery(search)} />

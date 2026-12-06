@@ -13,7 +13,7 @@ export default async function AdminAuditPage({
   const t = await getTranslations("Audit");
   return (
     <>
-      <PageHeader inSideNav title={t("title")} meta={t("retention")} />
+      <PageHeader title={t("title")} meta={t("retention")} />
       <Suspense fallback={<TableSkeleton columns={6} rows={10} />}>
         {searchParams.then((search) => (
           <AdminAudit query={parseAuditQuery("admin", search)} />

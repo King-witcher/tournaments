@@ -13,7 +13,7 @@ export default async function AdminScannersPage({
   const t = await getTranslations("Admin");
   return (
     <>
-      <PageHeader inSideNav title={t("sections.scanners")} />
+      <PageHeader title={t("sections.scanners")} />
       <Suspense fallback={<TableSkeleton columns={2} rows={5} />}>
         {searchParams.then((search) => (
           <ScannerBans query={parseListQuery(search)} />

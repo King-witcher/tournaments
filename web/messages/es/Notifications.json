@@ -169,6 +169,8 @@
   "bell": {
     "label": "Notificaciones",
     "pending": "Esperando tu acción",
+    "ongoing": "En curso",
+    "ongoingSeries": "{match} contra {opponent}",
     "title": "Notificaciones",
     "titleRead": "Notificaciones leídas",
     "showRead": "Ver leídas",

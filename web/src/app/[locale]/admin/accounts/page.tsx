@@ -15,7 +15,6 @@ export default async function AdminAccountsPage({
   return (
     <>
       <PageHeader
-        inSideNav
         title={t("sections.accounts")}
         actions={<CreateAccountButton />}
       />

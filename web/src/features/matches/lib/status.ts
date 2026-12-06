@@ -40,6 +40,19 @@ export function matchProgress(m: Schemas["BracketMatch"]): MatchProgress {
 }
 
 /**
+ * A próxima série de quem vê já começou, pelo critério de `matchProgress`
+ * (veto começado ou mapa enviado), com o que `NextMatch` traz: o veto
+ * começado ou acabado ou, sem veto no torneio, um mapa enviado esperando o
+ * adversário ou contestado. Sem veto e esperando o capitão enviar, não dá
+ * para saber se algum mapa já foi: fica como não começada.
+ */
+export function nextMatchBegun(next: Schemas["NextMatch"]) {
+  if (next.state !== "ready") return false;
+  if (next.veto) return next.veto === "in_progress" || next.veto === "done";
+  return next.task === "await_opponent" || next.task === "await_organizer";
+}
+
+/**
  * As séries que esperam uma ação de quem vê, menos a `exclude`. Com o
  * adversário ocupado em outra ou com a vez de quem vê em outra (round robin),
  * a série ainda não espera ninguém.

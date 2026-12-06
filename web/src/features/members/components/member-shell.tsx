@@ -29,19 +29,20 @@ type Props = {
  * para o owner, que edita o de qualquer membro; se for você, no ⋯, "Sair da
  * comunidade", que o owner não tem: transfere a posse antes)
  * e as abas Visão geral, Partidas, Torneios e Confrontos, com a atual
- * embaixo. A própria página fica no menu lateral ("Seu perfil"): a trilha
- * segue a das seções (só abaixo do `lg`); a de outra pessoa leva a Membros.
+ * embaixo. A própria página fica no menu lateral ("Seu perfil"): leva a
+ * linha de contexto das seções; a de outra pessoa, a trilha até Membros.
  * Quem não é (ou não é mais) membro: `member.not_found`, sem as abas. Fica
  * em `<Suspense>`.
  */
 export async function MemberShell({ tenant, user, children }: Props) {
-  const [loaded, result, me, t, tRoles, tNav] = await Promise.all([
+  const [loaded, result, me, t, tRoles, tNav, tTenant] = await Promise.all([
     getTenant(tenant),
     getMember(tenant, user),
     getCurrentUser(),
     getTranslations("Member"),
     getTranslations("Roles"),
     getTranslations("Nav"),
+    getTranslations("Tenant"),
   ]);
 
   if (loaded.kind === "login") {
@@ -66,15 +67,16 @@ export async function MemberShell({ tenant, user, children }: Props) {
   const isYou = me?.id === profile.user_id;
   const base = `/${tenant}/members/${profile.user_id}`;
   const community = { href: `/${tenant}`, label: loaded.tenant.name };
+  const members = { href: `/${tenant}/members`, label: t("members") };
   return (
     <>
       <PageHeader
-        breadcrumbs={
+        breadcrumbs={isYou ? undefined : [community, members]}
+        context={
           isYou
-            ? [community]
-            : [community, { href: `/${tenant}/members`, label: t("members") }]
+            ? { kind: tTenant("kind"), name: loaded.tenant.name }
+            : undefined
         }
-        inSideNav={isYou}
         title={
           <span className={styles.title}>
             <Avatar

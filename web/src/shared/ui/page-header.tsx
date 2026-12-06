@@ -18,16 +18,20 @@ type Props = {
   /**
    * As páginas de cima, até a mãe (a atual é o título), com a barra depois
    * da última. Para página que o menu lateral não lista (a partida, a
-   * pessoa, a ordem da chave); numa que ele lista, com `inSideNav`. Começa
-   * na área do menu (a comunidade, o torneio), não no Início, que é o logo.
+   * pessoa, o chamado). Começa na área do menu (a comunidade, o torneio),
+   * não no Início, que é o logo. Nunca junto de `context`.
    */
   breadcrumbs?: Crumb[];
   /**
-   * A página é uma seção do menu lateral: a trilha só aparece abaixo do `lg`,
-   * onde o menu fica atrás do botão e é ela que diz a área. Do `lg` para
-   * cima o menu já diz, e o título fica na mesma altura em todas as seções.
+   * Numa seção do menu lateral da comunidade ou do torneio, a linha acima do
+   * título com o tipo e o nome da área ("Torneio · Copa Arena Sul"), como nas
+   * páginas de recurso do IBM Cloud: as seções têm títulos iguais nos dois
+   * níveis (Estatísticas, Configurações). Sem `name` quando o título já é o
+   * nome (a Visão geral do torneio). Fica no lugar da trilha, em toda
+   * largura: a página que a tem não leva `breadcrumbs`. No esqueleto,
+   * `PageHeaderSkeleton context`.
    */
-  inSideNav?: boolean;
+  context?: { kind: string; name?: string };
   title: ReactNode;
   /**
    * Antes do título, o logo do que a página é (`Avatar` `square` `lg`), como
@@ -68,7 +72,7 @@ function crumbKey({ href }: Crumb, index: number) {
  */
 export function PageHeader({
   breadcrumbs,
-  inSideNav,
+  context,
   title,
   logo,
   image,
@@ -84,7 +88,7 @@ export function PageHeader({
       <div className={styles.content}>
         <HeaderContent
           breadcrumbs={breadcrumbs}
-          inSideNav={inSideNav}
+          context={context}
           title={title}
           logo={logo}
           tags={tags}
@@ -114,7 +118,7 @@ export function PageHeader({
 
 function HeaderContent({
   breadcrumbs,
-  inSideNav,
+  context,
   title,
   logo,
   tags,
@@ -124,15 +128,34 @@ function HeaderContent({
   breadcrumbLabel,
   children,
 }: Omit<Props, "image"> & { breadcrumbLabel: string }) {
+  const titleRow = (
+    <div className={styles.titleRow}>
+      <div className={styles.heading}>
+        {logo ? (
+          // O logo fica ao lado do título também quando o título quebra.
+          <div className={styles.named}>
+            {logo}
+            <h1 className={styles.title}>{title}</h1>
+          </div>
+        ) : (
+          <h1 className={styles.title}>{title}</h1>
+        )}
+        {tags}
+      </div>
+      {(actions || overflow) && (
+        <div className={styles.actions}>
+          {actions && <div className={styles.buttons}>{actions}</div>}
+          {overflow && <div className={styles.overflow}>{overflow}</div>}
+        </div>
+      )}
+    </div>
+  );
   return (
     <>
       {breadcrumbs && breadcrumbs.length > 0 && (
         // Com a barra depois da mãe, como no Carbon: a trilha leva às de
         // cima, e a atual é o título logo embaixo.
-        <Breadcrumb
-          aria-label={breadcrumbLabel}
-          className={cn(styles.breadcrumb, inSideNav && styles.belowLgOnly)}
-        >
+        <Breadcrumb aria-label={breadcrumbLabel} className={styles.breadcrumb}>
           {/* No celular, como pede o Carbon: o ⋯ com as de cima e só a mãe. */}
           {breadcrumbs.length > 1 && (
             <BreadcrumbOverflow
@@ -152,26 +175,19 @@ function HeaderContent({
           ))}
         </Breadcrumb>
       )}
-      <div className={styles.titleRow}>
-        <div className={styles.heading}>
-          {logo ? (
-            // O logo fica ao lado do título também quando o título quebra.
-            <div className={styles.named}>
-              {logo}
-              <h1 className={styles.title}>{title}</h1>
-            </div>
-          ) : (
-            <h1 className={styles.title}>{title}</h1>
-          )}
-          {tags}
+      {context ? (
+        // A linha fica junto do título que ela qualifica, mais perto dele
+        // que o resto do cabeçalho.
+        <div className={styles.titled}>
+          <p className={styles.context}>
+            {context.kind}
+            {context.name && ` · ${context.name}`}
+          </p>
+          {titleRow}
         </div>
-        {(actions || overflow) && (
-          <div className={styles.actions}>
-            {actions && <div className={styles.buttons}>{actions}</div>}
-            {overflow && <div className={styles.overflow}>{overflow}</div>}
-          </div>
-        )}
-      </div>
+      ) : (
+        titleRow
+      )}
       {meta && <p className={styles.meta}>{meta}</p>}
       {children}
     </>

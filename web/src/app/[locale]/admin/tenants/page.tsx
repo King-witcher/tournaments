@@ -13,7 +13,7 @@ export default async function AdminTenantsPage({
   const t = await getTranslations("Admin");
   return (
     <>
-      <PageHeader inSideNav title={t("sections.tenants")} />
+      <PageHeader title={t("sections.tenants")} />
       <Suspense fallback={<TableSkeleton columns={7} rows={10} />}>
         {searchParams.then((search) => (
           <TenantList query={parseListQuery(search)} />

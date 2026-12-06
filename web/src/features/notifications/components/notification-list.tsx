@@ -3,8 +3,6 @@
 import { useTranslations } from "next-intl";
 import type { RefObject } from "react";
 
-import type { PendingNotice } from "@/features/organizing/lib/pending-notices";
-
 import { useInfiniteScroll } from "@/shared/hooks/use-infinite-scroll";
 import { focusIfLost } from "@/shared/lib/focus";
 import { ActionWithNote } from "@/shared/ui/action-with-note";
@@ -12,6 +10,7 @@ import { Button } from "@/shared/ui/button";
 import { InlineLoading } from "@/shared/ui/carbon/inline-loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorText } from "@/shared/ui/error-text";
+import type { BellTasks } from "../hooks/use-bell-tasks";
 import {
   type NotificationLists,
   useNotificationLists,
@@ -20,23 +19,24 @@ import { MarkAllReadButton } from "./mark-all-read-button";
 import styles from "./notification-list.module.scss";
 import { NotificationListHeader } from "./notification-list-header";
 import { NotificationTile } from "./notification-tile";
+import { OngoingSection } from "./ongoing-section";
 import { PendingSection } from "./pending-section";
 
 /**
  * O conteúdo do sininho, montado a cada abertura: no topo das não lidas, as
- * pendências (`pending`, do estado, que só saem com a ação feita); depois as
- * não lidas e, um nível abaixo, as lidas, em páginas que chegam ao rolar perto do fim. O título e
+ * pendências (do estado, que só saem com a ação feita) e as séries em
+ * andamento que esperam outro (`tasks`); depois as não lidas e, um nível abaixo, as lidas, em páginas que chegam ao rolar perto do fim. O título e
  * a troca de vista não esperam a busca, então as lidas estão ao alcance também
  * sem nada não lido. O leitor de tela ouve quantas há a cada troca de vista e
  * página; depois de "Marcar todas", que some, o foco vai para o título.
  */
 export function NotificationList({
   saved,
-  pending,
+  tasks,
   titleId,
 }: {
   saved: RefObject<NotificationLists>;
-  pending?: PendingNotice[];
+  tasks?: BellTasks;
   /** O id do título das notificações: também o alvo do foco do check-in feito numa pendência. */
   titleId: string;
 }) {
@@ -52,7 +52,12 @@ export function NotificationList({
 
   return (
     <>
-      {view === "unread" && pending && <PendingSection notices={pending} />}
+      {view === "unread" && tasks && (
+        <>
+          <PendingSection notices={tasks.pending} />
+          <OngoingSection series={tasks.ongoing} />
+        </>
+      )}
       <NotificationListHeader view={view} onShow={show} titleId={titleId} />
       <p role="status" className={styles.announce}>
         {list &&

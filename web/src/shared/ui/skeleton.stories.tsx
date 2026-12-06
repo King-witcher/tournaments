@@ -34,10 +34,9 @@ export const PageHeaderWithoutBreadcrumb: Story = {
   render: () => <PageHeaderSkeleton breadcrumb={false} />,
 };
 
-/** Numa seção do menu lateral: a trilha só abaixo do `lg`. */
-export const PageHeaderInSideNav: Story = {
-  render: () => <PageHeaderSkeleton breadcrumb="belowLg" />,
-  globals: { viewport: { value: "phone", isRotated: false } },
+/** Numa seção do menu lateral: a linha de contexto acima do título. */
+export const PageHeaderWithContext: Story = {
+  render: () => <PageHeaderSkeleton breadcrumb={false} context />,
 };
 
 export const Tabs: Story = { render: () => <TabsSkeleton /> };

@@ -18,9 +18,7 @@ export default async function TenantAuditPage({
   return (
     <>
       <Suspense
-        fallback={
-          <PageHeaderSkeleton breadcrumb="belowLg" meta label={t("loading")} />
-        }
+        fallback={<PageHeaderSkeleton context meta label={t("loading")} />}
       >
         {params.then(({ tenant }) => (
           <TenantHeader

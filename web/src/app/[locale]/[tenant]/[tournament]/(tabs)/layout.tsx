@@ -22,7 +22,7 @@ export default async function TournamentLayout({
       <Suspense
         fallback={
           <>
-            <PageHeaderSkeleton breadcrumb={false} meta label={t("loading")} />
+            <PageHeaderSkeleton context meta label={t("loading")} />
             <SectionSkeleton rows={3} />
           </>
         }

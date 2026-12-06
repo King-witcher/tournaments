@@ -71,10 +71,24 @@ export const Default: Story = {};
 /** A trilha vai da raiz até a página mãe; a atual é o título. */
 export const WithBreadcrumbs: Story = { args: { breadcrumbs } };
 
-/** Numa seção do menu lateral, a trilha só aparece abaixo do `lg`. */
-export const InSideNav: Story = {
-  args: { breadcrumbs, inSideNav: true },
-  globals: { viewport: { value: "phone", isRotated: false } },
+/** Numa seção do menu lateral: o tipo e o nome da área acima do título, no lugar da trilha. */
+export const WithContext: Story = {
+  args: {
+    title: "Estatísticas",
+    context: { kind: "Torneio", name: "Copa de Duelo" },
+    actions,
+    overflow,
+  },
+};
+
+/** O título já é o nome: a linha diz só o tipo. */
+export const WithContextKindOnly: Story = {
+  args: {
+    context: { kind: "Torneio" },
+    meta: "Duelo · melhor de 3 · começa amanhã às 21h · 18/32 inscritos",
+    actions,
+    overflow,
+  },
 };
 
 export const WithTags: Story = {

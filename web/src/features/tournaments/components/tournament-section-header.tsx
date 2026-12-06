@@ -1,4 +1,4 @@
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Suspense } from "react";
 
 import { MySituationLine } from "@/features/participants/components/my-situation-line";
@@ -23,26 +23,20 @@ type Props = {
 
 /**
  * O cabeçalho das seções do torneio que não são a Visão geral: o título é a
- * seção, e o torneio fica no menu lateral (abaixo do `lg`, onde o menu fica
- * atrás do botão, é pela trilha que se sabe o torneio). Sem a etiqueta do estado,
- * a capa e o metadado, que o menu do torneio e a Visão geral já mostram: a
+ * seção e, acima dele, "Torneio · nome" (as seções da comunidade têm títulos
+ * iguais). Sem a etiqueta do estado, a capa e o metadado, que o menu do torneio e a Visão geral já mostram: a
  * seção começa logo. As mesmas ações do cabeçalho completo, para o que falta
  * fazer não sumir ao trocar de seção. Para quem joga, depois do início, a
  * situação numa linha, com a próxima série.
  */
 export function TournamentSectionHeader({ tenant, me, tournament }: Props) {
+  const t = useTranslations("Tournament");
   const locale = useLocale();
   const organizer = me.role !== "player";
 
   return (
     <PageHeader
-      breadcrumbs={[
-        {
-          href: `/${tenant}/${tournament.slug}`,
-          label: localizedName(tournament, locale),
-        },
-      ]}
-      inSideNav
+      context={{ kind: t("kind"), name: localizedName(tournament, locale) }}
       title={
         <span id={TOURNAMENT_TITLE_ID} tabIndex={-1}>
           <TournamentSectionTitle />

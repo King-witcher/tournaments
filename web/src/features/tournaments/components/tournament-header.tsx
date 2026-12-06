@@ -25,9 +25,9 @@ type Props = {
 };
 
 /**
- * O topo da página do torneio: a trilha até a comunidade, o nome no idioma
- * de quem vê, a etiqueta "Rascunho" (os outros estados ficam no menu lateral
- * e no ciclo), a linha modalidade · formato · melhor de · início · inscritos
+ * O topo da página do torneio: "Torneio" acima do título (a linha das
+ * outras seções, sem o nome, que é o título), o nome no idioma de quem vê, a
+ * etiqueta "Rascunho" (os outros estados ficam no menu lateral e no ciclo), a linha modalidade · formato · melhor de · início · inscritos
  * (· "Só por link") e as ações de quem vê, com o raro e o destrutivo no ⋯.
  */
 export function TournamentHeader({ tenant, me, tournament, now }: Props) {
@@ -50,6 +50,7 @@ export function TournamentHeader({ tenant, me, tournament, now }: Props) {
 
   return (
     <PageHeader
+      context={{ kind: t("kind") }}
       image={tournament.cover_url}
       // tabIndex -1: recebe o foco depois de publicar, iniciar, desfazer…,
       // quando o botão usado some no refresh.

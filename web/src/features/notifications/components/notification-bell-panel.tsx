@@ -6,8 +6,8 @@ import { useId, useRef } from "react";
 
 import { HeaderPanelAction } from "@/shared/ui/header-panel-action";
 import { useBellCount } from "../hooks/use-bell-count";
+import { useBellTasks } from "../hooks/use-bell-tasks";
 import type { NotificationLists } from "../hooks/use-notification-lists";
-import { usePendingNotices } from "../hooks/use-pending-notices";
 import { NotificationList } from "./notification-list";
 
 /**
@@ -15,15 +15,16 @@ import { NotificationList } from "./notification-list";
  * indicador do Carbon: as pendências, que só saem com a ação feita, e as
  * notificações que faltam ler (da conexão da aba, que soma cada aviso), o
  * mesmo assunto contado uma vez (`useBellCount`). Ao abrir, as pendências no
- * topo e as listas de notificações, inclusive o que já saiu da tela. Abrir não
+ * topo, as séries em andamento que esperam outro (fora do número) e as listas
+ * de notificações, inclusive o que já saiu da tela. Abrir não
  * marca nada. As últimas listas que chegaram ficam aqui, para a abertura
  * seguinte não começar vazia.
  */
 export function NotificationBellPanel() {
   const t = useTranslations("Notifications.bell");
   const titleId = `${useId()}-title`;
-  const pending = usePendingNotices(titleId);
-  const count = useBellCount(pending);
+  const tasks = useBellTasks(titleId);
+  const count = useBellCount(tasks?.pending);
   const saved = useRef<NotificationLists>({});
   return (
     <HeaderPanelAction
@@ -31,7 +32,7 @@ export function NotificationBellPanel() {
       icon={<BellIcon size={20} />}
       badgeCount={count}
     >
-      <NotificationList saved={saved} pending={pending} titleId={titleId} />
+      <NotificationList saved={saved} tasks={tasks} titleId={titleId} />
     </HeaderPanelAction>
   );
 }

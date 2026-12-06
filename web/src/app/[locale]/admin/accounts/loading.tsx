@@ -4,7 +4,7 @@ import { PageHeaderSkeleton, TableSkeleton } from "@/shared/ui/skeleton";
 export default function Loading() {
   return (
     <>
-      <PageHeaderSkeleton breadcrumb="belowLg" />
+      <PageHeaderSkeleton breadcrumb={false} />
       <TableSkeleton columns={6} rows={10} />
     </>
   );

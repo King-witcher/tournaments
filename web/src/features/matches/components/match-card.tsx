@@ -103,12 +103,13 @@ export function MatchCard({ tenant, match: m, single, entrants, href }: Props) {
       <div className={styles.head}>
         <span className={styles.code}>
           <MatchProgressIcon progress={progress} />
-          {/* O código sublinhado na cor de link mostra que o cartão abre a
-              partida; quem usa leitor de tela ouve também os dois lados e o
-              estado (quem anda de link em link não passa pelo ícone). */}
+          {/* O código na cor de link mostra que o cartão abre a partida. Link
+              solto, como no Carbon fora de frase: sem sublinhado, que aparece
+              com o cursor em qualquer ponto do cartão (o ::after é do link).
+              Quem usa leitor de tela ouve também os dois lados e o estado
+              (quem anda de link em link não passa pelo ícone). */}
           <Link
             href={href}
-            inline
             size="sm"
             className={styles.open}
             aria-label={`${code(m.key)} ${t("matchSides", { a: name(m.a), b: name(m.b) })}, ${t(`progress.${progress}`)}`}

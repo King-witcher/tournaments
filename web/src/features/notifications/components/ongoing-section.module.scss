@@ -1,0 +1,23 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+// A linha embaixo separa as séries do histórico, como a das pendências.
+.section {
+  border-block-end: 1px solid theme.$border-subtle-01;
+}
+
+// Como o título das pendências: na margem dos tiles, e o respiro de baixo é
+// o do próprio tile.
+.title {
+  @include type.type-style("heading-compact-02");
+
+  padding: spacing.$spacing-05 spacing.$spacing-05 0;
+  color: theme.$text-primary;
+}
+
+// Como a lista das notificações: a linha entre os tiles separa uma série da
+// outra.
+.list > li + li {
+  border-block-start: 1px solid theme.$border-subtle-01;
+}

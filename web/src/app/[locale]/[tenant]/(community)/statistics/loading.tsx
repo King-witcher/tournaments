@@ -8,7 +8,7 @@ export default async function Loading() {
   const t = await getTranslations("Statistics");
   return (
     <>
-      <PageHeaderSkeleton breadcrumb="belowLg" label={t("loading")} />
+      <PageHeaderSkeleton context label={t("loading")} />
       <StatisticsSkeleton />
     </>
   );

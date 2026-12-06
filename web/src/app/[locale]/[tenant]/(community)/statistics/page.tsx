@@ -15,11 +15,7 @@ export default async function TenantStatisticsPage({
   const t = await getTranslations("Statistics");
   return (
     <>
-      <Suspense
-        fallback={
-          <PageHeaderSkeleton breadcrumb="belowLg" label={t("loading")} />
-        }
-      >
+      <Suspense fallback={<PageHeaderSkeleton context label={t("loading")} />}>
         {params.then(({ tenant }) => (
           <TenantHeader slug={tenant} title={t("title")} />
         ))}

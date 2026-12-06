@@ -13,12 +13,7 @@ export default async function TenantDiscordSettingsPage({
   return (
     <>
       <Suspense
-        fallback={
-          <PageHeaderSkeleton
-            breadcrumb="belowLg"
-            label={t("settings.loading")}
-          />
-        }
+        fallback={<PageHeaderSkeleton context label={t("settings.loading")} />}
       >
         {params.then(({ tenant }) => (
           <TenantHeader slug={tenant} title={t("tabs.settings")} settings />

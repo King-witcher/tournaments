@@ -16,11 +16,7 @@ export default async function TenantMembersPage({
     <>
       <Suspense
         fallback={
-          <PageHeaderSkeleton
-            breadcrumb="belowLg"
-            meta
-            label={t("members.loading")}
-          />
+          <PageHeaderSkeleton context meta label={t("members.loading")} />
         }
       >
         {params.then(({ tenant }) => (

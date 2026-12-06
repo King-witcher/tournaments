@@ -69,11 +69,20 @@
   gap: spacing.$spacing-04;
 }
 
-// A trilha de uma seção do menu lateral, como no `PageHeader`.
-.belowLgOnly.belowLgOnly {
-  @include breakpoint.breakpoint(lg) {
-    display: none;
-  }
+// A linha de contexto e o título, com o espaço e a altura do `PageHeader`
+// (label-01: 16px de linha).
+.titled {
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-02;
+}
+
+.context {
+  @include skeleton;
+
+  display: block;
+  inline-size: 25%;
+  block-size: spacing.$spacing-05;
 }
 
 // As mesmas colunas do `TileGrid`.

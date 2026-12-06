@@ -27,15 +27,12 @@ export default async function TenantTournamentsPage({
   return (
     <>
       <Suspense
-        fallback={
-          <PageHeaderSkeleton breadcrumb={false} label={tList("loading")} />
-        }
+        fallback={<PageHeaderSkeleton context label={tList("loading")} />}
       >
         {params.then(({ tenant }) => (
           <TenantHeader
             slug={tenant}
             title={t("tabs.tournaments")}
-            home
             actions={<NewTournamentAction slug={tenant} />}
           />
         ))}
