@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
-import { memberPath } from "@/features/members/lib/paths";
 import { useTeamName } from "@/features/teams/hooks/use-team-name";
 import { soloMember, teamLeft } from "@/features/teams/lib/team-name";
+import { teamHref } from "@/features/teams/lib/team-path";
 import { isSingle } from "@/features/tournaments/lib/format";
 import type { components } from "@/shared/api/schema";
 import { Avatar } from "@/shared/ui/avatar";
@@ -17,19 +17,20 @@ type Schemas = components["schemas"];
 type Props = {
   tenant: string;
   bracket: Schemas["TournamentBracket"];
-  /** Endereço das partidas, sem a chave da partida. */
-  basePath: string;
+  /** Slug do torneio: o endereço das séries e das páginas dos times. */
+  tournament: string;
 };
 
 /**
  * A classificação da eliminação e da disputa de posições, quando o torneio
- * encerra: posição (empatados dividem a faixa, 5º–8º), o time (no duelo, o
- * jogador, com link para a pessoa) e o resultado (quem venceu o torneio, quem
+ * encerra: posição (empatados dividem a faixa, 5º–8º), o time (link para a
+ * página dele; no duelo, para a pessoa) e o resultado (quem venceu o torneio, quem
  * desistiu ou saiu, e a série que eliminou cada um, com link; na disputa de
  * posições, a série de cada um, vencida ou perdida, ou "Sem adversário").
  * Antes disso, diz quando ela aparece.
  */
-export function StandingsTable({ tenant, bracket, basePath }: Props) {
+export function StandingsTable({ tenant, tournament, bracket }: Props) {
+  const basePath = `/${tenant}/${tournament}/matches`;
   const t = useTranslations("Bracket.standings");
   const tBracket = useTranslations("Bracket");
   const { shortCode: code } = useMatchLabels(isSingle(bracket.format));
@@ -69,8 +70,8 @@ export function StandingsTable({ tenant, bracket, basePath }: Props) {
     return {
       id: String(s.team_id),
       search: name,
-      // A página da pessoa, no time de um jogador que continua na comunidade.
-      href: solo && !solo.left ? memberPath(tenant, solo.user_id) : undefined,
+      // A página do time; no duelo, a da pessoa, se continua na comunidade.
+      href: team ? teamHref(tenant, tournament, team) : undefined,
       cells: {
         rank:
           s.tied > 1

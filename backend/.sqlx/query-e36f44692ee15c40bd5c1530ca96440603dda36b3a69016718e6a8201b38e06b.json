@@ -1,0 +1,55 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select p.user_id, m.nickname, coalesce(u.avatar_key, u.avatar_url) as avatar_url,\n                  m.left_at is not null as \"left!\"\n           from participants p\n           join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id\n           join users u on u.id = p.user_id\n           where p.tournament_id = $1 and p.team_id is distinct from $2\n             and exists (select 1\n                         from match_game_players x\n                         join match_games g on g.tournament_id = x.tournament_id\n                                           and g.id = x.game_id\n                         where x.tournament_id = p.tournament_id and x.user_id = p.user_id\n                           and case x.side when 'a' then g.side_a else g.side_b end = $2)\n           order by m.nickname collate \"C\", p.user_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "participants",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nickname",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_members",
+            "name": "nickname"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "avatar_url",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "left!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "e36f44692ee15c40bd5c1530ca96440603dda36b3a69016718e6a8201b38e06b"
+}

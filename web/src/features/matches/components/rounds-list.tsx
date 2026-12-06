@@ -55,6 +55,7 @@ export function RoundsList({ tenant, tournament, bracket }: Props) {
                       match={m}
                       single={false}
                       entrants={entrants}
+                      tournament={tournament}
                       href={`/${tenant}/${tournament}/matches/${m.key}`}
                     />
                   </li>

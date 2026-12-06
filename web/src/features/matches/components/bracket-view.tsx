@@ -38,7 +38,7 @@ export function BracketView({ tenant, tournament, bracket }: Props) {
       matches={bracket.matches}
       single={single}
       entrants={entrants}
-      basePath={`/${tenant}/${tournament}/matches`}
+      tournament={tournament}
     />
   );
 

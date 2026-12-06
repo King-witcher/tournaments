@@ -172,16 +172,19 @@ impl StoredTeam {
             captain: self.captain,
             former_captain: self.former_captain.clone(),
             withdrawn: self.withdrawn,
-            members: self
-                .members
-                .iter()
-                .map(|m| TeamMember {
-                    user_id: m.user_id,
-                    nickname: m.nickname.clone(),
-                    avatar_url: m.avatar_url.clone(),
-                    left: m.left,
-                })
-                .collect(),
+            members: self.members.iter().map(StoredMember::view).collect(),
+        }
+    }
+}
+
+impl StoredMember {
+    /// Como a API mostra o jogador.
+    pub fn view(&self) -> TeamMember {
+        TeamMember {
+            user_id: self.user_id,
+            nickname: self.nickname.clone(),
+            avatar_url: self.avatar_url.clone(),
+            left: self.left,
         }
     }
 }

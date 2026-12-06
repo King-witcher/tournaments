@@ -297,5 +297,9 @@
     "decider": "Decider",
     "voted": "Chosen by vote",
     "drawn": "Drawn"
+  },
+  "lineups": {
+    "label": "Players on each team",
+    "captain": "{name} (captain)"
   }
 }

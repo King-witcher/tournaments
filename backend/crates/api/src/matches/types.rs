@@ -432,6 +432,22 @@ pub struct MatchDetail {
     pub now: DateTime<Utc>,
 }
 
+/// Uma série de um time, na página do time.
+#[derive(Serialize, ToSchema)]
+pub struct TeamSeries {
+    /// A fase da série, de 1 em diante.
+    pub stage: u16,
+    pub format: StageFormat,
+    /// Rodadas da parte da chave da série (para nomear final, semifinal...),
+    /// como em `MatchDetail`.
+    pub part_rounds: u16,
+    /// O lado do time na série.
+    pub side: Side,
+    /// A série como a chave a mostra.
+    #[serde(rename = "match")]
+    pub summary: BracketMatch,
+}
+
 /// Outra série de quem vê, na mesma fase.
 #[derive(Serialize, ToSchema)]
 pub struct OtherSeries {

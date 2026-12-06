@@ -8,6 +8,7 @@ import { StatusTag } from "@/shared/ui/status-tag";
 import { useMatchLabels } from "../hooks/use-match-labels";
 import { useSideNames } from "../hooks/use-side-names";
 import { taskKey, taskTag } from "../lib/status";
+import { MatchLineups } from "./match-lineups";
 import { MatchStatusLine } from "./match-status-line";
 import { VetoSoundToggle } from "./veto-sound-toggle";
 import { WalkoverButton } from "./walkover-button";
@@ -30,7 +31,8 @@ type Props = {
  * O topo da série: a trilha até a chave, o código curto (o mesmo do cartão
  * na chave) com os dois lados e, depois da primeira partida enviada, o
  * placar entre eles (o das confirmadas enquanto corre), a etiqueta da
- * contestação em aberto, a parte, a rodada e o melhor de N e, embaixo, como
+ * contestação em aberto, a parte, a rodada e o melhor de N e, embaixo, nos
+ * times, quem joga por cada lado (`MatchLineups`) e como
  * ela terminou, por que ainda não começou ou quem ela espera. Nas
  * ações, o W.O. da organização (enquanto faz sentido), "Relatar problema" (secundária, para quem não
  * organiza: abre um chamado com a série) e, com a série em andamento e veto no
@@ -145,6 +147,7 @@ export function MatchHeader({
         )
       }
     >
+      <MatchLineups tenant={tenant} tournament={slug} detail={detail} />
       <MatchStatusLine detail={detail} />
     </PageHeader>
   );

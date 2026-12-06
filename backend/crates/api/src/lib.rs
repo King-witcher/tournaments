@@ -30,6 +30,7 @@ pub mod screenshots;
 pub mod shared;
 mod stages;
 mod statistics;
+mod team_page;
 mod teams;
 mod tenants;
 pub mod tickets;
@@ -125,6 +126,7 @@ pub fn app(state: AppState, web_origin: HeaderValue) -> Router {
         .merge(maps::router())
         .merge(matches::router())
         .merge(my_tournaments::router())
+        .merge(team_page::router())
         .merge(notifications::router())
         .merge(organizing::router())
         .merge(screenshots::router())

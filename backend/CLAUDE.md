@@ -23,6 +23,7 @@ crates/api/src/
   matches/        chave, resultados mapa a mapa e o veto (veto/)
   veto_rooms/     sala de veto: o veto de matches/veto sem torneio nem login, por token
   my_tournaments/ organizing/ notifications/ ratings/ screenshots/ tickets/ images/ push/ discord/
+  team_page/      a página do time no torneio: o time, quem já jogou por ele, a situação e as séries (acima de `teams`, `matches` e `my_tournaments`)
   statistics/     mapas, campeões, jogadores e séries contados das partidas e do veto, com filtros combinados (comunidade, torneio, membro), só leitura
   feedback/       feedback do site (texto, imagens no bucket privado, contexto) e o tratamento em /admin/feedback
   admin/          a área de administração (SuperAdmin): comunidades, contas e scanners banidos

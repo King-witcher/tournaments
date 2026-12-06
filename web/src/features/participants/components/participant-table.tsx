@@ -2,7 +2,12 @@ import { getTranslations } from "next-intl/server";
 import { TournamentInviteButton } from "@/features/invites/components/tournament-invite-button";
 import { shownNickname } from "@/features/members/lib/nickname";
 import { SeedingLink } from "@/features/teams/components/seeding-link";
-import { getSeedingSummary } from "@/features/teams/server";
+import { teamPath } from "@/features/teams/lib/team-path";
+import {
+  getFormation,
+  getSeedingSummary,
+  getTeamName,
+} from "@/features/teams/server";
 import {
   hasStarted,
   invitesAllowed,
@@ -12,6 +17,7 @@ import { loadTournament } from "@/features/tournaments/server";
 import { serverApi } from "@/shared/api/server";
 import { Avatar } from "@/shared/ui/avatar";
 import { DataTable } from "@/shared/ui/data-table";
+import { Link } from "@/shared/ui/link";
 import { LocalDateTime } from "@/shared/ui/local-date-time";
 import { Section } from "@/shared/ui/section";
 import { PARTICIPANTS_ID } from "../lib/focus";
@@ -25,7 +31,8 @@ type Props = { tenant: string; slug: string };
 
 /**
  * A aba Inscritos: a tabela com seed (depois de iniciar, na ordem da chave),
- * apelido (link para a pessoa na comunidade), estado e data de inscrição,
+ * apelido (link para a pessoa na comunidade), no TDM o time (link para a
+ * página dele), estado e data de inscrição,
  * com busca e paginação. Para a organização, "Link de inscrição" ao lado do
  * título (no rascunho e até o início), no duelo a ordem da chave (a frase
  * embaixo do título e "Definir a ordem"), "Inscrever alguém" na barra e, por
@@ -43,22 +50,31 @@ export async function ParticipantTable({ tenant, slug }: Props) {
   const started = hasStarted(status);
   const canManage = organizer && participantsEditable(status);
   const api = await serverApi();
-  const [t, tMember, participants, members, seeding] = await Promise.all([
-    getTranslations("Participants"),
-    getTranslations("Member"),
-    getParticipants(tenant, slug).then((list) => list ?? []),
-    canManage
-      ? api
-          .GET("/tenants/{slug}/members", {
-            params: { path: { slug: tenant } },
-          })
-          .then(({ data }) => data ?? [])
-          .catch(() => [])
-      : [],
-    organizer && tournament.mode !== "tdm"
-      ? getSeedingSummary(tenant, tournament)
-      : undefined,
-  ]);
+  const tdm = tournament.mode === "tdm";
+  const [t, tMember, participants, members, seeding, formation, teamName] =
+    await Promise.all([
+      getTranslations("Participants"),
+      getTranslations("Member"),
+      getParticipants(tenant, slug).then((list) => list ?? []),
+      canManage
+        ? api
+            .GET("/tenants/{slug}/members", {
+              params: { path: { slug: tenant } },
+            })
+            .then(({ data }) => data ?? [])
+            .catch(() => [])
+        : [],
+      organizer && !tdm ? getSeedingSummary(tenant, tournament) : undefined,
+      tdm ? getFormation(tenant, slug) : undefined,
+      getTeamName(),
+    ]);
+  const teams = new Map(
+    (formation?.teams ?? []).map((team) => [team.id, team]),
+  );
+  // A coluna Time só com algum time formado.
+  const showTeam = participants.some(
+    (p) => p.team_id != null && teams.has(p.team_id),
+  );
   // Depois de iniciar, na ordem da chave (quem ficou de fora, sem seed, no fim).
   const listed = started
     ? participants.toSorted(
@@ -107,6 +123,7 @@ export async function ParticipantTable({ tenant, slug }: Props) {
     const hasActions =
       checkIn !== undefined || canManage || withdrawTeam != null;
     const nickname = shownNickname(p.nickname, tMember("deletedAccount"));
+    const team = p.team_id != null ? teams.get(p.team_id) : undefined;
     return {
       id: String(p.user_id),
       search: nickname,
@@ -126,6 +143,11 @@ export async function ParticipantTable({ tenant, slug }: Props) {
             showCheckIn={showCheckIn}
             started={started}
           />
+        ),
+        team: team ? (
+          <Link href={teamPath(tenant, slug, team.id)}>{teamName(team)}</Link>
+        ) : (
+          ""
         ),
         registeredAt: <LocalDateTime value={p.registered_at} />,
       },
@@ -171,6 +193,9 @@ export async function ParticipantTable({ tenant, slug }: Props) {
               ? [{ key: "seed", header: t("columns.seed"), secondary: true }]
               : []),
             { key: "name", header: t("columns.member") },
+            ...(showTeam
+              ? [{ key: "team", header: t("columns.team"), secondary: true }]
+              : []),
             ...(showState
               ? [{ key: "state", header: t("columns.state") }]
               : []),

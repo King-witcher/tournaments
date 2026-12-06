@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import type { components } from "@/shared/api/schema";
 import type { Formation } from "../lib/formation";
+import { teamPath } from "../lib/team-path";
 import { FormationBoard } from "./formation-board";
 import { PlayerLine } from "./player-line";
 import { ReservesBlock } from "./reserves-block";
@@ -15,6 +16,8 @@ type TeamMember = components["schemas"]["TeamMember"];
 
 type Props = {
   tenant: string;
+  /** Slug do torneio: o nome de cada time leva à página dele. */
+  tournament: string;
   formation: Formation;
   /** O check-in aparece e conta (`checkInShown`). */
   checkIn: boolean;
@@ -32,12 +35,13 @@ type Props = {
 
 /**
  * A formação só para ler: os times (nome, o que falta, jogadores com o capitão
- * marcado e as vagas livres) e os reservas, com o apelido levando à página da
- * pessoa. Depois de iniciar, a organização tem as ações de cada time e de cada
+ * marcado e as vagas livres) e os reservas, com o nome do time levando à página
+ * dele e o apelido, à da pessoa. Depois de iniciar, a organização tem as ações de cada time e de cada
  * jogador.
  */
 export function TeamList({
   tenant,
+  tournament,
   formation,
   checkIn,
   started,
@@ -59,6 +63,7 @@ export function TeamList({
             <TeamBlock
               key={team.id}
               team={team}
+              href={teamPath(tenant, tournament, team.id)}
               showSeed={started}
               state={
                 <TeamState

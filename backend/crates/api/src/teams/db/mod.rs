@@ -15,7 +15,11 @@ use super::{
     seed_order::Entrant,
     team::{StageTeam, StoredMember, StoredTeam},
 };
-use crate::{auth::resolve_avatar, tenants::TenantId, tournaments::TournamentId};
+use crate::{
+    auth::{resolve_avatar, resolve_avatars},
+    tenants::TenantId,
+    tournaments::TournamentId,
+};
 
 /// Uma linha de time com um jogador (sem jogador: o time desistido que ficou
 /// sem ninguém); `group` junta as do mesmo time.
@@ -149,6 +153,49 @@ async fn list_in(
         .iter()
         .map(|id| group(by_tournament.remove(id).unwrap_or_default()))
         .collect())
+}
+
+/// O time `team` do torneio, com os jogadores; `None` se não é dele.
+pub async fn find(
+    conn: &mut PgConnection,
+    tournament: TournamentId,
+    team: i64,
+) -> Result<Option<StoredTeam>, sqlx::Error> {
+    Ok(list(conn, tournament, false)
+        .await?
+        .into_iter()
+        .find(|t| t.id == team))
+}
+
+/// Quem jogou algum mapa pelo time `team` e não está mais nele (substituído,
+/// tirado do time ou levado a outro), pelo apelido.
+pub async fn former_players(
+    conn: &mut PgConnection,
+    tournament: TournamentId,
+    team: i64,
+) -> Result<Vec<StoredMember>, sqlx::Error> {
+    let mut rows = sqlx::query_as!(
+        StoredMember,
+        r#"select p.user_id, m.nickname, coalesce(u.avatar_key, u.avatar_url) as avatar_url,
+                  m.left_at is not null as "left!"
+           from participants p
+           join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
+           join users u on u.id = p.user_id
+           where p.tournament_id = $1 and p.team_id is distinct from $2
+             and exists (select 1
+                         from match_game_players x
+                         join match_games g on g.tournament_id = x.tournament_id
+                                           and g.id = x.game_id
+                         where x.tournament_id = p.tournament_id and x.user_id = p.user_id
+                           and case x.side when 'a' then g.side_a else g.side_b end = $2)
+           order by m.nickname collate "C", p.user_id"#,
+        tournament.get(),
+        team
+    )
+    .fetch_all(conn)
+    .await?;
+    resolve_avatars(&mut rows, |m| &mut m.avatar_url);
+    Ok(rows)
 }
 
 /// Os times da chave: os que têm seed, pelo seed, com os jogadores. Depois

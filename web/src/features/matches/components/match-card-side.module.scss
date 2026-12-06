@@ -30,9 +30,9 @@
 }
 
 // Só o nome que é link fica por cima do link do cartão (o ::after dele cobre o
-// cartão inteiro), para o toque no apelido abrir a pessoa e não a partida. O
-// nome sem link (time, quem saiu da comunidade) fica embaixo: o clique nele
-// abre a partida.
+// cartão inteiro), para o toque no nome abrir a pessoa (ou o time) e não a
+// partida. O nome sem link (quem saiu da comunidade, no duelo) fica embaixo: o
+// clique nele abre a partida.
 a.name {
   position: relative;
   z-index: 1;

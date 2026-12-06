@@ -1,0 +1,23 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/type";
+
+// Um lado por linha, no corpo de texto (é quem joga, não metadado).
+.lineups {
+  @include type.type-style("body-compact-01");
+
+  display: flex;
+  flex-direction: column;
+  gap: spacing.$spacing-02;
+}
+
+// O nome do time e os jogadores na mesma linha; sem espaço, os jogadores
+// descem inteiros para a de baixo, sem cortar nome.
+.side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 spacing.$spacing-03;
+}
+
+.players {
+  overflow-wrap: anywhere;
+}

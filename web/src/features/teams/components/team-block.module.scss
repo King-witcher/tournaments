@@ -9,16 +9,34 @@
   @include team-card.header;
 }
 
-// Título de bloco (heading-02).
+// Título de bloco (heading-02). Em flex, para o nome encolher depois do seed
+// e terminar em reticências (o nome inteiro fica no `title`).
 .name {
   @include type.type-style("heading-02");
-  @include team-card.truncate;
 
+  display: flex;
   flex: 0 1 auto;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.text {
+  @include team-card.truncate;
+}
+
+// O nome como link para a página do time: no tipo do título (o Link do Carbon
+// traz o do corpo) e em flex, para as reticências do nome valerem dentro dele.
+// Classe dobrada para pesar como a do Carbon.
+.link.link {
+  display: flex;
+  min-inline-size: 0;
+  font: inherit;
+  letter-spacing: inherit;
 }
 
 // O seed é referência, não o nome: na cor secundária.
 .seed {
+  flex: none;
   margin-inline-end: spacing.$spacing-03;
   color: theme.$text-secondary;
   font-variant-numeric: tabular-nums;

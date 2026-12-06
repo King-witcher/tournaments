@@ -2331,7 +2331,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["get_team_page"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6783,6 +6783,30 @@ export interface components {
              */
             players: number[];
         };
+        /** @description Um time no torneio, para a página dele. */
+        TeamPage: {
+            /**
+             * @description Quem jogou algum mapa pelo time e não está mais nele (substituído,
+             *     tirado do time ou levado a outro), pelo apelido.
+             */
+            former_players: components["schemas"]["TeamMember"][];
+            /** @description Os adversários das séries, cada um uma vez. */
+            opponents: components["schemas"]["Team"][];
+            placement?: components["schemas"]["MyPlacement"] | null;
+            /**
+             * @description As séries do time em todas as fases começadas: as decididas na ordem
+             *     em que foram decididas, depois as que faltam, na ordem da chave. Sem
+             *     os byes.
+             */
+            series: components["schemas"]["TeamSeries"][];
+            situation?: components["schemas"]["Situation"] | null;
+            /**
+             * Format: int32
+             * @description A fase de que a situação fala; `null` sem ela.
+             */
+            stage?: number | null;
+            team: components["schemas"]["Team"];
+        };
         /**
          * @description Quem escolhe os campeões.
          * @enum {string}
@@ -6798,6 +6822,25 @@ export interface components {
             report: components["schemas"]["TeamActor"];
             /** @description Vetar mapas e, no modo votação, votar. */
             veto: components["schemas"]["TeamActor"];
+        };
+        /** @description Uma série de um time, na página do time. */
+        TeamSeries: {
+            format: components["schemas"]["StageFormat"];
+            /** @description A série como a chave a mostra. */
+            match: components["schemas"]["BracketMatch"];
+            /**
+             * Format: int32
+             * @description Rodadas da parte da chave da série (para nomear final, semifinal...),
+             *     como em `MatchDetail`.
+             */
+            part_rounds: number;
+            /** @description O lado do time na série. */
+            side: components["schemas"]["Side"];
+            /**
+             * Format: int32
+             * @description A fase da série, de 1 em diante.
+             */
+            stage: number;
         };
         /**
          * @description O que o pedido de exclusão faria agora.
@@ -18060,6 +18103,60 @@ export interface operations {
             };
             /** @description request.invalid_body */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_team_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Slug do tenant */
+                slug: string;
+                /** @description Slug do torneio */
+                tournament: string;
+                /** @description Id do time */
+                team: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O time, quem já jogou por ele, a situação no torneio e as séries (as confirmações por tempo vencidas são aplicadas antes) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamPage"];
+                };
+            };
+            /** @description request.invalid_path */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description auth.unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description tenant.not_found, tournament.not_found, team.not_found (também no duelo, em que o time é a pessoa) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

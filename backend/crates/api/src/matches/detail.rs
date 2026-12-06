@@ -55,16 +55,7 @@ pub async fn load(
         b: team(summary.b.team_id),
         stage: u16::try_from(stage.number).unwrap_or(1),
         format: stage.format.into(),
-        part_rounds: stage.bracket.total_rounds().unwrap_or_else(|| {
-            stage
-                .bracket
-                .matches()
-                .iter()
-                .filter(|x| x.id.side == m.id.side)
-                .map(|x| x.id.round)
-                .max()
-                .unwrap_or(1)
-        }),
+        part_rounds: view::part_rounds(stage, m.id.side),
         status: tournament.status,
         games: games
             .iter()

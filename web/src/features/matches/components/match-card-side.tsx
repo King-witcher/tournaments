@@ -12,6 +12,8 @@ type Schemas = components["schemas"];
 
 type Props = {
   tenant: string;
+  /** Slug do torneio: o nome do time leva à página dele. */
+  tournament: string;
   side: Schemas["MatchSide"];
   /** Os times da chave, pelo id. */
   entrants: Map<number, Schemas["Team"]>;
@@ -24,14 +26,15 @@ type Props = {
 };
 
 /**
- * Um lado no cartão da partida: seed, avatar e nome do time (no duelo, o
- * apelido como link para a pessoa, por cima do link do cartão) ou de onde
+ * Um lado no cartão da partida: seed, avatar e nome do time (link para a
+ * pessoa no duelo e para o time nos outros, por cima do link do cartão) ou de onde
  * ele vem, a marca de quem saiu e o placar. O avatar ajuda a achar alguém na
  * chave grande antes de ler o nome. `data-side` é onde chega a linha de quem
  * vem da partida anterior.
  */
 export function MatchCardSide({
   tenant,
+  tournament,
   side,
   entrants,
   single,
@@ -49,7 +52,12 @@ export function MatchCardSide({
       {team ? (
         <>
           <Avatar src={soloMember(team)?.avatar_url} name={name(team)} />
-          <TeamName tenant={tenant} team={team} className={styles.name}>
+          <TeamName
+            tenant={tenant}
+            tournament={tournament}
+            team={team}
+            className={styles.name}
+          >
             {(shown) => <span className={styles.nameText}>{shown}</span>}
           </TeamName>
         </>

@@ -134,5 +134,51 @@
     "notDropped": "{name} was not moved.",
     "cancelled": "Cancelled. {name} was not moved.",
     "newTeam": "New team"
+  },
+  "page": {
+    "loading": "Loading the team…",
+    "teams": "Teams",
+    "seed": "Seed {seed}",
+    "withdrawn": "Withdrew",
+    "place": "{place} place",
+    "situation": {
+      "playing": "In progress",
+      "champion": "1st place",
+      "tie_pending": "Tied for {place} place, to be decided",
+      "awaiting_stage": "Waiting for stage {stage}",
+      "stage_check_in_pending": "Stage {stage} check-in pending",
+      "substitute": "Stage {stage} substitute"
+    },
+    "eliminatedIn": {
+      "semifinal": "{place} place, eliminated in the semifinal",
+      "quarterfinal": "{place} place, eliminated in the quarterfinals",
+      "round": "{place} place, eliminated in round {round}",
+      "losers": "{place} place, eliminated in losers round {round}"
+    },
+    "players": {
+      "title": "Players",
+      "captain": "captain",
+      "left": "left",
+      "former": "Previously played for the team"
+    },
+    "series": {
+      "title": "Matches",
+      "match": "Match",
+      "round": "Round",
+      "opponent": "Opponent",
+      "result": "Result",
+      "won": "Win",
+      "lost": "Loss",
+      "draw": "Draw",
+      "score": "{outcome}, {wins} × {losses}",
+      "walkover": "{outcome} by walkover",
+      "playing": "In progress, {wins} × {losses}",
+      "ready": "To be played",
+      "pending": "Waiting for the opponent",
+      "empty": "No matches yet."
+    },
+    "statistics": {
+      "all": "See in statistics"
+    }
   }
 }

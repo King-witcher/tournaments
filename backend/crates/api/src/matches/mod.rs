@@ -33,7 +33,8 @@
 //! chave e a próxima partida dele, para `/me/tournaments`, saem de `place`
 //! (`mine`), e onde terminou nos encerrados, de vários torneios numa leitura
 //! só, de `final_places`; o de outro inscrito, para o perfil do membro, de
-//! `place_of`. O
+//! `place_of`; o de um time, com as séries dele em todas as fases, para a
+//! página do time, de `campaign`. O
 //! veto de mapas e campeões de cada partida, entre ela ficar pronta e o envio
 //! de cada mapa, fica em `veto` (o relógio dos passos, `VetoClock`, roda no
 //! `realtime`). O domínio `screenshots` lê a partida por `slots`; com
@@ -60,6 +61,7 @@ mod acting;
 mod actions;
 mod announce;
 mod audit_trail;
+mod campaign;
 mod chain;
 mod changes;
 mod contest;
@@ -99,6 +101,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use crate::AppState;
 
 pub use audit_trail::game_entry as audit_game;
+pub use campaign::campaign as team_campaign;
 pub use chain::{NextStage, next_stage};
 pub use contest_notice::notify_contested;
 pub use due::{apply_due_confirmations, confirm_all_due};
@@ -108,7 +111,7 @@ pub use mine::{Place, final_places, final_titles, place, place_from, place_of};
 pub use result::Side;
 pub use slots::{MatchGames, games as match_games, lock_games as lock_match_games};
 pub use stage::{discard, discard_stage, start, start_stage};
-pub use types::NextMatch;
+pub use types::{NextMatch, TeamSeries};
 pub use veto::{VetoClock, VetoPass};
 pub use withdrawals::settle as settle_withdrawals;
 

@@ -5,6 +5,7 @@
   "columns": {
     "seed": "Seed",
     "member": "Member",
+    "team": "Team",
     "state": "Status",
     "registeredAt": "Registered on"
   },

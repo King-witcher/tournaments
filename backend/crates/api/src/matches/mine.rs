@@ -184,7 +184,7 @@ pub async fn place_of<R>(
 /// O lugar de `me` (um dos times que jogaram o torneio; `None`, o inscrito
 /// sem seed) com a fase atual `stage`, e a fase de que ele fala. Só quem
 /// ficou numa fase anterior pede as outras fases (uma ida ao banco).
-async fn locate(
+pub(super) async fn locate(
     conn: &mut PgConnection,
     tournament: &StoredTournament,
     stage: &Stage,

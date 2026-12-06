@@ -1,9 +1,8 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-
-import { memberPath } from "@/features/members/lib/paths";
 import { useTeamName } from "@/features/teams/hooks/use-team-name";
 import { soloMember, teamLeft } from "@/features/teams/lib/team-name";
+import { teamHref } from "@/features/teams/lib/team-path";
 import type { components } from "@/shared/api/schema";
 import { Avatar } from "@/shared/ui/avatar";
 import { Stack } from "@/shared/ui/carbon/stack";
@@ -24,14 +23,16 @@ type Schemas = components["schemas"];
 
 type Props = {
   tenant: string;
+  /** Slug do torneio: o time leva à página dele. */
+  tournament: string;
   bracket: Schemas["TournamentBracket"];
   /** É a última fase: o 1º, com ela encerrada, venceu o torneio. */
   lastStage: boolean;
 };
 
 /**
- * A tabela do round robin e do suíço: posição, o time (no duelo, o jogador,
- * com link para a pessoa), os pontos no suíço, e as colunas de número na ordem
+ * A tabela do round robin e do suíço: posição, o time (link para a página
+ * dele; no duelo, para a pessoa), os pontos no suíço, e as colunas de número na ordem
  * dos desempates da fase (`numberColumns`), o saldo em cima e, embaixo, de
  * onde ele vem (`useStandingNumbers`); no fim, quem venceu, desistiu ou saiu.
  * Na linha que ficou à frente da seguinte por um critério, que não o primeiro
@@ -42,7 +43,12 @@ type Props = {
  * fim, a definitiva. No empate do fim que espera a organização, os empatados
  * dividem a melhor posição do grupo, com a etiqueta "Empate a decidir".
  */
-export function TableStandings({ tenant, bracket, lastStage }: Props) {
+export function TableStandings({
+  tenant,
+  tournament,
+  bracket,
+  lastStage,
+}: Props) {
   const t = useTranslations("Bracket.table");
   const tStandings = useTranslations("Bracket.standings");
   const teamName = useTeamName();
@@ -116,8 +122,8 @@ export function TableStandings({ tenant, bracket, lastStage }: Props) {
     return {
       id: String(r.team_id),
       search: name,
-      // A página da pessoa, no time de um jogador que continua na comunidade.
-      href: solo && !solo.left ? memberPath(tenant, solo.user_id) : undefined,
+      // A página do time; no duelo, a da pessoa, se continua na comunidade.
+      href: team ? teamHref(tenant, tournament, team) : undefined,
       cells: {
         position: why ? (
           <InfoTip term={place} label={t("whyAhead", { name })}>

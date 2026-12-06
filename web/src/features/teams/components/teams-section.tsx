@@ -109,6 +109,7 @@ export async function TeamsSection({ tenant, slug }: Props) {
   return (
     <TeamList
       tenant={tenant}
+      tournament={slug}
       formation={formation}
       checkIn={checkInShown(status, formation)}
       started={hasStarted(status)}

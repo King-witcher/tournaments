@@ -98,6 +98,7 @@ export function OpenSeries({
                     match={m}
                     single={single}
                     entrants={entrants}
+                    tournament={tournament}
                     href={`/${tenant}/${tournament}/matches/${m.key}`}
                   />
                 </li>

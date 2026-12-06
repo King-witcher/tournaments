@@ -16,6 +16,8 @@ type Schemas = components["schemas"];
 
 type Props = {
   tenant: string;
+  /** Slug do torneio: os nomes dos times levam à página deles. */
+  tournament: string;
   match: Schemas["BracketMatch"];
   single: boolean;
   /** Os times da chave, pelo id. */
@@ -48,7 +50,14 @@ function scores(
  * fica sem preenchimento, para o olho achar o que falta jogar. Bye e reset que
  * não precisou ficam discretos, sem link.
  */
-export function MatchCard({ tenant, match: m, single, entrants, href }: Props) {
+export function MatchCard({
+  tenant,
+  tournament,
+  match: m,
+  single,
+  entrants,
+  href,
+}: Props) {
   const t = useTranslations("Bracket");
   const { shortCode: code, placeholder } = useMatchLabels(single);
   const teamName = useTeamName();
@@ -73,7 +82,14 @@ export function MatchCard({ tenant, match: m, single, entrants, href }: Props) {
           : who
             ? t.rich(rest, {
                 place: placementPlace(m.index),
-                name: () => <TeamName tenant={tenant} team={who} inline />,
+                name: () => (
+                  <TeamName
+                    tenant={tenant}
+                    tournament={tournament}
+                    team={who}
+                    inline
+                  />
+                ),
               })
             : t("bye")}
       </p>
@@ -123,6 +139,7 @@ export function MatchCard({ tenant, match: m, single, entrants, href }: Props) {
       </div>
       <MatchCardSide
         tenant={tenant}
+        tournament={tournament}
         side={m.a}
         entrants={entrants}
         single={single}
@@ -132,6 +149,7 @@ export function MatchCard({ tenant, match: m, single, entrants, href }: Props) {
       />
       <MatchCardSide
         tenant={tenant}
+        tournament={tournament}
         side={m.b}
         entrants={entrants}
         single={single}

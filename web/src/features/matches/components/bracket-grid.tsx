@@ -17,8 +17,8 @@ type Props = {
   single: boolean;
   /** Os times da chave, pelo id. */
   entrants: Map<number, Schemas["Team"]>;
-  /** Endereço das partidas, sem a chave da partida. */
-  basePath: string;
+  /** Slug do torneio: o endereço das partidas e das páginas dos times. */
+  tournament: string;
 };
 
 /**
@@ -34,7 +34,7 @@ export function BracketGrid({
   matches,
   single,
   entrants,
-  basePath,
+  tournament,
 }: Props) {
   const t = useTranslations("Bracket");
   const { roundTitle } = useMatchLabels(single);
@@ -62,7 +62,8 @@ export function BracketGrid({
                       match={m}
                       single={single}
                       entrants={entrants}
-                      href={`${basePath}/${m.key}`}
+                      tournament={tournament}
+                      href={`/${tenant}/${tournament}/matches/${m.key}`}
                     />
                   </li>
                 ))}

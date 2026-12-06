@@ -1,0 +1,27 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/type";
+
+// Poucos jogadores (2 a 4): lado a lado, quebrando a linha no celular, em vez
+// de uma tabela que só teria uma coluna.
+.players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: spacing.$spacing-03 spacing.$spacing-06;
+}
+
+.player {
+  @include type.type-style("body-01");
+
+  display: inline-flex;
+  align-items: center;
+  gap: spacing.$spacing-03;
+}
+
+// "capitão" e "saiu" são papel e estado, não o nome: texto secundário, como
+// nos cards da seção Times.
+.note {
+  @include type.type-style("helper-text-01");
+
+  color: theme.$text-secondary;
+}

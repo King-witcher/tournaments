@@ -5,6 +5,7 @@
   "columns": {
     "seed": "Orden",
     "member": "Miembro",
+    "team": "Equipo",
     "state": "Estado",
     "registeredAt": "Inscrito el"
   },

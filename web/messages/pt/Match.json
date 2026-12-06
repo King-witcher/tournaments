@@ -297,5 +297,9 @@
     "decider": "Decisivo",
     "voted": "Saiu na votação",
     "drawn": "Sorteado"
+  },
+  "lineups": {
+    "label": "Jogadores de cada time",
+    "captain": "{name} (capitão)"
   }
 }

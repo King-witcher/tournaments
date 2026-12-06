@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import type { HTMLAttributes, ReactNode } from "react";
 
 import type { components } from "@/shared/api/schema";
+import { Link } from "@/shared/ui/link";
 import { useTeamName } from "../hooks/use-team-name";
 import { teamBlockId } from "../lib/focus";
 import { EmptySlot } from "./empty-slot";
@@ -10,6 +11,8 @@ import styles from "./team-block.module.scss";
 
 type Props = Omit<HTMLAttributes<HTMLElement>, "children"> & {
   team: components["schemas"]["Team"];
+  /** A página do time: o nome vira link (fora da edição). */
+  href?: string;
   /** O seed antes do nome (depois de iniciar, a ordem da chave). */
   showSeed?: boolean;
   /** O estado do time (`TeamState`), que só aparece quando há o que dizer. */
@@ -29,7 +32,8 @@ type Props = Omit<HTMLAttributes<HTMLElement>, "children"> & {
 };
 
 /**
- * Um time na formação: o nome (ou "Time de {capitão}"), o estado, as ações,
+ * Um time na formação: o nome (ou "Time de {capitão}", link para a página do
+ * time fora da edição), o estado, as ações,
  * os jogadores e as vagas livres. Tudo numa linha por vaga, com o nome longo
  * em reticências: todos os cards ficam da mesma altura. Recebe o foco
  * (`tabIndex={-1}`) depois de uma ação que tira o controle de onde estava
@@ -37,6 +41,7 @@ type Props = Omit<HTMLAttributes<HTMLElement>, "children"> & {
  */
 export function TeamBlock({
   team,
+  href,
   showSeed,
   state,
   actions,
@@ -66,7 +71,13 @@ export function TeamBlock({
               {t("seed", { seed: team.seed })}
             </span>
           )}
-          {name}
+          {href ? (
+            <Link href={href} className={styles.link}>
+              <span className={styles.text}>{name}</span>
+            </Link>
+          ) : (
+            <span className={styles.text}>{name}</span>
+          )}
         </h3>
         {state && <span className={styles.state}>{state}</span>}
         {actions && <span className={styles.actions}>{actions}</span>}

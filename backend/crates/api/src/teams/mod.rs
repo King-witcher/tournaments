@@ -4,7 +4,9 @@
 //! time com os jogadores (`StoredTeam`, que a chave em `matches` carrega por
 //! `seeded`, ou `seeded_in` para vários torneios, a página da pessoa em
 //! `members` por `by_ids`, e o time de alguém em vários torneios de uma vez,
-//! `of_user_in`, para `/me/tournaments` e o perfil do membro) e como a API o
+//! `of_user_in`, para `/me/tournaments` e o perfil do membro; um time só,
+//! `find`, e quem já jogou por ele, `former_players`, para a página do time)
+//! e como a API o
 //! mostra (`Team`), o seeding antes de iniciar (`seeding`; `lifecycle` fecha a
 //! ordem por `finalize_seeding` ao iniciar) e a desistência, que é do time
 //! (`withdraw`, marcada pelo organizador; `withdraw_departing`, quando o
@@ -53,16 +55,16 @@ use crate::AppState;
 
 pub use db::{
     UserTeam, by_ids, check_in_stage, clear as clear_teams, clear_stage_seeds, clear_stages,
-    clear_start_marks, create as create_team, delete_empty as delete_empty_teams, of_user_in,
-    players, save_stage_seeds, save_start_ratings, save_teams_seed, seeded, seeded_in,
-    undo_stage_check_in, withdraw, withdraw_departing,
+    clear_start_marks, create as create_team, delete_empty as delete_empty_teams,
+    find as find_team, former_players, of_user_in, players, save_stage_seeds, save_start_ratings,
+    save_teams_seed, seeded, seeded_in, undo_stage_check_in, withdraw, withdraw_departing,
 };
 pub use formation::{editable as formation_editable, formation};
 pub use lineup::{bracket_done_changed, lineup_changed, member_changed};
 pub use merge::merge as merge_teams;
 pub use removal::{Departure, leave as leave_team};
 pub use seeding::finalize as finalize_seeding;
-pub use team::{StoredTeam, audit_target, captain_passed, stage_entrants};
+pub use team::{StoredMember, StoredTeam, audit_target, captain_passed, stage_entrants};
 pub use types::{DrawMethod, DrawTeams, Team, TeamFormation, TeamMember, TeamMerge, TeamPath};
 
 pub fn router() -> OpenApiRouter<AppState> {

@@ -30,6 +30,7 @@ mod schema;
 mod screenshots;
 mod stages;
 mod statistics;
+mod team_page;
 mod teams;
 mod tenants;
 mod tickets;

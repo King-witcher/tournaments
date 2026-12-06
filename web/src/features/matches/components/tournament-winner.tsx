@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { MemberLink } from "@/features/members/components/member-link";
+import { TeamName } from "@/features/teams/components/team-name";
 import { useTeamName } from "@/features/teams/hooks/use-team-name";
 import { soloMember } from "@/features/teams/lib/team-name";
 import type { components } from "@/shared/api/schema";
@@ -28,8 +29,8 @@ type Props = {
  * time no TDM (o elenco de agora, quem saiu fora), a série da final com o
  * placar (na eliminação e na disputa de posições; no round robin e no suíço
  * não há final) e, embaixo, o 2º e o 3º (dois 3º na eliminação simples, que
- * não disputa o 3º lugar). O resto, na Classificação. Os nomes e o jogador
- * do duelo levam à página da pessoa.
+ * não disputa o 3º lugar). O resto, na Classificação. O nome leva à página
+ * do time (no duelo, à da pessoa) e os jogadores, à deles.
  */
 export function TournamentWinner({
   tenant,
@@ -84,17 +85,12 @@ export function TournamentWinner({
     >
       <div className={styles.winner}>
         <p className={styles.name}>
-          {solo && !solo.left ? (
-            <MemberLink
-              tenant={tenant}
-              userId={solo.user_id}
-              className={styles.nameLink}
-            >
-              {teamName(winner)}
-            </MemberLink>
-          ) : (
-            teamName(winner)
-          )}
+          <TeamName
+            tenant={tenant}
+            tournament={tournament}
+            team={winner}
+            className={styles.nameLink}
+          />
         </p>
         {players.length > 0 && (
           <ul className={styles.players} aria-label={t("players")}>

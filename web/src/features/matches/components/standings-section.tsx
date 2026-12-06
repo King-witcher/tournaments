@@ -60,6 +60,7 @@ export async function StandingsSection({
         <TableStandings
           tenant={tenant}
           bracket={bracket}
+          tournament={tournament.slug}
           lastStage={lastStage}
         />
       </Stack>
@@ -69,7 +70,7 @@ export async function StandingsSection({
     <StandingsTable
       tenant={tenant}
       bracket={bracket}
-      basePath={`/${tenant}/${tournament.slug}/matches`}
+      tournament={tournament.slug}
     />
   );
 }

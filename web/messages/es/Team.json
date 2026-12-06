@@ -134,5 +134,51 @@
     "notDropped": "{name} no se movió.",
     "cancelled": "Cancelado. {name} no se movió.",
     "newTeam": "Nuevo equipo"
+  },
+  "page": {
+    "loading": "Cargando el equipo…",
+    "teams": "Equipos",
+    "seed": "{seed}.º en el orden de la llave",
+    "withdrawn": "Abandonó",
+    "place": "{place} lugar",
+    "situation": {
+      "playing": "En curso",
+      "champion": "1.º lugar",
+      "tie_pending": "Empate en el {place} lugar, por decidir",
+      "awaiting_stage": "Esperando la fase {stage}",
+      "stage_check_in_pending": "Falta el check-in de la fase {stage}",
+      "substitute": "Suplente de la fase {stage}"
+    },
+    "eliminatedIn": {
+      "semifinal": "{place} lugar, eliminado en la semifinal",
+      "quarterfinal": "{place} lugar, eliminado en cuartos de final",
+      "round": "{place} lugar, eliminado en la ronda {round}",
+      "losers": "{place} lugar, eliminado en la ronda {round} de la repesca"
+    },
+    "players": {
+      "title": "Jugadores",
+      "captain": "capitán",
+      "left": "salió",
+      "former": "Ya jugaron por el equipo"
+    },
+    "series": {
+      "title": "Series",
+      "match": "Serie",
+      "round": "Ronda",
+      "opponent": "Rival",
+      "result": "Resultado",
+      "won": "Victoria",
+      "lost": "Derrota",
+      "draw": "Empate",
+      "score": "{outcome}, {wins} × {losses}",
+      "walkover": "{outcome} por W.O.",
+      "playing": "En curso, {wins} × {losses}",
+      "ready": "Por jugar",
+      "pending": "Esperando al rival",
+      "empty": "Ninguna serie todavía."
+    },
+    "statistics": {
+      "all": "Ver en las estadísticas"
+    }
   }
 }

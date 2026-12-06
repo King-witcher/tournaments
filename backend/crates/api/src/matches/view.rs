@@ -236,6 +236,22 @@ pub fn occupants(stage: &Stage, m: &Match) -> (Occupant, Occupant) {
     }
 }
 
+/// As rodadas da parte `side` da chave, para nomear final, semifinal...: no
+/// round robin e no suíço, as da fase (no suíço, também as que ainda não
+/// foram pareadas).
+pub fn part_rounds(stage: &Stage, side: ec::BracketSide) -> u16 {
+    stage.bracket.total_rounds().unwrap_or_else(|| {
+        stage
+            .bracket
+            .matches()
+            .iter()
+            .filter(|x| x.id.side == side)
+            .map(|x| x.id.round)
+            .max()
+            .unwrap_or(1)
+    })
+}
+
 /// O lado de quem vê na partida `m`, se joga.
 pub fn viewer_side(stage: &Stage, m: &Match, viewer: &Viewer) -> Option<Side> {
     let me = viewer.participant?;

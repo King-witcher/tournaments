@@ -89,3 +89,26 @@ export async function getSeedingSummary(
       : t("summary.set");
   return { text: `${entering} ${state}`, editable: true };
 }
+
+/**
+ * A página do time: o time, quem já jogou por ele, a situação e as séries;
+ * o código do erro da API quando não dá (`team.not_found` também no duelo).
+ * Lê a sessão: quem usa fica em `<Suspense>`.
+ */
+export async function getTeamPage(
+  tenant: string,
+  slug: string,
+  team: number,
+): Promise<
+  | { ok: true; data: components["schemas"]["TeamPage"] }
+  | { ok: false; code: string }
+> {
+  const api = await serverApi();
+  const result = await api
+    .GET("/tenants/{slug}/tournaments/{tournament}/teams/{team}", {
+      params: { path: { slug: tenant, tournament: slug, team } },
+    })
+    .catch(() => undefined);
+  if (result?.data) return { ok: true, data: result.data };
+  return { ok: false, code: result?.error?.error ?? "internal" };
+}

@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 
-import { MemberLink } from "@/features/members/components/member-link";
 import type { components } from "@/shared/api/schema";
+import { Link } from "@/shared/ui/link";
 import { useTeamName } from "../hooks/use-team-name";
-import { soloMember } from "../lib/team-name";
+import { teamHref } from "../lib/team-path";
 
 type Props = {
   tenant: string;
+  /** Slug do torneio do time. */
+  tournament: string;
   team: components["schemas"]["Team"];
   /** No meio de uma frase: sublinhado, sem a altura de toque. */
   inline?: boolean;
@@ -17,13 +19,14 @@ type Props = {
 };
 
 /**
- * O nome de um lado da partida (`useTeamName`). No time de um jogador (o
- * duelo), é o link para a página da pessoa, como o apelido em toda lista;
- * quem saiu da comunidade (e a conta excluída) fica sem link, porque a página
- * dele não abre mais.
+ * O nome de um lado da partida (`useTeamName`) como link (`teamHref`): no
+ * time de um jogador (o duelo), para a página da pessoa, como o apelido em
+ * toda lista, e sem link quando ela saiu da comunidade (a página dela não
+ * abre mais); nos times, para a página do time no torneio.
  */
 export function TeamName({
   tenant,
+  tournament,
   team,
   inline,
   size,
@@ -32,19 +35,13 @@ export function TeamName({
 }: Props) {
   const name = useTeamName()(team);
   const content = children ? children(name) : name;
-  const solo = soloMember(team);
-  if (!solo || solo.left) {
+  const href = teamHref(tenant, tournament, team);
+  if (!href) {
     return <span className={className}>{content}</span>;
   }
   return (
-    <MemberLink
-      tenant={tenant}
-      userId={solo.user_id}
-      inline={inline}
-      size={size}
-      className={className}
-    >
+    <Link href={href} inline={inline} size={size} className={className}>
       {content}
-    </MemberLink>
+    </Link>
   );
 }
