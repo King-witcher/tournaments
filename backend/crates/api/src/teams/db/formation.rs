@@ -179,15 +179,16 @@ pub async fn drop_player(
 
 /// Se `leaving` é o capitão do time `team`, a capitania passa ao jogador do
 /// time inscrito há mais tempo (`active_only`: entre os que estão na
-/// comunidade). `false` se não há a quem passar (e o capitão fica). O time
-/// desistido guarda o capitão de quando desistiu: nele, nada muda.
+/// comunidade). Devolve o novo capitão; `None` se `leaving` não era o
+/// capitão ou não há a quem passar (e o capitão fica). O time desistido
+/// guarda o capitão de quando desistiu: nele, nada muda.
 pub async fn hand_over(
     conn: &mut PgConnection,
     tournament: TournamentId,
     team: i64,
     leaving: i64,
     active_only: bool,
-) -> Result<bool, sqlx::Error> {
+) -> Result<Option<i64>, sqlx::Error> {
     let next = sqlx::query_scalar!(
         r#"select p.user_id from participants p
            join tenant_members m on m.tenant_id = p.tenant_id and m.user_id = p.user_id
@@ -203,9 +204,9 @@ pub async fn hand_over(
     .fetch_optional(&mut *conn)
     .await?;
     let Some(next) = next else {
-        return Ok(false);
+        return Ok(None);
     };
-    sqlx::query!(
+    let passed = sqlx::query!(
         "update teams set captain = $4
          where tournament_id = $1 and id = $2 and captain = $3 and withdrawn_at is null",
         tournament.get(),
@@ -215,7 +216,7 @@ pub async fn hand_over(
     )
     .execute(conn)
     .await?;
-    Ok(true)
+    Ok((passed.rows_affected() > 0).then_some(next))
 }
 
 /// Um time como a formação salva o quer: sem `id`, um time novo.
@@ -227,18 +228,36 @@ pub struct ArrangedTeam {
     pub captain: i64,
 }
 
-/// Os times do torneio e o capitão de cada um.
-pub async fn captains(
+/// Os times do torneio de agora, pelo id.
+pub struct CurrentTeams {
+    /// O capitão de cada time.
+    pub captains: HashMap<i64, i64>,
+    /// O nome de cada time que tem nome (para o registro).
+    pub names: HashMap<i64, String>,
+}
+
+/// Os times do torneio, com o capitão e o nome de cada um.
+pub async fn current_teams(
     conn: &mut PgConnection,
     tournament: TournamentId,
-) -> Result<HashMap<i64, i64>, sqlx::Error> {
+) -> Result<CurrentTeams, sqlx::Error> {
     let rows = sqlx::query!(
-        "select id, captain from teams where tournament_id = $1",
+        "select id, captain, name from teams where tournament_id = $1",
         tournament.get()
     )
     .fetch_all(conn)
     .await?;
-    Ok(rows.into_iter().map(|r| (r.id, r.captain)).collect())
+    let mut current = CurrentTeams {
+        captains: HashMap::with_capacity(rows.len()),
+        names: HashMap::new(),
+    };
+    for r in rows {
+        current.captains.insert(r.id, r.captain);
+        if let Some(name) = r.name {
+            current.names.insert(r.id, name);
+        }
+    }
+    Ok(current)
 }
 
 /// Grava a formação inteira: os times que não vêm somem, quem não está em

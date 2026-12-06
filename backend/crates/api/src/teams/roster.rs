@@ -12,7 +12,7 @@ use super::{
     db,
     formation::formation,
     lineup::lineup_changed,
-    team::audit_target,
+    team::{audit_target, captain_passed},
     types::{Substitution, TeamFormation, TeamPath, UpdateTeam},
 };
 use crate::{
@@ -203,6 +203,7 @@ pub async fn substitute(
     }
     let players = db::players(&mut tx, tournament.id).await?;
     let mut from = None;
+    let mut origin_captain = None;
     match players.iter().find(|p| p.user_id == body.sub) {
         Some(p) if p.team_id == Some(team.id) => {
             return Err(ApiError::conflict("team.player_in_team"));
@@ -211,7 +212,8 @@ pub async fn substitute(
         Some(p) if p.left => return Err(ApiError::not_found("member.not_found")),
         Some(p) => {
             if let Some(origin) = p.team_id {
-                leave_origin(&mut tx, &tournament, &players, origin, body.sub).await?;
+                origin_captain =
+                    leave_origin(&mut tx, &tournament, &players, origin, body.sub).await?;
                 from = Some(origin);
             }
             db::set_team(&mut tx, tournament.id, body.sub, Some(team.id)).await?;
@@ -231,7 +233,7 @@ pub async fn substitute(
             }
         }
     }
-    db::hand_over(&mut tx, tournament.id, team.id, body.out, true).await?;
+    let captain = db::hand_over(&mut tx, tournament.id, team.id, body.out, true).await?;
     db::set_team(&mut tx, tournament.id, body.out, None).await?;
     let target = audit_target(true, team.id, team.name.as_deref(), team.captain);
     let mut entry = tournament
@@ -239,9 +241,15 @@ pub async fn substitute(
         .target(target)
         .detail("out", body.out)
         .detail("in", body.sub);
+    if let Some(next) = captain {
+        entry = entry.detail("captain", captain_passed(body.out, next));
+    }
     if let Some(origin) = from {
         entry = entry.detail("from", origin);
         notify_moved(&mut tx, &tournament, team.id, &[body.sub]).await?;
+    }
+    if let Some(next) = origin_captain {
+        entry = entry.detail("from_captain", captain_passed(body.sub, next));
     }
     audit::record(&mut tx, entry).await?;
     tournaments::changed(&mut tx, tournament.id).await?;
@@ -257,14 +265,14 @@ pub async fn substitute(
 /// `team.last_active_player`: o caso é juntar os times). O desistido pode
 /// ficar sem ninguém e guarda o capitão de quando desistiu (o nome do time
 /// sem nome não muda); no outro, se ele era o capitão, a capitania passa
-/// adiante (`pass_captaincy`).
+/// adiante (`pass_captaincy`), e devolve o novo capitão de lá.
 async fn leave_origin(
     conn: &mut PgConnection,
     tournament: &StoredTournament,
     players: &[db::Player],
     origin: i64,
     user: i64,
-) -> Result<(), ApiError> {
+) -> Result<Option<i64>, ApiError> {
     let team = db::lock_team(conn, tournament.id, origin)
         .await?
         .ok_or_else(ApiError::internal)?;
@@ -278,24 +286,25 @@ async fn leave_origin(
         return Err(ApiError::conflict("team.last_active_player"));
     }
     if !team.withdrawn && team.captain == user {
-        pass_captaincy(conn, tournament, origin, user).await?;
+        return Ok(pass_captaincy(conn, tournament, origin, user).await?);
     }
-    Ok(())
+    Ok(None)
 }
 
-/// A capitania de `team` passa de `leaving` ao jogador inscrito há mais tempo
-/// que fica, de preferência um que continua na comunidade; sem ninguém, o
-/// capitão fica. O desistido guarda o capitão de quando desistiu (`hand_over`).
+/// A capitania de `team` passa de `leaving` (o capitão) ao jogador inscrito
+/// há mais tempo que fica, de preferência um que continua na comunidade; sem
+/// ninguém, o capitão fica. O desistido guarda o capitão de quando desistiu
+/// (`hand_over`). Devolve o novo capitão.
 pub(super) async fn pass_captaincy(
     conn: &mut PgConnection,
     tournament: &StoredTournament,
     team: i64,
     leaving: i64,
-) -> Result<(), sqlx::Error> {
-    if !db::hand_over(conn, tournament.id, team, leaving, true).await? {
-        db::hand_over(conn, tournament.id, team, leaving, false).await?;
+) -> Result<Option<i64>, sqlx::Error> {
+    match db::hand_over(conn, tournament.id, team, leaving, true).await? {
+        Some(next) => Ok(Some(next)),
+        None => db::hand_over(conn, tournament.id, team, leaving, false).await,
     }
-    Ok(())
 }
 
 /// O aviso para quem a organização levou de outro time para `team` (com o

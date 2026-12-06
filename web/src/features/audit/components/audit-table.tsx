@@ -12,6 +12,7 @@ import { DataTable, type DataTableColumn } from "@/shared/ui/data-table";
 import { LocalDateTime } from "@/shared/ui/local-date-time";
 import { useAuditCells } from "../hooks/use-audit-cells";
 import { type AuditEvent, useAuditText } from "../hooks/use-audit-text";
+import { mergeNames, namesOf } from "../lib/audit-names";
 import { type AuditQuery, isFiltered } from "../lib/audit-query";
 import { type AuditSource, fetchAuditPage } from "../lib/fetch-page";
 import { AuditDetail } from "./audit-detail";
@@ -39,8 +40,9 @@ type Props = {
  */
 export function AuditTable({ source, base, query, initial, maps }: Props) {
   const t = useTranslations("Audit");
-  const text = useAuditText(maps);
-  const cells = useAuditCells(source, base, query);
+  const [names, setNames] = useState(() => namesOf(initial));
+  const text = useAuditText(maps, names);
+  const cells = useAuditCells(source, base, query, names);
   const [items, setItems] = useState<AuditEvent[]>(initial.items);
   const [cursor, setCursor] = useState(initial.next_cursor ?? null);
   const { run, pending, error } = useApiAction();
@@ -53,6 +55,7 @@ export function AuditTable({ source, base, query, initial, maps }: Props) {
       (page) => {
         setItems((current) => [...current, ...page.items]);
         setCursor(page.next_cursor ?? null);
+        setNames((current) => mergeNames(current, namesOf(page)));
       },
     );
   };

@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 
 import { memberPath } from "@/features/members/lib/paths";
 import { Link } from "@/shared/ui/link";
+import { type AuditNames, NO_NAMES } from "../lib/audit-names";
 import { type AuditQuery, auditHref } from "../lib/audit-query";
 import { type AuditSource, sourceTenant } from "../lib/fetch-page";
+import { useAuditNames } from "./use-audit-names";
 import { type AuditEvent, detailsOf, useAuditText } from "./use-audit-text";
 
 type Person = { user_id: number; name: string };
@@ -21,9 +23,11 @@ export function useAuditCells(
   source: AuditSource,
   base: string,
   query: AuditQuery,
+  auditNames: AuditNames = NO_NAMES,
 ) {
   const t = useTranslations("Audit");
   const text = useAuditText();
+  const names = useAuditNames(auditNames);
   const filter = (change: AuditQuery) =>
     auditHref(base, { ...query, ...change });
   // Na comunidade e no torneio, os links levam às páginas dela.
@@ -89,7 +93,8 @@ export function useAuditCells(
   /**
    * O alvo; o torneio que é o próprio alvo fica nesta coluna, não na dele.
    * Sem alvo, a fase de `details.stage` (os eventos da fase); o time sem
-   * nome (`#id`), "Time sem nome".
+   * nome (`#id`), pelo nome de agora ("Time de {capitão}"; "Time sem nome"
+   * se ele não existe mais).
    */
   function target(event: AuditEvent): ReactNode {
     const target = event.target;
@@ -118,8 +123,9 @@ export function useAuditCells(
         );
       }
       case "team":
-        return !target.label || /^#d+$/.test(target.label)
-          ? t("unnamedTeam")
+        // O nome do momento; sem nome, o de agora ("Time de {capitão}").
+        return !target.label || /^#\d+$/.test(target.label)
+          ? names.team(target.id)
           : target.label;
       default:
         return target.label;

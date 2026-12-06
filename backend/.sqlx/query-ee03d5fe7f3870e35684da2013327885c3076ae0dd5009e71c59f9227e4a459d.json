@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select x.id as \"id!\", coalesce(m.nickname, u.display_name) as \"name?\"\n           from unnest($2::bigint[]) as x(id)\n           left join users u on u.id = x.id\n           left join tenant_members m on m.tenant_id = $1::bigint and m.user_id = x.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "name?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      true,
+      null
+    ]
+  },
+  "hash": "ee03d5fe7f3870e35684da2013327885c3076ae0dd5009e71c59f9227e4a459d"
+}

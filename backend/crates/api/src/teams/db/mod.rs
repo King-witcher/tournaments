@@ -356,13 +356,14 @@ pub async fn withdraw(
 /// `user_id` está saindo da comunidade (`by`: quem removeu; `None`, saiu
 /// sozinho): o time dele desiste se está na chave e nenhum outro jogador dele
 /// continua na comunidade (no duelo, sempre); se ele era o capitão e alguém
-/// fica, a capitania passa adiante. Devolve se o time dele está na chave.
+/// fica, a capitania passa adiante. Devolve, se o time dele está na chave,
+/// quem ficou com a capitania (`None` dentro: ela não mudou).
 pub async fn withdraw_departing(
     conn: &mut PgConnection,
     tournament: TournamentId,
     user_id: i64,
     by: Option<i64>,
-) -> Result<bool, sqlx::Error> {
+) -> Result<Option<Option<i64>>, sqlx::Error> {
     let team = sqlx::query!(
         r#"select t.id, t.seed is not null as "seeded!",
                   not exists(select 1 from participants o
@@ -379,15 +380,15 @@ pub async fn withdraw_departing(
     .fetch_optional(&mut *conn)
     .await?;
     let Some(team) = team.filter(|t| t.seeded) else {
-        return Ok(false);
+        return Ok(None);
     };
     // Nos times, o capitão que sai passa a capitania ao jogador do time
     // inscrito há mais tempo que continua na comunidade.
-    hand_over(conn, tournament, team.id, user_id, true).await?;
+    let captain = hand_over(conn, tournament, team.id, user_id, true).await?;
     if team.last {
         withdraw(conn, tournament, team.id, by).await?;
     }
-    Ok(true)
+    Ok(Some(captain))
 }
 
 /// O time de um usuário num torneio (`of_user_in`).

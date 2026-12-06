@@ -129,9 +129,10 @@ fn checked(
 
 /// A formação de antes (`current` e os times de `players`) e a salva, nos nomes
 /// do `FormationDraft` (`teams`: id, jogadores e capitão de cada time, pelo id,
-/// os novos no fim), para o registro. Vazio se nada mudou.
+/// os novos no fim; e o nome de agora do time que tem, `name`, que a formação
+/// não muda), para o registro. Vazio se nada mudou.
 fn formation_changes(
-    current: &HashMap<i64, i64>,
+    current: &db::CurrentTeams,
     players: &[db::Player],
     saved: &[db::ArrangedTeam],
 ) -> Changes {
@@ -141,12 +142,17 @@ fn formation_changes(
             .into_iter()
             .map(|(id, mut members, captain)| {
                 members.sort_unstable();
-                json!({ "id": id, "members": members, "captain": captain })
+                let mut team = json!({ "id": id, "members": members, "captain": captain });
+                if let Some(name) = id.and_then(|id| current.names.get(&id)) {
+                    team["name"] = json!(name);
+                }
+                team
             })
             .collect();
         json!({ "teams": teams })
     };
     let before = current
+        .captains
         .iter()
         .map(|(&id, &captain)| {
             let members = players
@@ -223,11 +229,23 @@ pub async fn save_team_formation(
 ) -> Result<Json<TeamFormation>, ApiError> {
     let mut tx = state.db.begin().await?;
     let tournament = editable(&mut tx, &member, &path.tournament).await?;
-    let current = db::captains(&mut tx, tournament.id).await?;
+    let current = db::current_teams(&mut tx, tournament.id).await?;
     let players = db::players(&mut tx, tournament.id).await?;
-    let teams = checked(body, &current, &players, tournament.setup.team_size)?;
+    let teams = checked(
+        body,
+        &current.captains,
+        &players,
+        tournament.setup.team_size,
+    )?;
     let diff = formation_changes(&current, &players, &teams);
-    db::arrange(&mut tx, member.tenant, tournament.id, &current, &teams).await?;
+    db::arrange(
+        &mut tx,
+        member.tenant,
+        tournament.id,
+        &current.captains,
+        &teams,
+    )
+    .await?;
     if !diff.is_empty() {
         let entry = tournament.audit_by(Action::TeamFormationChanged, member.user.id);
         audit::record(&mut tx, entry.changes(diff)).await?;

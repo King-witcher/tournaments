@@ -186,6 +186,13 @@ impl StoredTeam {
     }
 }
 
+/// A capitania que passou sozinha de `from` a `to` (quem saiu e quem ficou),
+/// no `details` do registro (`captain`, `from_captain`), no formato do
+/// antes/depois.
+pub fn captain_passed(from: i64, to: i64) -> serde_json::Value {
+    serde_json::json!({ "from": from, "to": to })
+}
+
 /// O time `id` como alvo do registro de auditoria: no TDM (`teams`), o time,
 /// pelo nome, ou `#id` sem nome (o "Time de {capitão}" da tela seria nome de
 /// pessoa, que o registro não copia); no duelo, o jogador (`captain`).

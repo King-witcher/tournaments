@@ -1,6 +1,10 @@
+use std::collections::BTreeMap;
+
 use axum::{Json, extract::State, http::StatusCode};
+use sqlx::PgPool;
 
 use super::{
+    cited::cited,
     cursor::Cursor,
     db::{self, AdminScope, Filters},
     types::{
@@ -13,7 +17,7 @@ use crate::{
     audit::Action,
     auth::{CurrentUser, SuperAdmin},
     shared::{ApiError, ErrorBody, PathParams, QueryParams},
-    tenants::{Organizer, TenantMember},
+    tenants::{Organizer, TenantId, TenantMember},
     tournaments::{self, TournamentPath},
 };
 
@@ -69,7 +73,32 @@ fn page(mut items: Vec<AuditEvent>) -> AuditPage {
     } else {
         None
     };
-    AuditPage { items, next_cursor }
+    AuditPage {
+        items,
+        next_cursor,
+        people: BTreeMap::new(),
+        teams: BTreeMap::new(),
+    }
+}
+
+/// A página com os nomes de agora das pessoas e dos times citados pelo id
+/// nos eventos (`cited`; na comunidade, `tenant`, pelo apelido nela): uma
+/// query por mapa, nenhuma quando a página não cita ninguém.
+async fn named(
+    db: &PgPool,
+    tenant: Option<TenantId>,
+    mut page: AuditPage,
+) -> Result<AuditPage, ApiError> {
+    let cited = cited(&page.items);
+    let people: Vec<i64> = cited.people.into_iter().collect();
+    let teams: Vec<i64> = cited.teams.into_iter().collect();
+    let (people, teams) = tokio::try_join!(
+        db::people(db, tenant, &people),
+        db::teams(db, tenant, &teams)
+    )?;
+    page.people = people;
+    page.teams = teams;
+    Ok(page)
 }
 
 #[utoipa::path(
@@ -130,7 +159,9 @@ pub async fn tenant_audit(
         PAGE_SIZE + 1,
     )
     .await?;
-    Ok(Json(page(items)))
+    Ok(Json(
+        named(&state.db, Some(member.tenant), page(items)).await?,
+    ))
 }
 
 #[utoipa::path(
@@ -173,7 +204,9 @@ pub async fn tournament_audit(
     .await?
     .ok_or(ApiError::not_found("tournament.not_found"))?;
     let items = db::tournament(&state.db, member.tenant, found.id, &filters, PAGE_SIZE + 1).await?;
-    Ok(Json(page(items)))
+    Ok(Json(
+        named(&state.db, Some(member.tenant), page(items)).await?,
+    ))
 }
 
 #[utoipa::path(
@@ -205,5 +238,5 @@ pub async fn admin_audit(
         tournament_id: query.tournament_id,
     };
     let items = db::admin(&state.db, scope, &filters, PAGE_SIZE + 1).await?;
-    Ok(Json(page(items)))
+    Ok(Json(named(&state.db, None, page(items)).await?))
 }

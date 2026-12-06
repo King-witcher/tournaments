@@ -6,7 +6,10 @@ import { useMatchLabels } from "@/features/matches/hooks/use-match-labels";
 import type { components } from "@/shared/api/schema";
 import { LocalDateTime } from "@/shared/ui/local-date-time";
 import type { AuditAction } from "../lib/actions";
+import { type AuditNames, NO_NAMES } from "../lib/audit-names";
 import { type FieldValue, fieldOf, fieldRank } from "../lib/fields";
+import { useAuditNames } from "./use-audit-names";
+import { useTeamText } from "./use-team-text";
 
 export type AuditEvent = components["schemas"]["AuditEvent"];
 
@@ -33,15 +36,21 @@ function choice(value: Json) {
  * método, o provedor ou o idioma de `details` dentro da frase), o aparelho
  * pelo navegador, e cada mudança de `changes` com o rótulo do campo e os
  * valores traduzidos como nos formulários. `maps`: o nome de cada mapa pelo
- * slug (o que não está lá sai do próprio slug).
+ * slug (o que não está lá sai do próprio slug); `names`: o das pessoas e dos
+ * times citados pelo id, que a página traz.
  */
-export function useAuditText(maps: Record<string, string> = {}) {
+export function useAuditText(
+  maps: Record<string, string> = {},
+  names: AuditNames = NO_NAMES,
+) {
   const t = useTranslations("Audit");
   const tForm = useTranslations("TournamentForm");
   const tRoles = useTranslations("Roles");
   const tLocales = useTranslations("Locales");
   const tSessions = useTranslations("Account.sessions");
   const { code } = useMatchLabels(false);
+  const { person } = useAuditNames(names);
+  const teamText = useTeamText(names);
 
   /** A ação sem os detalhes (no filtro): o texto geral de cada uma. */
   function actionName(code: AuditAction) {
@@ -117,8 +126,8 @@ export function useAuditText(maps: Record<string, string> = {}) {
   }
 
   function value(kind: FieldValue | undefined, raw: Json): ReactNode {
-    // A pessoa pelo id: sem os valores, que seriam números.
-    if (kind === "person") return null;
+    // A pessoa pelo id, com o nome que a página traz.
+    if (kind === "person") return typeof raw === "number" ? person(raw) : null;
     if (kind === "seriesResult") return seriesResult(raw);
     if (raw === null || raw === undefined || raw === "") {
       return t("values.empty");
@@ -197,34 +206,42 @@ export function useAuditText(maps: Record<string, string> = {}) {
   }
 
   /**
-   * Cada campo que mudou, numa linha: "Início: 20:00 → 21:00". Sem os
-   * valores (texto longo, imagem) ou com valor que é lista ou objeto (as
-   * fases, o pool), só "alterado".
+   * Cada campo que mudou, numa linha: "Início: 20:00 → 21:00". A formação
+   * dos times sai time a time e a ordem da chave com os nomes
+   * (`useTeamText`). Sem os valores (texto longo, imagem) ou com valor que é
+   * lista ou objeto (as fases, o pool), só "alterado".
    */
   function changes(event: AuditEvent): { key: string; text: ReactNode }[] {
     const entries = Object.entries(changesOf(event)).toSorted(
       ([a], [b]) => fieldRank(a) - fieldRank(b),
     );
-    return entries.map(([path, change]) => {
+    return entries.flatMap(([path, change]) => {
       const field = fieldOf(path);
       const label = t(`fields.${field.label}`);
       const hasValues =
         change !== null &&
         typeof change === "object" &&
         ("from" in change || "to" in change);
+      if (hasValues && path === "teams") {
+        const lines = teamText.formation(change);
+        if (lines.length > 0) return lines;
+      }
+      if (hasValues && path === "team_ids") return [teamText.seeding(change)];
       const from = hasValues ? value(field.value, change.from) : null;
       const to = hasValues ? value(field.value, change.to) : null;
       if (from === null || to === null) {
-        return { key: path, text: t("changed", { field: label }) };
+        return [{ key: path, text: t("changed", { field: label }) }];
       }
-      return {
-        key: path,
-        text: t.rich("change", {
-          field: label,
-          from: () => from,
-          to: () => to,
-        }),
-      };
+      return [
+        {
+          key: path,
+          text: t.rich("change", {
+            field: label,
+            from: () => from,
+            to: () => to,
+          }),
+        },
+      ];
     });
   }
 
@@ -233,12 +250,15 @@ export function useAuditText(maps: Record<string, string> = {}) {
    * ajuste de rating (pontos e motivo), o motivo do desempate, a nota da
    * organização na série, a partida e o resultado dela, a contestação
    * resolvida, quantos times o sorteio formou, a data da exclusão e, quando
-   * há alvo, a fase (sem alvo, ela é o alvo). Ids de pessoa (`out`, `in`,
-   * `uploaded_by`, os times do desempate) ficam de fora: não são nomes.
+   * há alvo, a fase (sem alvo, ela é o alvo). Antes de tudo, o que cita
+   * pessoas e times pelo id (`useTeamText`), com os nomes de agora.
    */
   function details(event: AuditEvent): { key: string; text: ReactNode }[] {
     const d = detailsOf(event);
-    const lines: { key: string; text: ReactNode }[] = [];
+    const lines: { key: string; text: ReactNode }[] = teamText.details(
+      d,
+      event.action,
+    );
     const delta = Number(d.delta);
     if (d.delta !== undefined && Number.isFinite(delta)) {
       lines.push({

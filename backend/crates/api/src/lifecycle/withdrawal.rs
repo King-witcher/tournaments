@@ -238,11 +238,17 @@ pub async fn leave_tournaments(
             continue;
         }
         let t = after_due(conn, t, viewer).await?;
-        if t.status == TournamentStatus::InProgress
-            && teams::withdraw_departing(conn, t.id, user_id, by).await?
-        {
-            let entry = t.audit(Action::ParticipantWithdrew, Actor::System);
-            entries.push(entry.target(Target::user(user_id)));
+        if t.status != TournamentStatus::InProgress {
+            continue;
+        }
+        if let Some(captain) = teams::withdraw_departing(conn, t.id, user_id, by).await? {
+            let mut entry = t
+                .audit(Action::ParticipantWithdrew, Actor::System)
+                .target(Target::user(user_id));
+            if let Some(next) = captain {
+                entry = entry.detail("captain", teams::captain_passed(user_id, next));
+            }
+            entries.push(entry);
             matches::settle_withdrawals(conn, &t).await?;
             tournaments::changed(conn, t.id).await?;
         }

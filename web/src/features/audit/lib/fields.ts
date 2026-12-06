@@ -6,8 +6,10 @@ export type FieldLabel = keyof Messages["Audit"]["fields"];
 /**
  * Como o valor de um campo é mostrado: com a tradução que os formulários já
  * usam (`role`, `mapMode`...), como data (`date`), sim ou não (`boolean`) ou
- * como veio (`plain`, o padrão). Pessoa (`person`, o capitão) sai sem os
- * valores: o id não é nome.
+ * como veio (`plain`, o padrão). Pessoa (`person`, o capitão) sai pelo
+ * nome de agora, que a página traz (`AuditPage.people`). A formação
+ * (`teams`) e a ordem da chave (`team_ids`) têm texto próprio
+ * (`useTeamText`).
  */
 export type FieldValue =
   | "plain"

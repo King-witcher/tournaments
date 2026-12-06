@@ -288,6 +288,25 @@
     "comment": "Nota: {value}",
     "teams": "Equipos: {value}"
   },
+  "lines": {
+    "teamChanged": "{team}: {changes}",
+    "joined": "{count, plural, one {entró} other {entraron}} {names}",
+    "left": "{count, plural, one {salió} other {salieron}} {names}",
+    "captain": "nuevo capitán {name}",
+    "created": "Equipo nuevo: {names} (capitán: {captain})",
+    "removed": "{team} disuelto",
+    "seeding": "Orden de la llave: {list}",
+    "seedingMoved": "Orden de la llave, solo lo que cambió: {list}",
+    "seed": "{position}. {team}",
+    "substituted": "Salió {out}, entró {in}",
+    "substitutedFrom": "Salió {out}, entró {in} (vino de {team})",
+    "captainPassed": "Capitán: {from} → {to}",
+    "fromCaptainPassed": "Capitán de {team}: {from} → {to}",
+    "player": "Jugador: {name}",
+    "merged": "{count, plural, one {Vino} other {Vinieron}} de {team}: {names}",
+    "uploadedBy": "Enviada por {name}",
+    "tieOrder": "Orden decidido: {list}"
+  },
   "stage": "Fase {number}",
   "unnamedTeam": "Equipo sin nombre"
 }

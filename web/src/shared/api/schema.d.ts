@@ -2899,6 +2899,24 @@ export interface components {
             items: components["schemas"]["AuditEvent"][];
             /** @description O `cursor` da página seguinte; nulo na última. */
             next_cursor?: string | null;
+            /**
+             * @description O nome de agora de cada pessoa citada pelo id em `details` e
+             *     `changes` dos eventos da página (quem saiu e entrou, o capitão, os
+             *     jogadores de cada time da formação), pelo id, como em `AuditPerson`
+             *     (vazio: conta excluída).
+             */
+            people: {
+                [key: string]: string;
+            };
+            /**
+             * @description Cada time citado pelo id em `details` e `changes` (os da formação, a
+             *     ordem da chave, o time de onde alguém veio) e o time alvo, pelo id. O
+             *     time que não existe mais fica de fora: a formação guarda o nome que ele
+             *     tinha.
+             */
+            teams: {
+                [key: string]: components["schemas"]["AuditTeam"];
+            };
         };
         /**
          * @description Uma pessoa, com o nome de agora: na comunidade, o apelido dela; na
@@ -2939,6 +2957,18 @@ export interface components {
              */
             name?: string | null;
             type: components["schemas"]["TargetType"];
+        };
+        /** @description Um time citado pelo id num evento, como ele está agora. */
+        AuditTeam: {
+            /**
+             * @description O nome de agora do capitão (como em `AuditPerson`; vazio: conta
+             *     excluída), para o time sem nome ("Time de {capitão}").
+             */
+            captain: string;
+            /** @description O nome de agora; nulo no time sem nome. */
+            name?: string | null;
+            /** @description Time de um jogador só (duelo): sem nome, ele se chama pelo jogador. */
+            solo: boolean;
         };
         /** @description Um aviso que a comunidade pode ligar. */
         AvailableEvent: {

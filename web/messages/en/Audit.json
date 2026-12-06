@@ -288,6 +288,25 @@
     "comment": "Note: {value}",
     "teams": "Teams: {value}"
   },
+  "lines": {
+    "teamChanged": "{team}: {changes}",
+    "joined": "{names} joined",
+    "left": "{names} left",
+    "captain": "new captain {name}",
+    "created": "New team: {names} (captain: {captain})",
+    "removed": "{team} disbanded",
+    "seeding": "Seeding: {list}",
+    "seedingMoved": "Seeding, changes only: {list}",
+    "seed": "{position}. {team}",
+    "substituted": "{out} out, {in} in",
+    "substitutedFrom": "{out} out, {in} in (from {team})",
+    "captainPassed": "Captain: {from} → {to}",
+    "fromCaptainPassed": "Captain of {team}: {from} → {to}",
+    "player": "Player: {name}",
+    "merged": "From {team}: {names}",
+    "uploadedBy": "Uploaded by {name}",
+    "tieOrder": "Order decided: {list}"
+  },
   "stage": "Stage {number}",
   "unnamedTeam": "Unnamed team"
 }

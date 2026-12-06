@@ -2,7 +2,10 @@
 //! conta pelo alvo, a da comunidade pelo `tenant_id`, a do superadmin pela
 //! data), para o índice dele valer também no plano genérico; os filtros são
 //! opcionais. O nome das pessoas é lido na hora: na comunidade, o apelido
-//! dela (o de quem saiu continua; o da conta excluída é vazio, o marcador).
+//! dela (o de quem saiu continua; o da conta excluída é vazio, o marcador),
+//! também das pessoas e dos times citados pelo id (`people`, `teams`).
+
+use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
 use serde_json::Value;
@@ -10,7 +13,7 @@ use sqlx::PgPool;
 
 use super::{
     cursor::Cursor,
-    types::{AuditEvent, AuditPerson, AuditScope, AuditTarget},
+    types::{AuditEvent, AuditPerson, AuditScope, AuditTarget, AuditTeam},
 };
 use crate::{
     audit::{Action, Origin, TargetType},
@@ -323,4 +326,68 @@ fn event(r: Row, ids: bool) -> Result<AuditEvent, ApiError> {
         ip: r.ip,
         user_agent: r.user_agent,
     })
+}
+
+/// O nome de agora de cada pessoa de `ids` (`cited`): na comunidade
+/// (`tenant`), o apelido nela, senão o nome exibido; vazio para a conta
+/// excluída (e para um id que não existe mais).
+pub async fn people(
+    db: &PgPool,
+    tenant: Option<TenantId>,
+    ids: &[i64],
+) -> Result<BTreeMap<i64, String>, sqlx::Error> {
+    if ids.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let rows = sqlx::query!(
+        r#"select x.id as "id!", coalesce(m.nickname, u.display_name) as "name?"
+           from unnest($2::bigint[]) as x(id)
+           left join users u on u.id = x.id
+           left join tenant_members m on m.tenant_id = $1::bigint and m.user_id = x.id"#,
+        tenant.map(|t| t.get()),
+        ids
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| (r.id, r.name.unwrap_or_default()))
+        .collect())
+}
+
+/// Os times de `ids` (`cited`) como estão agora, com o nome do capitão como
+/// em `people`; na comunidade (`tenant`), só os dela. O time apagado fica de
+/// fora.
+pub async fn teams(
+    db: &PgPool,
+    tenant: Option<TenantId>,
+    ids: &[i64],
+) -> Result<BTreeMap<i64, AuditTeam>, sqlx::Error> {
+    if ids.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let rows = sqlx::query!(
+        r#"select t.id, t.name, coalesce(m.nickname, u.display_name) as "captain?",
+                  r.mode = 'duel' as "solo!"
+           from teams t
+           join tournaments r on r.id = t.tournament_id
+           left join users u on u.id = t.captain
+           left join tenant_members m on m.tenant_id = $1::bigint and m.user_id = t.captain
+           where t.id = any($2::bigint[]) and ($1::bigint is null or t.tenant_id = $1)"#,
+        tenant.map(|t| t.get()),
+        ids
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| {
+            let team = AuditTeam {
+                name: r.name,
+                captain: r.captain.unwrap_or_default(),
+                solo: r.solo,
+            };
+            (r.id, team)
+        })
+        .collect())
 }

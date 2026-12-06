@@ -69,8 +69,13 @@ pub async fn leave_team(
     }
     still_playing(t.status, place.place)?;
     let departure = teams::leave_team(&mut tx, &t, team.id, user).await?;
-    let entry = t.audit_by(Action::TeamPlayerLeft, user);
-    audit::record(&mut tx, entry.target(departure.target.clone())).await?;
+    let mut entry = t
+        .audit_by(Action::TeamPlayerLeft, user)
+        .target(departure.target.clone());
+    if let Some(captain) = &departure.captain {
+        entry = entry.detail("captain", captain);
+    }
+    audit::record(&mut tx, entry).await?;
     notify(&mut tx, &t, &departure, user).await?;
     tournaments::changed(&mut tx, t.id).await?;
     tx.commit().await?;

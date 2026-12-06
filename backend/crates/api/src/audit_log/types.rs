@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -147,10 +149,32 @@ pub struct AuditEvent {
     pub user_agent: Option<String>,
 }
 
+/// Um time citado pelo id num evento, como ele está agora.
+#[derive(Serialize, ToSchema, Debug)]
+pub struct AuditTeam {
+    /// O nome de agora; nulo no time sem nome.
+    pub name: Option<String>,
+    /// O nome de agora do capitão (como em `AuditPerson`; vazio: conta
+    /// excluída), para o time sem nome ("Time de {capitão}").
+    pub captain: String,
+    /// Time de um jogador só (duelo): sem nome, ele se chama pelo jogador.
+    pub solo: bool,
+}
+
 #[derive(Serialize, ToSchema, Debug)]
 pub struct AuditPage {
     /// Do mais novo ao mais antigo, 25 por página.
     pub items: Vec<AuditEvent>,
     /// O `cursor` da página seguinte; nulo na última.
     pub next_cursor: Option<String>,
+    /// O nome de agora de cada pessoa citada pelo id em `details` e
+    /// `changes` dos eventos da página (quem saiu e entrou, o capitão, os
+    /// jogadores de cada time da formação), pelo id, como em `AuditPerson`
+    /// (vazio: conta excluída).
+    pub people: BTreeMap<i64, String>,
+    /// Cada time citado pelo id em `details` e `changes` (os da formação, a
+    /// ordem da chave, o time de onde alguém veio) e o time alvo, pelo id. O
+    /// time que não existe mais fica de fora: a formação guarda o nome que ele
+    /// tinha.
+    pub teams: BTreeMap<i64, AuditTeam>,
 }

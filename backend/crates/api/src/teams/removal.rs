@@ -16,7 +16,7 @@ use super::{
     formation::formation,
     lineup::lineup_changed,
     roster::{in_play, lock_in_play},
-    team::audit_target,
+    team::{audit_target, captain_passed},
     types::{PlayerRemoval, RemovalDestination, TeamFormation, TeamPath},
 };
 use crate::{
@@ -66,11 +66,14 @@ pub async fn remove_player(
         by,
     )
     .await?;
-    let entry = tournament
+    let mut entry = tournament
         .audit_by(Action::TeamPlayerRemoved, by)
         .target(out.target)
         .detail("player", body.player)
         .detail("destination", body.destination);
+    if let Some(captain) = out.captain {
+        entry = entry.detail("captain", captain);
+    }
     audit::record(&mut tx, entry).await?;
     if out.active {
         notify(
@@ -101,6 +104,8 @@ pub struct Departure {
     pub active: bool,
     /// Os outros jogadores do time na comunidade, que seguem nele.
     pub teammates: Vec<i64>,
+    /// Ele era o capitão, e a capitania passou: `details.captain` do registro.
+    pub captain: Option<serde_json::Value>,
 }
 
 /// O próprio `user` sai do time `team` de `t` (TDM em andamento, travado) e
@@ -144,7 +149,7 @@ async fn take_out(
     if !leaving.left && teammates.is_empty() {
         return Err(ApiError::conflict("team.last_active_player"));
     }
-    db::hand_over(conn, t.id, team.id, player, true).await?;
+    let next_captain = db::hand_over(conn, t.id, team.id, player, true).await?;
     match destination {
         RemovalDestination::Reserve => {
             db::set_team(conn, t.id, player, None).await?;
@@ -165,6 +170,7 @@ async fn take_out(
         nickname: leaving.nickname.clone(),
         active: !leaving.left,
         teammates,
+        captain: next_captain.map(|next| captain_passed(player, next)),
     })
 }
 

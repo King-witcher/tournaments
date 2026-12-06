@@ -62,7 +62,7 @@ pub use lineup::{bracket_done_changed, lineup_changed, member_changed};
 pub use merge::merge as merge_teams;
 pub use removal::{Departure, leave as leave_team};
 pub use seeding::finalize as finalize_seeding;
-pub use team::{StoredTeam, audit_target, stage_entrants};
+pub use team::{StoredTeam, audit_target, captain_passed, stage_entrants};
 pub use types::{DrawMethod, DrawTeams, Team, TeamFormation, TeamMember, TeamMerge, TeamPath};
 
 pub fn router() -> OpenApiRouter<AppState> {

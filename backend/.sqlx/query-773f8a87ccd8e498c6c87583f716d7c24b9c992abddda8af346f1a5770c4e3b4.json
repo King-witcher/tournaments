@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "select id, captain from teams where tournament_id = $1",
+  "query": "select id, captain, name from teams where tournament_id = $1",
   "describe": {
     "columns": [
       {
@@ -24,6 +24,17 @@
             "name": "captain"
           }
         }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "name"
+          }
+        }
       }
     ],
     "parameters": {
@@ -33,8 +44,9 @@
     },
     "nullable": [
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "f9397a8ae5678d0a012545cf1e630773356b11826524282a1706f665305ea04d"
+  "hash": "773f8a87ccd8e498c6c87583f716d7c24b9c992abddda8af346f1a5770c4e3b4"
 }

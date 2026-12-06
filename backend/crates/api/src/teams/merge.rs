@@ -11,7 +11,7 @@ use sqlx::PgConnection;
 use super::{
     db,
     roster::{notify_moved, pass_captaincy, playing_team},
-    team::audit_target,
+    team::{audit_target, captain_passed},
     types::TeamMerge,
 };
 use crate::{
@@ -77,10 +77,13 @@ pub async fn merge(
     // Quem saiu da comunidade e não cabe mais: sai do time, o primeiro
     // inscrito antes.
     let excess = (in_kept.len() + body.players.len()).saturating_sub(size);
+    let mut captain = None;
     for gone in in_kept.iter().filter(|p| p.left).take(excess) {
         db::set_team(conn, t.id, gone.user_id, None).await?;
         if gone.user_id == kept.captain {
-            pass_captaincy(conn, t, kept.id, gone.user_id).await?;
+            captain = pass_captaincy(conn, t, kept.id, gone.user_id)
+                .await?
+                .map(|next| captain_passed(gone.user_id, next));
         }
     }
     // O outro desiste com o capitão de agora, mesmo que ele venha: é ele
@@ -91,11 +94,14 @@ pub async fn merge(
         .ok_or_else(ApiError::internal)?;
 
     let target = audit_target(true, kept.id, kept.name.as_deref(), kept.captain);
-    let merged = t
+    let mut merged = t
         .audit_by(Action::TeamMerged, by)
         .target(target)
         .detail("from", other.id)
         .detail("players", &body.players);
+    if let Some(captain) = captain {
+        merged = merged.detail("captain", captain);
+    }
     let name = withdrawal.name.as_deref();
     let withdrew = t.audit_by(Action::TeamWithdrew, by).target(audit_target(
         true,

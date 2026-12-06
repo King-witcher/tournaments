@@ -9,9 +9,12 @@
 //! Filtros por pessoa (quem agiu ou o alvo), ação (código ou domínio), torneio
 //! e datas; 25 por página, por cursor (`cursor`: data e id do último; só
 //! posição, o escopo é sempre o da query). O nome das pessoas é lido na hora
-//! (`db`). Fica acima de `tenants` e `tournaments`; ninguém depende dele.
+//! (`db`), também o das pessoas e dos times citados pelo id em `details` e
+//! `changes` (`cited`), que a página traz à parte. Fica acima de `tenants` e
+//! `tournaments`; ninguém depende dele.
 //! Decisões em `docs/decisions/audit.md`.
 
+mod cited;
 mod cursor;
 mod db;
 mod handlers;
